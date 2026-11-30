@@ -1,0 +1,26 @@
+allocate_oids count=14
+config_spi oid=1 pin=PA4 cs_active_high=0
+config_lis2dw oid=2 bus_oid=1 bus_oid_type=spi lis_chip_type=LIS2DW
+config_digital_out oid=6 pin=PB7 value=1 default_value=0 max_duration=0
+config_tmcuart oid=0 rx_pin=PB10 pull_up=0 tx_pin=PB10 bit_time=3600
+config_digital_out oid=7 pin=PB4 value=0 default_value=1 max_duration=0
+set_digital_out_pwm_cycle oid=7 cycle_ticks=1440000
+config_digital_out oid=8 pin=PB5 value=0 default_value=0 max_duration=0
+set_digital_out_pwm_cycle oid=8 cycle_ticks=1440000
+config_analog_in oid=9 pin=PA3
+config_analog_in oid=10 pin=PA2
+spi_set_sw_bus oid=1 miso_pin=PA6 mosi_pin=PA7 sclk_pin=PA5 mode=3 pulse_ticks=288
+config_endstop oid=3 pin=PA15 pull_up=0
+config_trsync oid=4
+config_analog_in oid=11 pin=PA0
+config_digital_out oid=12 pin=PA8 value=0 default_value=0 max_duration=432000000
+set_digital_out_pwm_cycle oid=12 cycle_ticks=14400000
+config_stepper oid=5 step_pin=PB14 dir_pin=PB15 invert_step=4294967295 step_pulse_ticks=14
+config_digital_out oid=13 pin=PB12 value=1 default_value=1 max_duration=0
+finalize_config crc=431393131
+queue_digital_out oid=7 clock=28800000 on_ticks=0
+queue_digital_out oid=8 clock=28800000 on_ticks=0
+query_analog_in oid=9 clock=156960000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=32760 range_check_count=4
+query_analog_in oid=10 clock=158400000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=32760 range_check_count=4
+query_analog_in oid=11 clock=159840000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=372 max_value=32269 range_check_count=4
+queue_digital_out oid=12 clock=28800000 on_ticks=0

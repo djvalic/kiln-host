@@ -1,0 +1,89 @@
+g0 reg G1 1.2
+g0 reg G2 1.4
+g0 reg G3 3.2
+g0 reg T 1.0
+g0 reg S 4.0
+g0 run
+g1 poll 0
+g1 timer tick e=1.0
+g1 log tick t=1.0
+g1 return tick 1.4
+g1 poll 0
+g1 poll 200
+g1 timer g1 e=1.2
+g1 log g1 start t=1.2
+g1 pause 2.0
+g2 poll 0
+g2 poll 0
+g2 poll 200
+g2 timer g2 e=1.4
+g2 log g2 start t=1.4
+g2 pause 3.0
+g3 poll 0
+g3 timer tick e=1.4
+g3 log tick t=1.4
+g3 return tick 1.7999999999999998
+g3 poll 0
+g3 poll 400
+g3 timer tick e=1.7999999999999998
+g3 log tick t=1.7999999999999998
+g3 return tick 2.1999999999999997
+g3 poll 0
+g3 poll 201
+g1 resumed 2.0
+g1 log g1 at 2 t=2.0
+g1 pause 2.5
+g3 poll 0
+g3 poll 200
+g3 timer tick e=2.1999999999999997
+g3 log tick t=2.1999999999999997
+g3 return tick 2.5999999999999996
+g3 poll 0
+g3 poll 301
+g1 resumed 2.5
+g1 log g1 end t=2.5
+g1 return g1 1e+16
+g3 poll 0
+g3 poll 100
+g3 timer tick e=2.5999999999999996
+g3 log tick t=2.5999999999999996
+g3 return tick 2.9999999999999996
+g3 poll 0
+g3 poll 400
+g3 timer tick e=2.9999999999999996
+g3 log tick t=2.9999999999999996
+g3 return tick 3.3999999999999995
+g3 poll 0
+g3 poll 1
+g2 resumed 3.0009999999999994
+g2 log g2 end t=3.0009999999999994
+g2 return g2 1e+16
+g3 poll 0
+g3 poll 200
+g3 timer g3 e=3.2
+g3 log g3 start t=3.2
+g3 pause 3.6
+g2 poll 0
+g2 poll 0
+g2 poll 200
+g2 timer tick e=3.3999999999999995
+g2 log tick t=3.3999999999999995
+g2 return tick 3.7999999999999994
+g2 poll 0
+g2 poll 201
+g3 resumed 3.6
+g3 log g3 end t=3.6
+g3 return g3 1e+16
+g2 poll 0
+g2 poll 200
+g2 timer tick e=3.7999999999999994
+g2 log tick t=3.7999999999999994
+g2 return tick 4.199999999999999
+g2 poll 0
+g2 poll 201
+g2 timer stop e=4.0
+g2 log stop t=4.0
+g2 end
+g2 return stop 1e+16
+g0 run returned
+g0 finalized

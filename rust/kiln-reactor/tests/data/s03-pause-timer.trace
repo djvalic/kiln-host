@@ -1,0 +1,76 @@
+g0 reg P 2.0
+g0 reg Q 2.1
+g0 reg R 3.0
+g0 reg S 3.5
+g0 run
+g1 poll 0
+g1 poll 1000
+g1 timer p e=2.0
+g1 log p start t=2.0
+g1 pause 2.5
+g2 poll 0
+g2 poll 0
+g2 poll 101
+g2 timer q e=2.1
+g2 log q t=2.1
+g2 return q 2.3000000000000003
+g2 poll 0
+g2 poll 201
+g2 timer q e=2.3000000000000003
+g2 log q t=2.3000000000000003
+g2 return q 2.5000000000000004
+g2 poll 0
+g2 poll 200
+g1 resumed 2.5
+g1 log p mid t=2.5
+g1 pause 2.75
+g2 poll 0
+g2 poll 1
+g2 timer q e=2.501
+g2 log q t=2.501
+g2 return q 2.701
+g2 poll 0
+g2 poll 201
+g2 timer q e=2.701
+g2 log q t=2.701
+g2 return q 2.9010000000000002
+g2 poll 0
+g2 poll 49
+g1 resumed 2.75
+g1 log p end t=2.75
+g1 return p 1e+16
+g2 poll 0
+g2 poll 152
+g2 timer q e=2.9010000000000002
+g2 log q t=2.9010000000000002
+g2 return q 3.1010000000000004
+g2 poll 0
+g2 poll 99
+g2 timer r e=3.0
+g2 log r start t=3.0
+g2 pause 3.1
+g1 poll 0
+g1 poll 0
+g1 poll 101
+g2 resumed 3.1
+g2 log r end t=3.1
+g2 return r 1e+16
+g1 poll 0
+g1 poll 2
+g1 timer q e=3.1010000000000004
+g1 log q t=3.1010000000000004
+g1 return q 3.3010000000000006
+g1 poll 0
+g1 poll 201
+g1 timer q e=3.3010000000000006
+g1 log q t=3.3010000000000006
+g1 return q 3.501000000000001
+g1 poll 0
+g1 poll 199
+g1 timer stop e=3.5
+g1 log stop t=3.5
+g1 unreg Q
+g1 end
+g1 return stop 1e+16
+g0 run returned
+g0 finalized

@@ -1,0 +1,41 @@
+g0 reg A 2.0
+g0 reg B 2.0
+g0 reg C 5.0
+g0 reg Y 2.5
+g0 reg S 4.0
+g0 run
+g1 poll 0
+g1 poll 1000
+g1 timer a e=2.0
+g1 log a t=2.0
+g1 reg X 0.0
+g1 unreg B
+g1 upd C 0.0
+g1 upd A 0.0
+g1 return a 3.0
+g1 timer c e=2.0
+g1 log c t=2.0
+g1 return c 1e+16
+g1 poll 0
+g1 timer x e=2.0
+g1 log x t=2.0
+g1 unreg X
+g1 return x 2.1
+g1 poll 0
+g1 poll 101
+g1 poll 0
+g1 poll 400
+g1 timer y e=2.5
+g1 log y t=2.5
+g1 upd A 1e+16
+g1 return y 1e+16
+g1 poll 0
+g1 poll 500
+g1 poll 0
+g1 poll 1000
+g1 timer stop e=4.0
+g1 log stop t=4.0
+g1 end
+g1 return stop 1e+16
+g0 run returned
+g0 finalized

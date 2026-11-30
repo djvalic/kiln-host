@@ -1,0 +1,9 @@
+{"doc": "a timer pauses as the dispatcher (a new dispatch greenlet), other timers run meanwhile, it resumes, pauses again (not the dispatcher), ends (_end_greenlet: cached); a later pause reuses the cached greenlet",
+ "clock": {"start": 1.0}, "max_polls": 80,
+ "cbs": {
+  "p": [["log", "p start"], ["pause", "+0.5"], ["log", "p mid"], ["pause", "+0.25"], ["log", "p end"], ["ret", "NEVER"]],
+  "q": [["log", "q"], ["ret", "e+0.2"]],
+  "r": [["log", "r start"], ["pause", "+0.1"], ["log", "r end"], ["ret", "NEVER"]],
+  "stop": [["log", "stop"], ["unreg", "Q"], ["end"]]
+ },
+ "main": [["reg", "P", "p", 2.0], ["reg", "Q", "q", 2.1], ["reg", "R", "r", 3.0], ["reg", "S", "stop", 3.5]]}

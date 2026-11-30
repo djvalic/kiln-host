@@ -1,0 +1,25 @@
+[package]
+name = "kiln-serial"
+version = "0.1.0"
+edition = "2024"
+description = "Klipper MCU link, host side: port of klippy/chelper/serialqueue.c, klippy/serialhdl.py and klippy/clocksync.py"
+license = "GPL-3.0-only"
+
+[lib]
+name = "kiln_serial"
+
+[[bin]]
+name = "kiln-link"
+path = "src/bin/kiln-link.rs"
+
+[[bin]]
+name = "kiln-batch"
+path = "src/bin/kiln-batch.rs"
+
+[dependencies]
+kiln-proto = { path = "../kiln-proto" }
+kiln-py = { path = "../kiln-py" }
+# poll, pipe, termios, clock_gettime(CLOCK_MONOTONIC_RAW): what the C
+# serialqueue and pyserial use; std has no poll or termios
+libc = "0.2"
+serde_json = { version = "1", features = ["preserve_order"] }

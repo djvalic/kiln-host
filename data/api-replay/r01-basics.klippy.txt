@@ -1,0 +1,251 @@
+log info webhooks client 1001: New connection
+rollover webhooks 1001 "webhooks client 1001: '?'"
+log info webhooks client 1001: Client info {'program': 'Moonraker', 'version': 'v0.9.3-1-g0f1e', 'x': [1, 2.5, None, True]}
+rollover webhooks 1001 "webhooks client 1001: {'program': 'Moonraker', 'version': 'v0.9.3-1-g0f1e', 'x': [1, 2.5, None, True]}"
+sent a b'{"id":1,"result":{"state":"ready","state_message":"Printer is ready","hostname":"printer","klipper_path":"/opt/klipper","python_path":"/usr/bin/python3","process_id":100,"user_id":1000,"group_id":1000,"log_file":"/tmp/klippy.log","config_file":"/home/klipper/printer_data/config/printer.cfg","software_version":"v0.13.0-827-ad5x","cpu_info":"2 core ?"}}\x03'
+sent a b'{"id":2,"result":{"endpoints":["list_endpoints","info","emergency_stop","register_remote_method","gcode/help","gcode/script","gcode/restart","gcode/firmware_restart","gcode/subscribe_output","objects/list","objects/query","objects/subscribe"]}}\x03'
+sent a b'{"id":3,"result":{"G28":"Home","HELP":"Report the list of available extended G-Code commands"}}\x03'
+sent a b'{"id":"x","result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log info webhooks: No registered callback for path 'nope/nope'
+sent a b'{"id":2.5,"error":{"error":"WebRequestError","message":"webhooks: No registered callback for path \'nope/nope\'"}}\x03'
+sent a b'{"id":[1,{"a":2}],"error":{"error":"WebRequestError","message":"Invalid Argument Type [client_info]"}}\x03'
+sent a b'{"id":123456789012345678901234567890123456789012,"error":{"error":"WebRequestError","message":"Invalid Argument Type [client_info]"}}\x03'
+log exception webhooks: Error decoding Server Request b'[1,2]'
+  exc ValueError: Not a top-level dictionary
+log exception webhooks: Error decoding Server Request b'"x"'
+  exc ValueError: Not a top-level dictionary
+log exception webhooks: Error decoding Server Request b'{"id":4}'
+  exc ValueError: Invalid request type
+log exception webhooks: Error decoding Server Request b'{"id":5,"method":7}'
+  exc ValueError: Invalid request type
+log exception webhooks: Error decoding Server Request b'{"id":6,"method":"info","params":[]}'
+  exc ValueError: Invalid request type
+log exception webhooks: Error decoding Server Request b'{"id":7,"method":"info","params":null}'
+  exc ValueError: Invalid request type
+log exception webhooks: Error decoding Server Request b'{"id":8,'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 9 (char 8)
+log exception webhooks: Error decoding Server Request b''
+  exc json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+log exception webhooks: Error decoding Server Request b'nul'
+  exc json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+log exception webhooks: Error decoding Server Request b'{"id":9 "method":"info"}'
+  exc json.decoder.JSONDecodeError: Expecting ',' delimiter: line 1 column 9 (char 8)
+log exception webhooks: Error decoding Server Request b'{"id":10,"method":"info",}'
+  exc json.decoder.JSONDecodeError: Illegal trailing comma before end of object: line 1 column 25 (char 24)
+log exception webhooks: Error decoding Server Request b'\xff'
+  exc UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+sent a b'{"id":11,"result":{"state":"ready","state_message":"Printer is ready","hostname":"printer","klipper_path":"/opt/klipper","python_path":"/usr/bin/python3","process_id":100,"user_id":1000,"group_id":1000,"log_file":"/tmp/klippy.log","config_file":"/home/klipper/printer_data/config/printer.cfg","software_version":"v0.13.0-827-ad5x","cpu_info":"2 core ?"}}\x03'
+log info webhooks: No registered callback for path 'é'
+sent a b'{"id":12,"error":{"error":"WebRequestError","message":"webhooks: No registered callback for path \'\\u00e9\'"}}\x03'
+sent a b'{"id":13,"result":{"endpoints":["list_endpoints","info","emergency_stop","register_remote_method","gcode/help","gcode/script","gcode/restart","gcode/firmware_restart","gcode/subscribe_output","objects/list","objects/query","objects/subscribe"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{\x00"\x00i\x00d\x00"\x00'
+  exc json.decoder.JSONDecodeError: Expecting ':' delimiter: line 1 column 6 (char 5)
+log info webhooks client 1001: Client info {'k': 'é😀\x7f\n'}
+rollover webhooks 1001 "webhooks client 1001: {'k': 'é😀\\x7f\\n'}"
+sent a b'{"id":14,"result":{"state":"ready","state_message":"Printer is ready","hostname":"printer","klipper_path":"/opt/klipper","python_path":"/usr/bin/python3","process_id":100,"user_id":1000,"group_id":1000,"log_file":"/tmp/klippy.log","config_file":"/home/klipper/printer_data/config/printer.cfg","software_version":"v0.13.0-827-ad5x","cpu_info":"2 core ?"}}\x03'
+sent a b'{"id":15,"result":{"state":"ready","state_message":"Printer is ready","hostname":"printer","klipper_path":"/opt/klipper","python_path":"/usr/bin/python3","process_id":100,"user_id":1000,"group_id":1000,"log_file":"/tmp/klippy.log","config_file":"/home/klipper/printer_data/config/printer.cfg","software_version":"v0.13.0-827-ad5x","cpu_info":"2 core ?"}}\x03'
+sent a b'{"id":16,"result":{"endpoints":["list_endpoints","info","emergency_stop","register_remote_method","gcode/help","gcode/script","gcode/restart","gcode/firmware_restart","gcode/subscribe_output","objects/list","objects/query","objects/subscribe"]}}\x03'
+run_script M117 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+sent a b'{"id":99,"result":{}}\x03'
+run_script BAD
+sent a b'{"id":17,"error":{"error":"WebRequestError","message":"Unknown command:\\"BAD\\""}}\x03'
+sent a b'{"id":18,"error":{"error":"WebRequestError","message":"Invalid Argument Type [script]"}}\x03'
+sent a b'{"id":19,"error":{"error":"WebRequestError","message":"Missing Argument [script]"}}\x03'
+run_script restart
+sent a b'{"id":20,"result":{}}\x03'
+run_script firmware_restart
+sent a b'{"id":21,"result":{}}\x03'
+error Path already registered to an endpoint
+error mux endpoint lis2dw/dump_lis2dw other x may have only one key (sensor)
+module pause
+sent a b'{"id":30,"result":{"ok":1}}\x03'
+module fail
+sent a b'{"id":31,"error":{"error":"WebRequestError","message":"Must home first"}}\x03'
+module int
+sent a b'{"id":32,"result":{"value":5}}\x03'
+module int
+sent a b'{"id":33,"error":{"error":"WebRequestError","message":"Invalid Argument Type [v]"}}\x03'
+module int
+sent a b'{"id":34,"error":{"error":"WebRequestError","message":"Invalid Argument Type [v]"}}\x03'
+module int
+sent a b'{"id":35,"error":{"error":"WebRequestError","message":"Missing Argument [v]"}}\x03'
+module intd
+sent a b'{"id":36,"result":{"value":"abc"}}\x03'
+module float
+sent a b'{"id":37,"result":{"value":3.0}}\x03'
+module float
+sent a b'{"id":38,"result":{"value":2.5}}\x03'
+module float
+sent a b'{"id":39,"error":{"error":"WebRequestError","message":"Invalid Argument Type [v]"}}\x03'
+module float
+sent a b'{"id":40,"error":{"error":"WebRequestError","message":"Invalid Argument Type [v]"}}\x03'
+module str
+sent a b'{"id":41,"result":{"value":"\\u00e9"}}\x03'
+module str
+sent a b'{"id":42,"error":{"error":"WebRequestError","message":"Invalid Argument Type [v]"}}\x03'
+module dict
+sent a b'{"id":43,"result":{"value":{}}}\x03'
+module dict
+sent a b'{"id":44,"error":{"error":"WebRequestError","message":"Invalid Argument Type [v]"}}\x03'
+module get
+sent a b'{"id":45,"result":{"value":[1,"a"]}}\x03'
+module mux1
+sent a b'{"id":46,"result":{"sensor":1}}\x03'
+module mux2
+sent a b'{"id":47,"result":{"sensor":2}}\x03'
+sent a b'{"id":48,"error":{"error":"WebRequestError","message":"The value \'nope\' is not valid for sensor"}}\x03'
+sent a b'{"id":49,"error":{"error":"WebRequestError","message":"Missing Argument [sensor]"}}\x03'
+sent a b'{"id":50,"error":{"error":"WebRequestError","message":"The value \'7.5\' is not valid for sensor"}}\x03'
+module muxn
+sent a b'{"id":51,"result":{"none":true}}\x03'
+module muxn1
+sent a b'{"id":52,"result":{"one":true}}\x03'
+module muxn1
+sent a b'{"id":53,"result":{"one":true}}\x03'
+sent a b'{"id":54,"error":{"error":"WebRequestError","message":"The value \'2\' is not valid for name"}}\x03'
+module muxn
+sent a b'{"id":55,"result":{"none":true}}\x03'
+log exception Internal Error on WebRequest: m/muxnone
+  exc TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+shutdown Internal Error on WebRequest: m/muxnone
+sent a b'{"id":56,"error":{"error":"WebRequestError","message":"cannot use \'list\' as a dict key (unhashable type: \'list\')"}}\x03'
+module float
+log exception Internal Error on WebRequest: m/float
+  exc OverflowError: int too large to convert to float
+shutdown Internal Error on WebRequest: m/float
+sent a b'{"id":57,"error":{"error":"WebRequestError","message":"int too large to convert to float"}}\x03'
+module float
+sent a b'{"id":58,"result":{"value":1e+300}}\x03'
+module crash
+log exception Internal Error on WebRequest: m/crash
+  exc ValueError: boom
+shutdown Internal Error on WebRequest: m/crash
+sent a b'{"id":59,"error":{"error":"WebRequestError","message":"boom"}}\x03'
+module floatd
+log exception Internal Error on WebRequest: m/floatd
+  exc TypeError: float() argument must be a string or a real number, not 'NoneType'
+shutdown Internal Error on WebRequest: m/floatd
+sent a b'{"id":60,"error":{"error":"WebRequestError","message":"float() argument must be a string or a real number, not \'NoneType\'"}}\x03'
+shutdown Shutdown due to webhooks request
+sent a b'{"id":61,"result":{}}\x03'
+sent a b'{"id":62,"result":{"state":"shutdown","state_message":"Shutdown due to webhooks request\\nOnce the underlying issue is corrected, ...","hostname":"printer","klipper_path":"/opt/klipper","python_path":"/usr/bin/python3","process_id":100,"user_id":1000,"group_id":1000,"log_file":"/tmp/klippy.log","config_file":"/home/klipper/printer_data/config/printer.cfg","software_version":"v0.13.0-827-ad5x","cpu_info":"2 core ?"}}\x03'
+log info webhooks client 1002: New connection
+rollover webhooks 1002 "webhooks client 1002: '?'"
+error Remote method 'notify' not registered
+log info webhooks: registering remote method 'notify' for connection id: 1001
+sent a b'{"id":70,"result":{}}\x03'
+log info webhooks: registering remote method 'notify' for connection id: 1002
+sent b b'{"id":71,"result":{}}\x03'
+sent b b'{"id":72,"error":{"error":"WebRequestError","message":"Missing Argument [response_template]"}}\x03'
+sent b b'{"id":73,"error":{"error":"WebRequestError","message":"Invalid Argument Type [remote_method]"}}\x03'
+sent a b'{"params":"old","action":"run"}\x03'
+sent b b'{"params":{"x":1,"msg":"hi \\u00e9","f":0.1},"b":2}\x03'
+log info webhooks: registering remote method 'notify' for connection id: 1001
+sent a b'{"id":74,"result":{}}\x03'
+sent a b'{"params":{},"again":true}\x03'
+sent b b'{"params":{},"b":2}\x03'
+log info webhooks client 1001: Disconnected
+rollover webhooks 1001 None
+unregister_fd a
+sock_close a
+sent b b'{"params":{"y":2},"b":2}\x03'
+log info webhooks client 1002: Disconnected
+rollover webhooks 1002 None
+unregister_fd b
+sock_close b
+error No active connections for method 'notify'
+error Remote method 'notify' not registered
+log info webhooks client 1003: New connection
+rollover webhooks 1003 "webhooks client 1003: '?'"
+sent c b'{"id":80,"'
+fd_wake c False True
+stats (False, '')
+sent c b'result":{"'
+sent c b'endpoints":["list_endpoints","info","emergency_stop","register_remote_method","gcode/help","gcode/script","gcode/restart","gcode/firmware_restart","gcode/subscribe_output","objects/list","objects/query","objects/subscribe","pause_resume/pause","m/fail","m/crash","m/int","m/intd","m/float","m/floatd","m/str","m/dict","m/get","lis2dw/dump_lis2dw","m/muxnone"]}}\x03{"id":81,"result":{"G28":"Home","HELP":"Report the list of available extended G-Code commands"}}\x03'
+fd_wake c True False
+sent c b''
+sent c b''
+fd_wake c False True
+stats (False, '')
+stats (False, '')
+stats (False, '')
+stats (False, '')
+stats (False, '')
+log info Closing unresponsive client 1003
+log info webhooks client 1003: Disconnected
+rollover webhooks 1003 None
+unregister_fd c
+sock_close c
+stats (False, '')
+stats (False, '')
+log info webhooks client 1004: New connection
+rollover webhooks 1004 "webhooks client 1004: '?'"
+fd_wake d False True
+log info webhooks: socket write error 1004
+log info webhooks client 1004: Disconnected
+rollover webhooks 1004 None
+unregister_fd d
+sock_close d
+log info webhooks client 1005: New connection
+rollover webhooks 1005 "webhooks client 1005: '?'"
+log info webhooks client 1005: Disconnected
+rollover webhooks 1005 None
+unregister_fd e
+sock_close e
+log info webhooks client 1006: New connection
+rollover webhooks 1006 "webhooks client 1006: '?'"
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":101,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":102,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":104,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":105,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":107,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":108,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":110,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":111,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":113,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":114,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":116,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":117,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":119,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":120,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+sent f b'{"id":122,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+sent f b'{"id":123,"result":{"objects":["webhooks","gcode","toolhead","gcode_macro X"]}}\x03'
+log exception webhooks: Error decoding Server Request b'{bad'
+  exc json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+log info Dumping 20 requests for client 1006
+Received 10.625000: b'{"id":105,"method":"objects/list"}'
+Received 10.750000: b'{bad'
+Received 10.875000: b'{"id":107,"method":"objects/list"}'
+Received 11.000000: b'{"id":108,"method":"objects/list"}'
+Received 11.125000: b'{bad'
+Received 11.250000: b'{"id":110,"method":"objects/list"}'
+Received 11.375000: b'{"id":111,"method":"objects/list"}'
+Received 11.500000: b'{bad'
+Received 11.625000: b'{"id":113,"method":"objects/list"}'
+Received 11.750000: b'{"id":114,"method":"objects/list"}'
+Received 11.875000: b'{bad'
+Received 12.000000: b'{"id":116,"method":"objects/list"}'
+Received 12.125000: b'{"id":117,"method":"objects/list"}'
+Received 12.250000: b'{bad'
+Received 12.375000: b'{"id":119,"method":"objects/list"}'
+Received 12.500000: b'{"id":120,"method":"objects/list"}'
+Received 12.625000: b'{bad'
+Received 12.750000: b'{"id":122,"method":"objects/list"}'
+Received 12.875000: b'{"id":123,"method":"objects/list"}'
+Received 13.000000: b'{bad'

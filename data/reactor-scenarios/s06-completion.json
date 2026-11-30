@@ -1,0 +1,13 @@
+{"doc": "completion wait/complete: completed while waiting, a wait that times out, a wait on a completed one, register_callback's completion",
+ "clock": {"start": 1.0}, "max_polls": 80,
+ "cbs": {
+  "w1": [["comp", "c1"], ["wait", "c1", "+5.0"], ["log", "w1 done"]],
+  "w2": [["comp", "c2"], ["wait", "c2", "+0.3"], ["test", "c2"], ["log", "w2 done"]],
+  "k": [["complete", "c1", "one"], ["log", "k"], ["test", "c1"]],
+  "late": [["complete", "c2", "late"], ["wait", "c2", "NEVER"], ["wait", "c1", "NOW"]],
+  "rc": [["cb", "cb1", "cbody", "+0.1"], ["wait", "cb1", "NEVER"], ["log", "rc done"]],
+  "cbody": [["log", "cbody"], ["ret", 7.5]],
+  "stop": [["log", "stop"], ["end"]]
+ },
+ "main": [["reg", "W1", "w1", 1.5], ["reg", "W2", "w2", 1.6], ["reg", "K", "k", 2.0],
+          ["reg", "L", "late", 2.5], ["reg", "RC", "rc", 2.8], ["reg", "S", "stop", 3.5]]}

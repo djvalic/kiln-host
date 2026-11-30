@@ -1,0 +1,23 @@
+[package]
+name = "kiln-proto"
+version = "0.1.0"
+edition = "2024"
+description = "Klipper MCU wire protocol, host side (port of klippy/msgproto.py and the framing of chelper/msgblock.c)"
+license = "GPL-3.0-only"
+
+[lib]
+name = "kiln_proto"
+
+[[bin]]
+name = "kiln-parsedump"
+path = "src/bin/kiln-parsedump.rs"
+
+[dependencies]
+# preserve_order: Klipper relies on the JSON key order of the dictionary
+# (first matching enumeration wins, last duplicate wins).
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = "2"
+# repr() of str and bytes as CPython
+kiln-py = { path = "../kiln-py" }
+# identify data from the MCU is zlib compressed (pure Rust backend).
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

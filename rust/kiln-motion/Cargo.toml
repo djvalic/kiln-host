@@ -1,0 +1,18 @@
+[package]
+name = "kiln-motion"
+version = "0.1.0"
+edition = "2024"
+description = "Klipper motion planning, host side: port of klippy/toolhead.py (Move, LookAheadQueue, print_time), kinematics/corexy.py, cartesian.py and extruder.py checks, extras/gcode_move.py and the pure parts of extras/motion_queuing.py"
+license = "GPL-3.0-only"
+
+[lib]
+name = "kiln_motion"
+
+[[bin]]
+name = "kiln-motion-replay"
+path = "src/bin/kiln-motion-replay.rs"
+
+# libm's pow comes from the platform's libc, as in CPython. Python's text
+# (repr, float()/int(), whitespace) is kiln-py's.
+[dependencies]
+kiln-py = { path = "../kiln-py" }

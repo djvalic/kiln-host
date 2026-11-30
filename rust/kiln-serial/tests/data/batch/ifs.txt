@@ -1,0 +1,28 @@
+allocate_oids count=18
+config_digital_out oid=6 pin=PB5 value=0 default_value=0 max_duration=0
+config_digital_out oid=7 pin=PB6 value=0 default_value=0 max_duration=0
+config_stepper oid=0 step_pin=PA0 dir_pin=PA1 invert_step=4294967295 step_pulse_ticks=14
+config_digital_out oid=8 pin=PA5 value=1 default_value=1 max_duration=0
+config_tmcuart oid=1 rx_pin=PA3 pull_up=0 tx_pin=PA2 bit_time=3600
+config_endstop oid=2 pin=PB9 pull_up=1
+config_trsync oid=3
+config_stepper oid=4 step_pin=PA7 dir_pin=PA6 invert_step=4294967295 step_pulse_ticks=14
+config_digital_out oid=9 pin=PB1 value=1 default_value=1 max_duration=0
+config_tmcuart oid=5 rx_pin=PC5 pull_up=0 tx_pin=PC4 bit_time=3600
+config_analog_in oid=10 pin=PC0
+config_analog_in oid=11 pin=PC1
+config_analog_in oid=12 pin=PC2
+config_analog_in oid=13 pin=PC3
+config_analog_in oid=14 pin=PB12
+config_analog_in oid=15 pin=PB13
+config_analog_in oid=16 pin=PB14
+config_analog_in oid=17 pin=PB15
+finalize_config crc=2974935135
+query_analog_in oid=10 clock=158400000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=11 clock=159840000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=12 clock=161280000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=13 clock=162720000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=14 clock=164160000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=15 clock=165600000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=16 clock=167040000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4
+query_analog_in oid=17 clock=168480000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4

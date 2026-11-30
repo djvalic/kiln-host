@@ -1,0 +1,29 @@
+allocate_oids count=20
+config_tmcuart oid=0 rx_pin=PB11 pull_up=0 tx_pin=PB11 bit_time=3600
+config_tmcuart oid=1 rx_pin=PB0 pull_up=0 tx_pin=PB0 bit_time=3600
+config_tmcuart oid=2 rx_pin=PB15 pull_up=0 tx_pin=PB15 bit_time=3600
+config_analog_in oid=13 pin=PA0
+config_digital_out oid=14 pin=PB9 value=0 default_value=0 max_duration=432000000
+set_digital_out_pwm_cycle oid=14 cycle_ticks=14400000
+config_endstop oid=3 pin=PB3 pull_up=0
+config_trsync oid=4
+config_digital_out oid=15 pin=PA5 value=0 default_value=0 max_duration=0
+set_digital_out_pwm_cycle oid=15 cycle_ticks=1440000
+config_digital_out oid=16 pin=PA11 value=0 default_value=0 max_duration=0
+set_digital_out_pwm_cycle oid=16 cycle_ticks=1440000
+config_stepper oid=5 step_pin=PB13 dir_pin=PB12 invert_step=4294967295 step_pulse_ticks=14
+config_digital_out oid=17 pin=PB1 value=1 default_value=1 max_duration=0
+config_trsync oid=6
+config_endstop oid=7 pin=PC12 pull_up=0
+config_trsync oid=8
+config_stepper oid=9 step_pin=PC4 dir_pin=PA7 invert_step=4294967295 step_pulse_ticks=14
+config_digital_out oid=18 pin=PA2 value=1 default_value=1 max_duration=0
+config_endstop oid=10 pin=PD2 pull_up=0
+config_trsync oid=11
+config_stepper oid=12 step_pin=PC7 dir_pin=PC8 invert_step=4294967295 step_pulse_ticks=14
+config_digital_out oid=19 pin=PB14 value=1 default_value=1 max_duration=0
+finalize_config crc=1970286408
+query_analog_in oid=13 clock=162720000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=12623 max_value=32269 range_check_count=4
+queue_digital_out oid=14 clock=28800000 on_ticks=0
+queue_digital_out oid=15 clock=28800000 on_ticks=0
+queue_digital_out oid=16 clock=28800000 on_ticks=0

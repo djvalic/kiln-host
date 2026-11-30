@@ -1,0 +1,10 @@
+{"doc": "async callbacks and completions from other threads (the pipe), a greenlet waiting on an async completion",
+ "clock": {"start": 1.0, "step": 0.001}, "max_polls": 80,
+ "cbs": {
+  "w": [["comp", "ac"], ["wait", "ac", "NEVER"], ["log", "w done"]],
+  "fire": [["async_cb", "acb", "NOW"], ["async_cb", "acb2", "+0.5"], ["async_complete", "ac", "from thread"], ["log", "fire"]],
+  "acb": [["log", "acb"], ["ret", 3.0]],
+  "acb2": [["log", "acb2"]],
+  "stop": [["log", "stop"], ["end"]]
+ },
+ "main": [["reg", "W", "w", 1.2], ["reg", "F", "fire", 2.0], ["reg", "S", "stop", 3.0]]}

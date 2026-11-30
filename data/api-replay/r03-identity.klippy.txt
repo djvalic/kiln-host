@@ -1,0 +1,27 @@
+log info webhooks client 3001: New connection
+rollover webhooks 3001 "webhooks client 3001: '?'"
+timer register
+tick 1.0 -> 1.25
+sent a b'{"id":1,"result":{"eventtime":1.0,"status":{"same":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"inf":Infinity,"nested":[[NaN]]},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"inf":Infinity,"nested":[[NaN]]},"num":{"i":1,"f":1.0,"b":true,"z":0,"n":null,"s":"1","l":[1,2],"t":[true,0.0]}}}}\x03'
+sent a b'{"params":{"eventtime":1.25,"status":{"same":{"nan":NaN},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]}}}}\x03'
+tick 1.25 -> 1.5
+sent a b'{"params":{"eventtime":1.5,"status":{"same":{"nan":NaN},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]}}}}\x03'
+tick 1.5 -> 1.75
+sent a b'{"params":{"eventtime":1.75,"status":{"same":{"nan":NaN},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]},"num":{"s":1}}}}\x03'
+tick 1.75 -> 2.0
+sent a b'{"params":{"eventtime":2.0,"status":{"same":{"nan":NaN},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]},"num":{"i":"1","f":[1],"b":{"x":1},"n":0,"s":"1","l":[1,2,3]}}}}\x03'
+tick 2.0 -> 2.25
+sent a b'{"params":{"eventtime":2.25,"status":{"same":{"nan":NaN},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]}}}}\x03'
+tick 2.25 -> 2.5
+sent a b'{"params":{"eventtime":2.5,"status":{"same":{"nan":NaN},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]},"num":{"n":null,"s":null,"l":null,"t":null}}}}\x03'
+tick 2.5 -> 2.75
+sent a b'{"params":{"eventtime":2.75,"status":{"same":{"nan":1.5,"list":[NaN,1],"dict":null,"inf":null,"nested":null},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]}}}}\x03'
+tick 2.75 -> 3.0
+sent a b'{"params":{"eventtime":3.0,"status":{"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]}}}}\x03'
+tick 3.0 -> 3.25
+sent a b'{"params":{"eventtime":3.25,"status":{"same":{"list":[NaN,1]},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]}}}}\x03'
+tick 3.25 -> 3.5
+sent a b'{"params":{"eventtime":3.5,"status":{"same":{"list":[NaN,1]},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]},"num":{"i":null,"f":null,"b":null,"z":null}}}}\x03'
+tick 3.5 -> 3.75
+sent a b'{"params":{"eventtime":3.75,"status":{"same":{"list":[NaN,1]},"fresh":{"nan":NaN,"list":[NaN,1],"dict":{"n":NaN},"nested":[[NaN]]},"num":{"i":"1","f":[1.0],"b":{"x":true},"z":0}}}}\x03'
+tick 3.75 -> 4.0

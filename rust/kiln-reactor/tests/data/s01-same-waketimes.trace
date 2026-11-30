@@ -1,0 +1,86 @@
+g0 reg A 2.0
+g0 reg B 2.0
+g0 reg C 2.0
+g0 reg D 1.5
+g0 reg S 3.6
+g0 run
+g1 poll 0
+g1 poll 500
+g1 timer d e=1.5
+g1 log d t=1.5
+g1 return d 1.75
+g1 poll 0
+g1 poll 250
+g1 timer d e=1.75
+g1 log d t=1.75
+g1 return d 2.0
+g1 poll 0
+g1 poll 250
+g1 timer a e=2.0
+g1 log a t=2.0
+g1 return a 2.5
+g1 timer b e=2.0
+g1 log b t=2.0
+g1 return b 2.5
+g1 timer c e=2.0
+g1 log c t=2.0
+g1 return c 1e+16
+g1 timer d e=2.0
+g1 log d t=2.0
+g1 return d 2.25
+g1 poll 0
+g1 poll 250
+g1 timer d e=2.25
+g1 log d t=2.25
+g1 return d 2.5
+g1 poll 0
+g1 poll 250
+g1 timer a e=2.5
+g1 log a t=2.5
+g1 return a 3.0
+g1 timer b e=2.5
+g1 log b t=2.5
+g1 return b 3.0
+g1 timer d e=2.5
+g1 log d t=2.5
+g1 return d 2.75
+g1 poll 0
+g1 poll 250
+g1 timer d e=2.75
+g1 log d t=2.75
+g1 return d 3.0
+g1 poll 0
+g1 poll 250
+g1 timer a e=3.0
+g1 log a t=3.0
+g1 return a 3.5
+g1 timer b e=3.0
+g1 log b t=3.0
+g1 return b 3.5
+g1 timer d e=3.0
+g1 log d t=3.0
+g1 return d 3.25
+g1 poll 0
+g1 poll 250
+g1 timer d e=3.25
+g1 log d t=3.25
+g1 return d 3.5
+g1 poll 0
+g1 poll 250
+g1 timer a e=3.5
+g1 log a t=3.5
+g1 return a 4.0
+g1 timer b e=3.5
+g1 log b t=3.5
+g1 return b 4.0
+g1 timer d e=3.5
+g1 log d t=3.5
+g1 return d 3.75
+g1 poll 0
+g1 poll 101
+g1 timer stop e=3.6
+g1 log stop t=3.6
+g1 end
+g1 return stop 1e+16
+g0 run returned
+g0 finalized

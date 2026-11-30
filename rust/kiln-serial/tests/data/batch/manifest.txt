@@ -1,0 +1,30 @@
+gcode: 00-preamble.gcode
+gcode_sha256: ef9cd92648a12b6cb14ef6639edcd18de8e0f711a617e9d20588730c16963a54
+klipper: v0.13.0-827-g29d4ec2d6 (29d4ec2d6d840ee839333306003a400da186d41d)
+patches_sha256: 397388becd793505ee6985acc9247d4ca4945be11c1e6fd9d98a3df0a9a1a079
+  b63b7205ba1ff6c401af4e1c133c03fb33ed13fede5af7783bddc20a8b2bc863 0001-serialhdl-add-half-duplex-RS-485-TDD-support.patch
+  632b6b58176fd0574330ddc7c1d69e484030d658fb5016e1a32fff0c03c923ac 0002-motion_queuing-raise-homing-drip-buffer-to-300-ms.patch
+  ab6b1756a29885548b3f2aafa6ce2a7daf1b7e7176207eeb3cebef821022ebae 0003-led-output_pin-send-late-after-a-host-stall.patch
+  35625583c4714ac8eda1d2578dcd5c14fa240efa76da860069fdfa97bc8ab6ea 0004-toolhead-do-not-log-every-SET_VELOCITY_LIMIT.patch
+  f49d517d1176f8834ac04bb366b4c571b80d2859912e85c37e17c31ee692b42d 0005-serialhdl-rate-limit-the-log-of-unhandled-MCU-messages.patch
+  1fd32b86d39c712614978347b501617d32eae2ded7c4e5a61b2fd05bea01f714 0006-configfile-log-the-config-in-full-only-when-this-log-lacks-it.patch
+  bcd5624452860b0dffdde07a12167bd6aed740448fef7530652d3fbb4d69b364 0007-reactor-drop-a-completion-s-waiter-when-pause-raises.patch
+  f6bc49c2a20a5845596c1b858c882a16b425de46c5537b2e018d10e28382f5a6 0008-mcu-reset-an-MCU-still-in-shutdown-when-klippy-starts.patch
+  2f03e59af8b3786ffdc14713e8030d02ea3452545341a939412a5889d7ba95af 0009-configfile-let-ad5x_plugins-write-the-plugin-list-before-a-config-read.patch
+kiln_extras_sha256: ad6487f5b808ded469a4fbda3e1542ad3a3e2cc55a4e0ce65bed418e1522c40c
+config_sha256: 0fb072f33dd5aa144a0085450e4ee13096cf530cf4e9416c887da4688a9876bd
+chelper_sha256: 321075cf51ab758c46183163d03536567ab0c843d1f15393f7486d088e01676e (laptop gcc 16.2.1, x86-64)
+runtime: python 3.14.10, jinja2 3.1.6, greenlet 3.5.6, cffi 2.1.1
+dict_mainboard: v0.13.0-803-g4cd711119 sha256 f72196faf43a90876023e58005f1b76312f5a379c9e5d20d9a4368fd8cf1350f
+dict_eboard: v0.13.0-803-g4cd711119 sha256 55fb84c6b9a1fc1e0ff9b713f0eae529af6b906e57dac581549c2a3e0a6956d9
+dict_ifs: v0.13.0-806-g131fffdc4 sha256 fc0183aa61d1410b6eb1eacbbcce1e3ab48ccd6451dbaa82be0c0fa0cd60dbaf
+klippy_exit: 0 (run 2: 0; 255 = a G-code command failed, see klippy.log)
+deterministic_canon: yes
+deterministic_order: yes
+deterministic_raw: no
+stream out.serial: 234 bytes sha256 7e8da0cdfd84c38fed0132911183a693ab7c7c32dd2130ab1f0078e230ea3103
+stream out.serial-eboard: 300 bytes sha256 d81034e3631cc49d253f5be882978c4a3766a588503e3b7abd96c022aacbfe85
+stream out.serial-ifs: 288 bytes sha256 c875710b0850ad70f89574ec38b60aa9cf9de4d6e9ae49aaafd70f9e2dcdd524
+canon mainboard: 29 commands sha256 3267e43a3d3114472cd10ae6a65fa76d42912c0c957902cee7d2c64be1336f81
+canon eboard: 26 commands sha256 bd89119482db5f6b4d25caa4f7e032c36e8e9ed97f5c6463b0663fbdeefd7963
+canon ifs: 28 commands sha256 3860c850271875176b15a36b81b0277e4de98d98968144cfbee3390de83c19d6

@@ -1,0 +1,140 @@
+{
+ "doc": "an fd handler pauses: the rest of the poll's events are skipped; an fd unregistered by an earlier handler of the same poll gets the dummy handler; events of fds in registration order",
+ "clock": {
+  "start": 1.0,
+  "step": 0.001
+ },
+ "max_polls": 80,
+ "events": [
+  {
+   "at": 1.5,
+   "fd": 101,
+   "ev": "r"
+  },
+  {
+   "at": 1.5,
+   "fd": 100,
+   "ev": "r"
+  },
+  {
+   "at": 2.0,
+   "fd": 100,
+   "ev": "r"
+  },
+  {
+   "at": 2.0,
+   "fd": 101,
+   "ev": "r"
+  },
+  {
+   "at": 2.0,
+   "fd": 102,
+   "ev": "r"
+  },
+  {
+   "at": 2.5,
+   "fd": 102,
+   "ev": "r"
+  },
+  {
+   "at": 2.5,
+   "fd": 103,
+   "ev": "r"
+  }
+ ],
+ "cbs": {
+  "ra": [
+   [
+    "log",
+    "ra"
+   ]
+  ],
+  "rb": [
+   [
+    "log",
+    "rb"
+   ],
+   [
+    "pause",
+    "+0.2"
+   ],
+   [
+    "log",
+    "rb resumed"
+   ]
+  ],
+  "rc": [
+   [
+    "log",
+    "rc"
+   ],
+   [
+    "unregfd",
+    103
+   ]
+  ],
+  "rd": [
+   [
+    "log",
+    "rd"
+   ]
+  ],
+  "tick": [
+   [
+    "log",
+    "tick"
+   ],
+   [
+    "ret",
+    "e+0.3"
+   ]
+  ],
+  "stop": [
+   [
+    "log",
+    "stop"
+   ],
+   [
+    "end"
+   ]
+  ]
+ },
+ "main": [
+  [
+   "regfd",
+   100,
+   "ra",
+   null
+  ],
+  [
+   "regfd",
+   101,
+   "rb",
+   null
+  ],
+  [
+   "regfd",
+   102,
+   "rc",
+   null
+  ],
+  [
+   "regfd",
+   103,
+   "rd",
+   null
+  ],
+  [
+   "reg",
+   "T",
+   "tick",
+   1.1
+  ],
+  [
+   "reg",
+   "S",
+   "stop",
+   3.0
+  ]
+ ]
+}

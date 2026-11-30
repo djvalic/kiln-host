@@ -1,0 +1,11 @@
+{"doc": "timers with the same waketime fire in list order; returns reschedule them; an earlier timer registered later",
+ "clock": {"start": 1.0}, "max_polls": 60,
+ "cbs": {
+  "a": [["log", "a"], ["ret", "e+0.5"]],
+  "b": [["log", "b"], ["ret", "e+0.5"]],
+  "c": [["log", "c"], ["ret", "NEVER"]],
+  "d": [["log", "d"], ["ret", "e+0.25"]],
+  "stop": [["log", "stop"], ["end"]]
+ },
+ "main": [["reg", "A", "a", 2.0], ["reg", "B", "b", 2.0], ["reg", "C", "c", 2.0],
+          ["reg", "D", "d", 1.5], ["reg", "S", "stop", 3.6]]}

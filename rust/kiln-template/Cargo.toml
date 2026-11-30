@@ -1,0 +1,22 @@
+[package]
+name = "kiln-template"
+version = "0.1.0"
+edition = "2024"
+description = "Klipper's G-code templates in Rust: a port of the Jinja2 3.1 subset Klipper's gcode_macro uses (its lexer, parser, scoping and runtime under Klipper's '{ }' delimiters, the filters and tests, Python value semantics through kiln-py) and gcode_macro.py's template context (printer, params, rawparams, action_*)"
+license = "GPL-3.0-only"
+
+[lib]
+name = "kiln_template"
+
+[[bin]]
+name = "kiln-template"
+path = "src/bin/kiln-template.rs"
+
+# Python's float text (repr, '%.Nf', float()/int()) is kiln-py's
+[dependencies]
+kiln-py = { path = "../kiln-py" }
+
+[features]
+# test of the oracle check: Rust's float Display in place of Python's repr
+# (tools/edge-oracle/jinja/check.sh --wrong-float must report a difference)
+wrong-float = []

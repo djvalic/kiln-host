@@ -1,0 +1,23 @@
+[package]
+name = "kiln-reactor"
+version = "0.1.0"
+edition = "2024"
+description = "klippy's reactor.py (SelectReactor/PollReactor) with stackful greenlets (glibc ucontext), for batch and live mode"
+license = "GPL-3.0-only"
+build = "build.rs"
+
+[lib]
+name = "kiln_reactor"
+
+[[bin]]
+name = "kiln-reactor"
+path = "src/bin/kiln-reactor.rs"
+
+[dependencies]
+# poll, pipe, mmap, clock_gettime(CLOCK_MONOTONIC_RAW), sigaction
+libc = "0.2"
+kiln-py = { path = "../kiln-py" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[build-dependencies]
+cc = "1"

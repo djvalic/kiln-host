@@ -1,0 +1,437 @@
+[
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "[{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}]",
+"why": "not a JSON object",
+"exc": null
+},
+{
+"state": "\"x\"",
+"why": "not a JSON object",
+"exc": null
+},
+{
+"state": "null",
+"why": "not a JSON object",
+"exc": null
+},
+{
+"state": "5",
+"why": "not a JSON object",
+"exc": null
+},
+{
+"state": "{}",
+"why": "format None, not 1",
+"exc": null
+},
+{
+"state": "{\"format\": 2, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "format 2, not 1",
+"exc": null
+},
+{
+"state": "{\"format\": 1.0, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": true, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": \"1\", \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "format '1', not 1",
+"exc": null
+},
+{
+"state": "{\"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "format None, not 1",
+"exc": null
+},
+{
+"state": "{\"format\": null, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "format None, not 1",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": 5, \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": -1, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 0, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 1.5, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": true, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": -10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": \"108\", \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no file position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, 3], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, 3, 4, 5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, NaN, 4], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, Infinity, 4], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, true, 4], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 4], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": "OverflowError: int too large to convert to float"
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [1, 2, 1000000000000000000000000000000, 4], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": \"1234\", \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no gcode_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0, 0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no homing_origin",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0, 0, 0, \"x\"], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0, 0, NaN, 0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no homing_origin",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [1, 2, 3, 4], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no toolhead_position",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220, 220, 220, 5, null], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220, 220], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no axis_maximum",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": null, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no time",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": NaN, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no time",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": true, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no time",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": "OverflowError: int too large to convert to float"
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": \"1\", \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no speed_factor",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": -Infinity, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no extrude_factor",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no speed",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": false, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no fan",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": 1, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no absolute_coordinates",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": null, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no absolute_extrude",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [1, 2, 3], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no velocity limits",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [1, 2, 3, null], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [1, 2, 3, NaN], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no velocity limits",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [1, NaN, 3, 4], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no velocity limits",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [1, 2, 3, 4], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [1, 2, 3, \"4\"], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no velocity limits",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": [], \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no heater targets",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": NaN}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no heater targets",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": null}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no heater targets",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 200, \"x\": true}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "no heater targets",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": null, \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [null, \"x\"], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad pressure_advance",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, NaN], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad pressure_advance",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, null], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad pressure_advance",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": false, \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad pressure_advance",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": null, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": [], \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": 0, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": [], \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": null, \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": []}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[1, 2], [3]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[1, 2], [3, NaN]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [1, [1]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[1], 1]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": "bad bed mesh",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[1, 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]]}, \"ifs\": {\"channel\": 2, \"tool_map\": [1, 2, 3, 4]}}",
+"why": null,
+"exc": "OverflowError: int too large to convert to float"
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": null}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {}}",
+"why": "bad IFS state",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": true}}",
+"why": "bad IFS state",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 2.0}}",
+"why": "bad IFS state",
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": {\"channel\": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}}",
+"why": null,
+"exc": null
+},
+{
+"state": "{\"format\": 1, \"time\": 1795000000.5, \"file\": \"/home/klipper/printer_data/gcodes/r_print.gcode\", \"position\": 108, \"gcode_position\": [110.0, 100.0, 0.6, 12.5], \"homing_origin\": [0.0, 0.0, -0.05, 0.0], \"absolute_coordinates\": true, \"absolute_extrude\": true, \"speed_factor\": 1.0, \"extrude_factor\": 0.95, \"speed\": 20.0, \"toolhead_position\": [110.0, 100.0, 0.55], \"axis_maximum\": [220.0, 220.0, 220.0], \"velocity\": [500.0, 5000.0, 9.0, 0.5], \"heaters\": {\"extruder\": 220.0, \"heater_bed\": 60.0}, \"pressure_advance\": [0.04, 0.02], \"fan\": 0.5, \"mesh\": {\"name\": \"default\", \"params\": {\"x_count\": 3, \"y_count\": 3, \"mesh_x_pps\": 2, \"mesh_y_pps\": 2, \"algo\": \"lagrange\", \"tension\": 0.2, \"min_x\": 20.0, \"max_x\": 200.0, \"min_y\": 20.0, \"max_y\": 200.0}, \"points\": [[0.0, 0.05, 0.1], [0.02, 0.0, -0.02], [0.1, 0.05, 0.0]]}, \"ifs\": [2]}",
+"why": "bad IFS state",
+"exc": null
+}
+]

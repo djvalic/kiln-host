@@ -1,0 +1,42 @@
+[package]
+name = "kiln-host"
+version = "0.1.0"
+edition = "2024"
+description = "Klipper host (klippy) motion in Rust, batch mode: kiln-motion's planner, kiln-chelper's step generation and kiln-serial's batch output, with ports of stepper.py, stepper_enable.py, force_move.py, manual_stepper.py, input_shaper.py, extruder.py's stepper part and the parts of mcu.py and reactor.py they need"
+license = "GPL-3.0-only"
+
+[[bin]]
+name = "kiln-host"
+path = "src/main.rs"
+
+# test tool: kiln-host's webhooks module on tools/edge-oracle/api/replay
+# scripts (tools/edge-oracle/api/check-replay.sh); not installed
+[[bin]]
+name = "kiln-api-replay"
+path = "src/bin/kiln-api-replay.rs"
+required-features = ["test-harness"]
+
+[features]
+# The oracle's test harness (docs/bleeding-edge.md, "Stage 7 G"): the
+# --live-replay, --heater-replay and --shaper-calibrate runs, the oracle's
+# test modules [edge_api], [edge_hooks], [edge_u1], [edge_p] and [edge_v],
+# kiln-api-replay and kiln-config's --replay. Off in the printer build
+# (rust/build.sh and Buildroot without features); every check script that
+# runs them builds with --features test-harness and checks it with
+# `kiln-host --test-harness`.
+test-harness = ["kiln-config/test-harness"]
+# test of the tests: KILN_WRONG_API=sort|sep|is|eq makes json.dumps or
+# _do_query's != wrong on purpose (check-replay.sh --wrong)
+wrong-api = []
+
+[dependencies]
+kiln-proto = { path = "../kiln-proto" }
+kiln-serial = { path = "../kiln-serial" }
+kiln-chelper = { path = "../kiln-chelper" }
+kiln-motion = { path = "../kiln-motion" }
+kiln-py = { path = "../kiln-py" }
+kiln-config = { path = "../kiln-config" }
+kiln-template = { path = "../kiln-template" }
+kiln-reactor = { path = "../kiln-reactor" }
+serde_json = { version = "1", features = ["preserve_order"] }
+libc = "0.2"

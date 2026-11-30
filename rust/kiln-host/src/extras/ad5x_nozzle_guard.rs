@@ -1,0 +1,576 @@
+//! Kiln's official nozzle-guard plugin, klipper/plugins/nozzle-guard/
+//! extras/ad5x_nozzle_guard.py (v1.0.1-next c783e3df, plugin 1.0.1: the
+//! baseline taken again when watching starts again; Kiln v1.1.0's 5c694bd0
+//! since stage 8 S0, plugin 1.0.2: one trip per pause): pause the print when
+//! the bed feels a push. Native in kiln-host (decision D5): kiln-config's
+//! kiln_plugins loader maps the plugin's module here
+//! (Registry::override_plugin). Stage 7 package W2.
+//!
+//! It listens to ad5x_weight:sample (events.rs) and the homing events;
+//! the weight monitor is ad5x_weight.rs's.
+
+use std::collections::VecDeque;
+
+use kiln_config::configfile::ConfigWrapper;
+use kiln_config::modules::kiln_plugins::NozzleGuard;
+use kiln_config::printer::{Object, Printer};
+use kiln_motion::gcode::{Check, GCodeCommand, Num};
+use kiln_motion::py;
+use kiln_serial::log;
+
+use super::ad5x_weight;
+use crate::events;
+use crate::gcode::CResult;
+use crate::load;
+use crate::printer::Host;
+use crate::pyval::{self, PyVal};
+
+/// SENSITIVITY (dict order)
+const SENSITIVITY: [(&str, f64); 3] = [("low", 600.), ("medium", 300.), ("high", 150.)];
+const VAR_ENABLED: &str = "nozzle_guard_enabled";
+const VAR_THRESHOLD: &str = "nozzle_guard_threshold";
+const HISTORY: usize = 30;
+
+/// NozzleGuard's last_trip
+#[derive(Clone)]
+struct Trip {
+    time: f64,
+    force: f64,
+    threshold: f64,
+    z: Option<f64>,
+}
+
+/// NozzleGuard's state (Host.pkg_w2.guard)
+pub struct Guard {
+    default_threshold: f64,
+    samples: i64,
+    rate: f64,
+    settle_time: f64,
+    default_enabled: bool,
+    /// _handle_connect ran (self.weight is set)
+    connected: bool,
+    enabled: bool,
+    threshold: f64,
+    armed: bool,
+    homing: i64,
+    suspended: Option<&'static str>,
+    settle_until: f64,
+    count: i64,
+    print_peak: f64,
+    trips: i64,
+    last_trip: Option<Trip>,
+    /// a trip's PAUSE not run yet
+    pausing: bool,
+    /// collections.deque(maxlen=30) of (round(now, 2), raw, round(force, 1))
+    history: VecDeque<(f64, i64, f64)>,
+}
+
+// ad5x_nozzle_guard.load_config (NozzleGuard.__init__): kiln-config's
+// shape (the reads, the connect check, the traced handlers), then the
+// runtime handlers in the Python's order
+#[optimize(size)]
+pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
+    let o = (p.registry.shape("ad5x_nozzle_guard").load_config.unwrap())(p, config)?;
+    let gd = {
+        let c = o.downcast_ref::<NozzleGuard>().expect("ad5x_nozzle_guard: kiln-config's NozzleGuard");
+        Guard {
+            default_threshold: c.threshold,
+            samples: c.samples,
+            rate: c.rate,
+            settle_time: c.settle_time,
+            default_enabled: c.enabled,
+            connected: false,
+            enabled: c.enabled,
+            threshold: c.threshold,
+            armed: false,
+            homing: 0,
+            suspended: None,
+            settle_until: 0.,
+            count: 0,
+            print_peak: 0.,
+            trips: 0,
+            last_trip: None,
+            pausing: false,
+            history: VecDeque::with_capacity(HISTORY),
+        }
+    };
+    super::modules(p).borrow_mut().x.pkg_w2.guard = Some(gd);
+    load::on(p, "klippy:connect", |h, _| {
+        handle_connect(h);
+        Ok(())
+    });
+    load::on(p, events::WEIGHT_SAMPLE, |h, args| {
+        let (eventtime, raw, force) = events::weight_sample(args).expect("ad5x_weight:sample's arguments");
+        handle_sample(h, eventtime, raw, force);
+        Ok(())
+    });
+    for ev in [events::HOMING_MOVE_BEGIN, events::HOME_RAILS_BEGIN] {
+        load::on(p, ev, |h, _| {
+            g(h).homing += 1;
+            Ok(())
+        });
+    }
+    for ev in [events::HOMING_MOVE_END, events::HOME_RAILS_END] {
+        load::on(p, ev, |h, _| {
+            homing_end(h);
+            Ok(())
+        });
+    }
+    load::ported(p, &["NOZZLE_GUARD"])?;
+    Ok(o)
+}
+
+#[optimize(size)]
+fn g(h: &mut Host) -> &mut Guard {
+    h.pkg_w2.guard.as_mut().expect("[ad5x_nozzle_guard]")
+}
+
+/// Python truth of a saved variable
+#[optimize(size)]
+fn truthy(v: &PyVal) -> bool {
+    match v {
+        PyVal::None => false,
+        PyVal::Bool(b) => *b,
+        PyVal::Int(i) => *i != 0,
+        PyVal::BigInt(_) => true,
+        PyVal::Float(f) => *f != 0.,
+        PyVal::Str(s) => !s.is_empty(),
+        PyVal::Bytes(b) => !b.is_empty(),
+        PyVal::List(l) | PyVal::Tuple(l) | PyVal::Set(l) => !l.is_empty(),
+        PyVal::Dict(d) => !d.is_empty(),
+    }
+}
+
+/// float(v) of a saved variable; None: TypeError or ValueError (caught)
+#[optimize(size)]
+fn to_float(v: &PyVal) -> Option<f64> {
+    match v {
+        PyVal::Float(f) => Some(*f),
+        PyVal::Str(s) => py::parse_float(s).ok(),
+        v => match pyval::int_to_float(v) {
+            Some(Ok(f)) => Some(f),
+            // OverflowError is not caught: klippy's connect fails
+            Some(Err(e)) => panic!("kiln-host: nozzle-guard's saved threshold: {}", e.text()),
+            None => None,
+        },
+    }
+}
+
+// NozzleGuard._handle_connect (the [ad5x_weight] check is the shape's
+// handler, registered first)
+#[optimize(size)]
+fn handle_connect(h: &mut Host) {
+    let vars: Option<(Option<PyVal>, Option<PyVal>)> = h.savevars.as_ref().map(|s| {
+        let get = |n: &str| s.all.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
+        (get(VAR_ENABLED), get(VAR_THRESHOLD))
+    });
+    let gd = g(h);
+    gd.connected = true;
+    if let Some((en, thr)) = vars {
+        (gd.enabled, gd.threshold) = saved_values(en.as_ref(), thr.as_ref(), gd.default_enabled, gd.default_threshold);
+    }
+}
+
+/// _handle_connect's reads of the saved variables: bool(enabled), and
+/// max(20., float(threshold)), the default on TypeError or ValueError
+#[optimize(size)]
+fn saved_values(en: Option<&PyVal>, thr: Option<&PyVal>, default_enabled: bool, default_threshold: f64) -> (bool, f64) {
+    let enabled = match en {
+        Some(v) => truthy(v),
+        None => default_enabled,
+    };
+    let threshold = match thr {
+        None => py::max2(20., default_threshold),
+        Some(v) => match to_float(v) {
+            Some(f) => py::max2(20., f),
+            None => default_threshold,
+        },
+    };
+    (enabled, threshold)
+}
+
+// NozzleGuard._homing_end
+#[optimize(size)]
+fn homing_end(h: &mut Host) {
+    let now = h.monotonic();
+    let gd = g(h);
+    gd.homing = (gd.homing - 1).max(0);
+    gd.settle_until = now + gd.settle_time;
+}
+
+// NozzleGuard._print_state
+#[optimize(size)]
+fn print_state(h: &mut Host) -> String {
+    if h.pstats.is_none() {
+        return "standby".into();
+    }
+    let now = h.monotonic();
+    let st = h.print_stats_status(now);
+    match &st {
+        PyVal::Dict(d) => match d.iter().find(|(k, _)| matches!(k, PyVal::Str(s) if s == "state")) {
+            Some((_, PyVal::Str(s))) => s.clone(),
+            v => panic!("print_stats state is {v:?}"),
+        },
+        v => panic!("print_stats status is {v:?}"),
+    }
+}
+
+// NozzleGuard._suspend_reason
+#[optimize(size)]
+fn suspend_reason(h: &mut Host, now: f64) -> Option<&'static str> {
+    if g(h).homing != 0 {
+        return Some("homing");
+    }
+    if h.pause.as_ref().is_some_and(|p| p.is_paused) {
+        return Some("paused");
+    }
+    if g(h).pausing {
+        // the trip's PAUSE waits for the G-code lock behind the print's
+        // queued moves: the push still on the bed is the same hit
+        return Some("pausing");
+    }
+    if h.pkg_i.ifs.as_ref().is_some_and(|i| i.busy) {
+        return Some("colour change");
+    }
+    if now < g(h).settle_until {
+        return Some("settling");
+    }
+    None
+}
+
+// NozzleGuard._arm
+#[optimize(size)]
+fn arm(h: &mut Host) {
+    let now = h.monotonic();
+    let gd = g(h);
+    gd.armed = true;
+    gd.pausing = false;
+    gd.count = 0;
+    gd.print_peak = 0.;
+    gd.suspended = None;
+    gd.settle_until = now + gd.settle_time;
+    let (rate, threshold, samples) = (gd.rate, gd.threshold, gd.samples);
+    ad5x_weight::monitor_start(h, Some(rate));
+    ad5x_weight::monitor_rebase(h);
+    log::info(&format!("nozzle-guard: armed, limit {} g, {samples} readings", py::fmt_f(threshold, 0)));
+}
+
+// NozzleGuard._disarm
+#[optimize(size)]
+fn disarm(h: &mut Host, why: &str) {
+    let gd = g(h);
+    if gd.armed {
+        log::info(&format!("nozzle-guard: off ({why}), largest push this print {} g", py::fmt_f(gd.print_peak, 0)));
+    }
+    gd.armed = false;
+    gd.count = 0;
+    gd.suspended = None;
+    if gd.connected {
+        ad5x_weight::monitor_stop(h);
+    }
+}
+
+// NozzleGuard._handle_sample
+#[optimize(size)]
+fn handle_sample(h: &mut Host, _eventtime: f64, raw: i64, force: f64) {
+    if !g(h).armed {
+        return;
+    }
+    let state = print_state(h);
+    if state != "printing" && state != "paused" {
+        disarm(h, &format!("print {state}"));
+        return;
+    }
+    let now = h.monotonic();
+    if let Some(reason) = suspend_reason(h, now) {
+        if reason != "settling" && g(h).suspended != Some(reason) {
+            // The bed may have been touched or the plate changed: start
+            // the baseline again once watching resumes
+            ad5x_weight::monitor_rebase(h);
+        }
+        let gd = g(h);
+        if reason != "settling" {
+            gd.settle_until = now + gd.settle_time;
+        }
+        gd.suspended = Some(reason);
+        gd.count = 0;
+        return;
+    }
+    if g(h).suspended.is_some() {
+        // Watching again: take the baseline from the next reading
+        g(h).suspended = None;
+        ad5x_weight::monitor_rebase(h);
+        g(h).count = 0;
+        return;
+    }
+    let gd = g(h);
+    if gd.history.len() == HISTORY {
+        gd.history.pop_front();
+    }
+    gd.history.push_back((py::round_ndigits(now, 2), raw, py::round_ndigits(force, 1)));
+    gd.print_peak = py::max2(gd.print_peak, force.abs());
+    if force.abs() < gd.threshold {
+        gd.count = 0;
+        return;
+    }
+    gd.count += 1;
+    if gd.count >= gd.samples && gd.enabled {
+        trip(h, now, force);
+    }
+}
+
+// NozzleGuard._trip
+#[optimize(size)]
+fn trip(h: &mut Host, now: f64, force: f64) {
+    // toolhead.get_position()[2] (never fails here)
+    let z = Some(h.mh.th.get_position()[2]);
+    let gd = g(h);
+    gd.count = 0;
+    gd.trips += 1;
+    let t = Trip { time: now, force: py::round_ndigits(force, 1), threshold: gd.threshold, z: z.map(|z| py::round_ndigits(z, 2)) };
+    gd.last_trip = Some(t.clone());
+    let hist = PyVal::List(
+        gd.history.iter().map(|&(t, r, f)| PyVal::Tuple(vec![PyVal::Float(t), PyVal::Int(r as i128), PyVal::Float(f)])).collect(),
+    );
+    let zs = match t.z {
+        Some(z) => py::repr(z),
+        None => "None".into(),
+    };
+    log::warning(&format!(
+        "nozzle-guard: push of {} g (limit {} g) at Z={zs}; last readings (time, raw, g): {}",
+        py::fmt_f(force, 0),
+        py::fmt_f(gd.threshold, 0),
+        pyval::repr(&hist)
+    ));
+    let at = match z {
+        None => String::new(),
+        Some(z) => format!(" at Z {}", py::fmt_f(z, 2)),
+    };
+    let msg = format!(
+        "Nozzle hit detected: the bed felt {} g (limit {} g){at}. Print paused: check the print and the nozzle, then resume or cancel.",
+        py::fmt_f(force.abs(), 0),
+        py::fmt_f(gd.threshold, 0)
+    );
+    g(h).pausing = true;
+    // register_callback(lambda e: self._pause(msg))
+    h.reactor.register_callback("_pause", move |h: &mut Host, _| pause(h, &msg), kiln_reactor::NOW);
+}
+
+// NozzleGuard._pause
+#[optimize(size)]
+fn pause(h: &mut Host, msg: &str) {
+    h.respond_raw(&format!("!! {msg}"));
+    if h.pause.as_ref().is_some_and(|p| !p.is_paused) {
+        h.send_pause_command();
+        if let Err(e) = h.run_script("PAUSE") {
+            // logging.exception (kiln-host has no traceback to add)
+            log::error(&format!("nozzle-guard: PAUSE failed\n{}", e.0.trim_start_matches(crate::gcode::INTERNAL)));
+        }
+    }
+    // (finally:)
+    g(h).pausing = false;
+}
+
+/// get_status's values
+struct Status {
+    enabled: bool,
+    armed: bool,
+    watching: bool,
+    suspended: &'static str,
+    threshold: f64,
+    samples: i64,
+    sensitivity: &'static str,
+    print_peak: f64,
+    trips: i64,
+}
+
+#[optimize(size)]
+fn status_of(gd: &Guard) -> Status {
+    Status {
+        enabled: gd.enabled,
+        armed: gd.armed,
+        watching: gd.armed && gd.suspended.is_none(),
+        suspended: gd.suspended.unwrap_or(""),
+        threshold: gd.threshold,
+        samples: gd.samples,
+        sensitivity: SENSITIVITY.iter().find(|(_, v)| *v == gd.threshold).map(|(k, _)| *k).unwrap_or("custom"),
+        print_peak: py::round_ndigits(gd.print_peak, 1),
+        trips: gd.trips,
+    }
+}
+
+// NozzleGuard.get_status
+#[optimize(size)]
+pub fn get_status(h: &Host, _eventtime: f64) -> Option<PyVal> {
+    let gd = h.pkg_w2.guard.as_ref()?;
+    let s = status_of(gd);
+    let last = match &gd.last_trip {
+        None => PyVal::None,
+        Some(t) => PyVal::dict(vec![
+            ("time", PyVal::Float(t.time)),
+            ("force", PyVal::Float(t.force)),
+            ("threshold", PyVal::Float(t.threshold)),
+            ("z", t.z.map(PyVal::Float).unwrap_or(PyVal::None)),
+        ]),
+    };
+    Some(PyVal::dict(vec![
+        ("enabled", PyVal::Bool(s.enabled)),
+        ("armed", PyVal::Bool(s.armed)),
+        ("watching", PyVal::Bool(s.watching)),
+        ("suspended", PyVal::str(s.suspended)),
+        ("threshold", PyVal::Float(s.threshold)),
+        ("samples", PyVal::Int(s.samples as i128)),
+        ("sensitivity", PyVal::str(s.sensitivity)),
+        ("print_peak", PyVal::Float(s.print_peak)),
+        ("trips", PyVal::Int(s.trips as i128)),
+        ("last_trip", last),
+    ]))
+}
+
+#[optimize(size)]
+pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CResult> {
+    h.pkg_w2.guard.as_ref()?;
+    match name {
+        "NOZZLE_GUARD" => Some(cmd_nozzle_guard(h, gcmd)),
+        _ => None,
+    }
+}
+
+// NozzleGuard._save
+#[optimize(size)]
+fn save(h: &mut Host, name: &str, value: &str) -> CResult {
+    if h.savevars.is_none() {
+        return Ok(());
+    }
+    h.run_script_from_command(&format!("SAVE_VARIABLE VARIABLE={name} VALUE={value}"))
+}
+
+// NozzleGuard.cmd_NOZZLE_GUARD
+#[optimize(size)]
+fn cmd_nozzle_guard(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
+    let c01 = Check { minval: Some(Num::I(0)), maxval: Some(Num::I(1)), ..Check::NONE };
+    let enable = gcmd.get_int("ENABLE", Some(None), c01)?;
+    if let Some(e) = enable {
+        g(h).enabled = e != 0;
+        save(h, VAR_ENABLED, &e.to_string())?;
+    }
+    let sens = gcmd.get_command_parameters().get("SENSITIVITY").cloned();
+    let mut thr = gcmd.get_float("THRESHOLD", Some(None), Check::minval(20.))?;
+    if let Some(s) = sens {
+        let low = s.to_lowercase();
+        match SENSITIVITY.iter().find(|(k, _)| *k == low) {
+            Some((_, v)) => thr = Some(*v),
+            None => return Err(gcmd.error("NOZZLE_GUARD: SENSITIVITY is low, medium or high".into())),
+        }
+    }
+    if let Some(t) = thr {
+        g(h).threshold = t;
+        save(h, VAR_THRESHOLD, &py::repr(t))?;
+    }
+    let armv = gcmd.get_int("ARM", Some(None), c01)?;
+    match armv {
+        Some(a) if a != 0 => {
+            if g(h).enabled && print_state(h) == "printing" {
+                arm(h);
+            } else if !g(h).enabled {
+                h.respond_info("Nozzle-hit guard is off (NOZZLE_GUARD ENABLE=1)", true);
+                return Ok(());
+            }
+        }
+        Some(_) => disarm(h, "ARM=0"),
+        None => {}
+    }
+    let st = status_of(g(h));
+    let watch = if st.armed {
+        if st.watching { "watching".to_string() } else { format!("armed, not watching: {}", st.suspended) }
+    } else {
+        "not armed".to_string()
+    };
+    let msg = format!(
+        "Nozzle-hit guard {}, limit {} g ({}), {} readings in a row; {watch}; largest push this print {} g, {} hits",
+        if st.enabled { "on" } else { "off" },
+        py::fmt_f(st.threshold, 0),
+        st.sensitivity,
+        st.samples,
+        py::fmt_f(st.print_peak, 0),
+        st.trips
+    );
+    h.respond_info(&msg, true);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[optimize(size)]
+    fn guard() -> Guard {
+        Guard {
+            default_threshold: 300.,
+            samples: 3,
+            rate: 5.,
+            settle_time: 2.,
+            default_enabled: true,
+            connected: true,
+            enabled: true,
+            threshold: 300.,
+            armed: false,
+            homing: 0,
+            suspended: None,
+            settle_until: 0.,
+            count: 0,
+            print_peak: 0.,
+            trips: 0,
+            last_trip: None,
+            pausing: false,
+            history: VecDeque::new(),
+        }
+    }
+
+    // the sensitivity names by value, print_peak's round(v, 1)
+    #[test]
+    #[optimize(size)]
+    fn status_names() {
+        let mut gd = guard();
+        assert_eq!(status_of(&gd).sensitivity, "medium");
+        gd.threshold = 150.;
+        assert_eq!(status_of(&gd).sensitivity, "high");
+        gd.threshold = 150.5;
+        assert_eq!(status_of(&gd).sensitivity, "custom");
+        gd.print_peak = 412.25;
+        assert_eq!(py::repr(status_of(&gd).print_peak), "412.2");
+        gd.armed = true;
+        gd.suspended = Some("paused");
+        let s = status_of(&gd);
+        assert!(!s.watching);
+        assert_eq!(s.suspended, "paused");
+    }
+
+    // bool() and float() of saved variables as Python's, and
+    // _handle_connect's max(20., float(v)) (CPython 3.14's values:
+    // max(20., nan) is 20.0, max(20., inf) inf)
+    #[test]
+    #[optimize(size)]
+    fn saved_values_as_python() {
+        let r = |v: PyVal| py::repr(saved_values(None, Some(&v), true, 300.).1);
+        assert_eq!(r(PyVal::Float(5.5)), "20.0");
+        assert_eq!(r(PyVal::str("nan")), "20.0");
+        assert_eq!(r(PyVal::str("inf")), "inf");
+        assert_eq!(r(PyVal::Bool(true)), "20.0");
+        assert_eq!(r(PyVal::Int(20)), "20.0");
+        assert_eq!(r(PyVal::str("-30")), "20.0");
+        assert_eq!(r(PyVal::str("abc")), "300.0");
+        assert_eq!(r(PyVal::None), "300.0");
+        assert_eq!(saved_values(None, None, false, 300.), (false, 300.));
+        assert_eq!(saved_values(Some(&PyVal::List(vec![PyVal::Int(0)])), None, false, 300.).0, true);
+        assert!(!truthy(&PyVal::Int(0)));
+        assert!(truthy(&PyVal::str("0")));
+        assert!(!truthy(&PyVal::str("")));
+        assert!(!truthy(&PyVal::Float(0.)));
+        assert_eq!(to_float(&PyVal::str(" 1_50 ")), Some(150.));
+        assert_eq!(to_float(&PyVal::Bool(true)), Some(1.));
+        assert_eq!(to_float(&PyVal::str("x")), None);
+        assert_eq!(to_float(&PyVal::List(vec![])), None);
+        assert_eq!(to_float(&PyVal::None), None);
+    }
+}

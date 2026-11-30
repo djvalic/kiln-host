@@ -1,0 +1,8 @@
+# The Rust toolchain for rust/ (rustup reads this): the nightly that
+# buildroot/package/kiln-rust pins (dist date 2026-11-26: rustc
+# 1.102.0-nightly 6c709eb42 2026-11-25), with rust-src for -Zbuild-std.
+# Bump both together (kiln-rust.mk explains the hashes).
+[toolchain]
+channel = "nightly-2026-11-26"
+components = ["rust-src"]
+profile = "minimal"

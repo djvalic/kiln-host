@@ -1,0 +1,94 @@
+g0 reg A 1.5
+g0 reg B 1.6
+g0 reg C 1.7
+g0 reg D 2.6
+g0 reg T 1.0
+g0 reg S 4.0
+g0 run
+g1 poll 0
+g1 timer tick e=1.0
+g1 log tick t=1.0
+g1 return tick 1.5
+g1 poll 0
+g1 poll 500
+g1 timer a e=1.5
+g1 lock m
+g1 locked m
+g1 log a has it t=1.5
+g1 pause 2.5
+g2 poll 0
+g2 timer tick e=1.5
+g2 log tick t=1.5
+g2 return tick 2.0
+g2 poll 0
+g2 poll 101
+g2 timer b e=1.6
+g2 lock m
+g3 poll 0
+g3 poll 0
+g3 poll 100
+g3 timer c e=1.7
+g3 lock m
+g4 poll 0
+g4 poll 0
+g4 poll 301
+g4 timer tick e=2.0
+g4 log tick t=2.0
+g4 return tick 2.5
+g4 poll 0
+g4 poll 500
+g4 timer tick e=2.5
+g4 log tick t=2.5
+g4 return tick 3.0
+g1 resumed 2.5
+g1 unlock m
+g1 log a unlocked t=2.5
+g1 mtest m True
+g1 return a 1e+16
+g2 locked m
+g2 log b has it t=2.5
+g2 pause 2.7
+g4 poll 0
+g4 poll 0
+g4 poll 101
+g4 timer d e=2.6
+g4 mtest m True
+g4 lock m
+g1 poll 0
+g1 poll 0
+g1 poll 101
+g2 resumed 2.7
+g2 unlock m
+g2 return b 1e+16
+g3 locked m
+g3 log c has it t=2.7
+g3 unlock m
+g3 mtest m True
+g3 return c 1e+16
+g4 locked m
+g4 log d has it t=2.7
+g4 unlock m
+g4 return d 1e+16
+g1 poll 0
+g1 poll 0
+g1 poll 300
+g1 timer tick e=3.0
+g1 log tick t=3.0
+g1 return tick 3.5
+g1 poll 0
+g1 poll 500
+g1 timer tick e=3.5
+g1 log tick t=3.5
+g1 return tick 4.0
+g1 poll 0
+g1 poll 500
+g1 timer tick e=4.0
+g1 log tick t=4.0
+g1 return tick 4.5
+g1 timer stop e=4.0
+g1 mtest m False
+g1 log stop t=4.0
+g1 end
+g1 return stop 1e+16
+g0 run returned
+g0 finalized

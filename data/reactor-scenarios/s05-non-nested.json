@@ -1,0 +1,11 @@
+{"doc": "non-nested resumes: G1 pauses until 2.0, then G2 (paused after it) until 3.0; G1 resumes first while G2 is paused above it, pauses again, ends; G2 resumes, ends; then a third greenlet reuses the cache",
+ "clock": {"start": 1.0}, "max_polls": 80,
+ "cbs": {
+  "g1": [["log", "g1 start"], ["pause", 2.0], ["log", "g1 at 2"], ["pause", 2.5], ["log", "g1 end"]],
+  "g2": [["log", "g2 start"], ["pause", 3.0], ["log", "g2 end"]],
+  "g3": [["log", "g3 start"], ["pause", 3.6], ["log", "g3 end"]],
+  "tick": [["log", "tick"], ["ret", "e+0.4"]],
+  "stop": [["log", "stop"], ["end"]]
+ },
+ "main": [["reg", "G1", "g1", 1.2], ["reg", "G2", "g2", 1.4], ["reg", "G3", "g3", 3.2],
+          ["reg", "T", "tick", 1.0], ["reg", "S", "stop", 4.0]]}

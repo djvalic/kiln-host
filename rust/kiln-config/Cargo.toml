@@ -1,0 +1,30 @@
+[package]
+name = "kiln-config"
+version = "0.1.0"
+edition = "2024"
+description = "Klipper host config layer in Rust: ports of klippy/configfile.py (with Python 3.14's configparser.RawConfigParser and glob), pins.py, and the printer object core of klippy.py (objects, load_object, events, _read_config); config-read ports of the modules Kiln's configs load"
+license = "GPL-3.0-only"
+
+[lib]
+name = "kiln_config"
+
+[[bin]]
+name = "kiln-config-check"
+path = "src/bin/kiln-config-check.rs"
+
+[features]
+# kiln-config-check --replay (replay.rs), the oracle's development aid;
+# kiln-host's test-harness feature turns it on (docs/bleeding-edge.md,
+# "Stage 7 G")
+test-harness = []
+
+[dependencies]
+# ad5x_plugins.py read_regular, write_if_changed: O_NONBLOCK, O_NOFOLLOW
+# (the target's numbers: MIPS differs)
+libc = "0.2"
+kiln-motion = { path = "../kiln-motion" }
+kiln-proto = { path = "../kiln-proto" }
+kiln-py = { path = "../kiln-py" }
+# gcode_macro.load_template compiles templates (their load errors)
+kiln-template = { path = "../kiln-template" }
+serde_json = { version = "1", features = ["preserve_order"] }

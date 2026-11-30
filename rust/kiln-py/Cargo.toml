@@ -1,0 +1,14 @@
+[package]
+name = "kiln-py"
+version = "0.1.0"
+edition = "2024"
+description = "The Python value text the Rust klippy port shares: CPython's float repr (shortest digits, ties to even), '%.Nf', float()/int() parsing, str.isspace/strip/split, str.isprintable and repr() of str and bytes"
+license = "GPL-3.0-only"
+
+[lib]
+name = "kiln_py"
+
+# shortest float digits as CPython's dtoa (ties to even); std's differ on
+# exact ties
+[dependencies]
+zmij = "1"

@@ -1,0 +1,66 @@
+g0 reg W1 1.5
+g0 reg W2 1.6
+g0 reg K 2.0
+g0 reg L 2.5
+g0 reg RC 2.8
+g0 reg S 3.5
+g0 run
+g1 poll 0
+g1 poll 500
+g1 timer w1 e=1.5
+g1 wait c1 6.5
+g2 poll 0
+g2 poll 0
+g2 poll 101
+g2 timer w2 e=1.6
+g2 wait c2 1.9000000000000001
+g3 poll 0
+g3 poll 0
+g3 poll 301
+g2 waited c2 -> None
+g2 test c2 False
+g2 log w2 done t=1.9000000000000001
+g2 return w2 1e+16
+g3 poll 0
+g3 poll 100
+g3 timer k e=2.0
+g3 complete c1 'one'
+g3 log k t=2.0
+g3 test c1 True
+g3 return k 1e+16
+g1 waited c1 -> 'one'
+g1 log w1 done t=2.0
+g1 return w1 1e+16
+g3 poll 0
+g3 poll 0
+g3 poll 500
+g3 timer late e=2.5
+g3 complete c2 'late'
+g3 wait c2 1e+16
+g3 waited c2 -> 'late'
+g3 wait c1 0.0
+g3 waited c1 -> 'one'
+g3 return late 1e+16
+g3 poll 0
+g3 poll 300
+g3 timer rc e=2.8
+g3 cb cb1 cbody 2.9
+g3 wait cb1 1e+16
+g1 poll 0
+g1 poll 0
+g1 poll 101
+g1 timer cbody e=2.9
+g1 log cbody t=2.9
+g1 return cbody 7.5
+g3 waited cb1 -> 7.5
+g3 log rc done t=2.9
+g3 return rc 1e+16
+g1 poll 0
+g1 poll 0
+g1 poll 601
+g1 timer stop e=3.5
+g1 log stop t=3.5
+g1 end
+g1 return stop 1e+16
+g0 run returned
+g0 finalized

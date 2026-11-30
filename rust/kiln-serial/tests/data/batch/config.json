@@ -1,0 +1,151 @@
+{
+ "format": "kiln-edge-config 1",
+ "mcu": {
+  "mcu": {
+   "clock_freq": 144000000.0,
+   "oid_count": 20,
+   "config_crc": 1970286408,
+   "config_cmds": [
+    "allocate_oids count=20",
+    "config_tmcuart oid=0 rx_pin=PB11 pull_up=0 tx_pin=PB11 bit_time=3600",
+    "config_tmcuart oid=1 rx_pin=PB0 pull_up=0 tx_pin=PB0 bit_time=3600",
+    "config_tmcuart oid=2 rx_pin=PB15 pull_up=0 tx_pin=PB15 bit_time=3600",
+    "config_analog_in oid=13 pin=PA0",
+    "config_digital_out oid=14 pin=PB9 value=0 default_value=0 max_duration=432000000",
+    "set_digital_out_pwm_cycle oid=14 cycle_ticks=14400000",
+    "config_endstop oid=3 pin=PB3 pull_up=0",
+    "config_trsync oid=4",
+    "config_digital_out oid=15 pin=PA5 value=0 default_value=0 max_duration=0",
+    "set_digital_out_pwm_cycle oid=15 cycle_ticks=1440000",
+    "config_digital_out oid=16 pin=PA11 value=0 default_value=0 max_duration=0",
+    "set_digital_out_pwm_cycle oid=16 cycle_ticks=1440000",
+    "config_stepper oid=5 step_pin=PB13 dir_pin=PB12 invert_step=-1 step_pulse_ticks=14",
+    "config_digital_out oid=17 pin=PB1 value=1 default_value=1 max_duration=0",
+    "config_trsync oid=6",
+    "config_endstop oid=7 pin=PC12 pull_up=0",
+    "config_trsync oid=8",
+    "config_stepper oid=9 step_pin=PC4 dir_pin=PA7 invert_step=-1 step_pulse_ticks=14",
+    "config_digital_out oid=18 pin=PA2 value=1 default_value=1 max_duration=0",
+    "config_endstop oid=10 pin=PD2 pull_up=0",
+    "config_trsync oid=11",
+    "config_stepper oid=12 step_pin=PC7 dir_pin=PC8 invert_step=-1 step_pulse_ticks=14",
+    "config_digital_out oid=19 pin=PB14 value=1 default_value=1 max_duration=0",
+    "finalize_config crc=1970286408"
+   ],
+   "restart_cmds": [
+    "endstop_home oid=3 clock=0 sample_ticks=0 sample_count=0 rest_ticks=0 pin_value=0 trsync_oid=0 trigger_reason=0",
+    "trsync_start oid=4 report_clock=0 report_ticks=0 expire_reason=0",
+    "reset_step_clock oid=5 clock=0",
+    "update_digital_out oid=17 value=1",
+    "trsync_start oid=6 report_clock=0 report_ticks=0 expire_reason=0",
+    "endstop_home oid=7 clock=0 sample_ticks=0 sample_count=0 rest_ticks=0 pin_value=0 trsync_oid=0 trigger_reason=0",
+    "trsync_start oid=8 report_clock=0 report_ticks=0 expire_reason=0",
+    "reset_step_clock oid=9 clock=0",
+    "update_digital_out oid=18 value=1",
+    "endstop_home oid=10 clock=0 sample_ticks=0 sample_count=0 rest_ticks=0 pin_value=0 trsync_oid=0 trigger_reason=0",
+    "trsync_start oid=11 report_clock=0 report_ticks=0 expire_reason=0",
+    "reset_step_clock oid=12 clock=0",
+    "update_digital_out oid=19 value=1"
+   ],
+   "init_cmds": [
+    "query_analog_in oid=13 clock=162720000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=12623 max_value=32269 range_check_count=4",
+    "queue_digital_out oid=14 clock=28800000 on_ticks=0",
+    "queue_digital_out oid=15 clock=28800000 on_ticks=0",
+    "queue_digital_out oid=16 clock=28800000 on_ticks=0"
+   ],
+   "reserved_move_slots": 6
+  },
+  "ifs": {
+   "clock_freq": 144000000.0,
+   "oid_count": 18,
+   "config_crc": 2974935135,
+   "config_cmds": [
+    "allocate_oids count=18",
+    "config_digital_out oid=6 pin=PB5 value=0 default_value=0 max_duration=0",
+    "config_digital_out oid=7 pin=PB6 value=0 default_value=0 max_duration=0",
+    "config_stepper oid=0 step_pin=PA0 dir_pin=PA1 invert_step=-1 step_pulse_ticks=14",
+    "config_digital_out oid=8 pin=PA5 value=1 default_value=1 max_duration=0",
+    "config_tmcuart oid=1 rx_pin=PA3 pull_up=0 tx_pin=PA2 bit_time=3600",
+    "config_endstop oid=2 pin=PB9 pull_up=1",
+    "config_trsync oid=3",
+    "config_stepper oid=4 step_pin=PA7 dir_pin=PA6 invert_step=-1 step_pulse_ticks=14",
+    "config_digital_out oid=9 pin=PB1 value=1 default_value=1 max_duration=0",
+    "config_tmcuart oid=5 rx_pin=PC5 pull_up=0 tx_pin=PC4 bit_time=3600",
+    "config_analog_in oid=10 pin=PC0",
+    "config_analog_in oid=11 pin=PC1",
+    "config_analog_in oid=12 pin=PC2",
+    "config_analog_in oid=13 pin=PC3",
+    "config_analog_in oid=14 pin=PB12",
+    "config_analog_in oid=15 pin=PB13",
+    "config_analog_in oid=16 pin=PB14",
+    "config_analog_in oid=17 pin=PB15",
+    "finalize_config crc=2974935135"
+   ],
+   "restart_cmds": [
+    "update_digital_out oid=6 value=0",
+    "update_digital_out oid=7 value=0",
+    "reset_step_clock oid=0 clock=0",
+    "update_digital_out oid=8 value=1",
+    "endstop_home oid=2 clock=0 sample_ticks=0 sample_count=0 rest_ticks=0 pin_value=0 trsync_oid=0 trigger_reason=0",
+    "trsync_start oid=3 report_clock=0 report_ticks=0 expire_reason=0",
+    "reset_step_clock oid=4 clock=0",
+    "update_digital_out oid=9 value=1"
+   ],
+   "init_cmds": [
+    "query_analog_in oid=10 clock=158400000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=11 clock=159840000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=12 clock=161280000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=13 clock=162720000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=14 clock=164160000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=15 clock=165600000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=16 clock=167040000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4",
+    "query_analog_in oid=17 clock=168480000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=65535 range_check_count=4"
+   ],
+   "reserved_move_slots": 4
+  },
+  "eboard": {
+   "clock_freq": 144000000.0,
+   "oid_count": 14,
+   "config_crc": 431393131,
+   "config_cmds": [
+    "allocate_oids count=14",
+    "config_spi oid=1 pin=PA4 cs_active_high=0",
+    "config_lis2dw oid=2 bus_oid=1 bus_oid_type=spi lis_chip_type=LIS2DW",
+    "config_digital_out oid=6 pin=PB7 value=1 default_value=0 max_duration=0",
+    "config_tmcuart oid=0 rx_pin=PB10 pull_up=0 tx_pin=PB10 bit_time=3600",
+    "config_digital_out oid=7 pin=PB4 value=0 default_value=1 max_duration=0",
+    "set_digital_out_pwm_cycle oid=7 cycle_ticks=1440000",
+    "config_digital_out oid=8 pin=PB5 value=0 default_value=0 max_duration=0",
+    "set_digital_out_pwm_cycle oid=8 cycle_ticks=1440000",
+    "config_analog_in oid=9 pin=PA3",
+    "config_analog_in oid=10 pin=PA2",
+    "spi_set_sw_bus oid=1 miso_pin=PA6 mosi_pin=PA7 sclk_pin=PA5 mode=3 pulse_ticks=288",
+    "config_endstop oid=3 pin=PA15 pull_up=0",
+    "config_trsync oid=4",
+    "config_analog_in oid=11 pin=PA0",
+    "config_digital_out oid=12 pin=PA8 value=0 default_value=0 max_duration=432000000",
+    "set_digital_out_pwm_cycle oid=12 cycle_ticks=14400000",
+    "config_stepper oid=5 step_pin=PB14 dir_pin=PB15 invert_step=-1 step_pulse_ticks=14",
+    "config_digital_out oid=13 pin=PB12 value=1 default_value=1 max_duration=0",
+    "finalize_config crc=431393131"
+   ],
+   "restart_cmds": [
+    "query_lis2dw oid=2 rest_ticks=0",
+    "update_digital_out oid=6 value=1",
+    "endstop_home oid=3 clock=0 sample_ticks=0 sample_count=0 rest_ticks=0 pin_value=0 trsync_oid=0 trigger_reason=0",
+    "trsync_start oid=4 report_clock=0 report_ticks=0 expire_reason=0",
+    "reset_step_clock oid=5 clock=0",
+    "update_digital_out oid=13 value=1"
+   ],
+   "init_cmds": [
+    "queue_digital_out oid=7 clock=28800000 on_ticks=0",
+    "queue_digital_out oid=8 clock=28800000 on_ticks=0",
+    "query_analog_in oid=9 clock=156960000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=32760 range_check_count=4",
+    "query_analog_in oid=10 clock=158400000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=0 max_value=32760 range_check_count=4",
+    "query_analog_in oid=11 clock=159840000 sample_ticks=144000 sample_count=8 rest_ticks=43200000 bytes_per_report=2 min_value=372 max_value=32269 range_check_count=4",
+    "queue_digital_out oid=12 clock=28800000 on_ticks=0"
+   ],
+   "reserved_move_slots": 5
+  }
+ }
+}

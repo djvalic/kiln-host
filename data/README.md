@@ -1,0 +1,17 @@
+# Test data
+
+Files the Rust tests read, copied from the Kiln OS tree (bleeding-edge
+3612e967) so this repository builds and tests by itself. In Kiln OS they
+live elsewhere; the paths in the code point here.
+
+| Here | In Kiln OS | Used by |
+|---|---|---|
+| `mcu-dicts/` | `klipper/mcu-dicts` | the data dictionaries of the Klipper firmware on the AD5X's boards (mainboard, eboard; IFS); `FLASHED` and `FLASHED_IFS` name the versions. kiln-host embeds the mainboard and eboard ones (pin names); kiln-proto and kiln-serial tests |
+| `api-replay/` | `tools/edge-oracle/api/replay` | kiln-api-replay (feature `test-harness`): webhooks request scripts and klippy's recorded answers |
+| `mesh/` | `tools/edge-oracle/mesh` | bed_mesh fade and screws_tilt_adjust cases, values printed by the pinned Python |
+| `reactor-scenarios/` | `tools/edge-oracle/reactor-py/scenarios` | kiln-reactor's scenario tests (the traces klippy's reactor.py printed are in `rust/kiln-reactor/tests/data`) |
+| `kiln-extras/` | `klipper/extras` | one Kiln OS module, for a kiln-host test that checks which modules have no status |
+| `plugins/spoolman/` | `tools/edge-oracle/catalog/spoolman` | the kiln-spoolman plugin's klippy module, whose sha256 the native port checks |
+
+The Python files are Kiln OS's (GPLv3, see their headers). The scripts that
+make these files run Python klippy and need the Kiln OS tree.

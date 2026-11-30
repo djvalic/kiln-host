@@ -1,0 +1,3 @@
+target/
+# Cargo.lock is committed: it pins every crate (sha256) for the Buildroot
+# build (buildroot/package/pkg-kiln-cargo.mk vendors from it)

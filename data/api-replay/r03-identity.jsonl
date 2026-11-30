@@ -1,0 +1,27 @@
+# r03-identity.jsonl (made by make.py)
+{"op": "objects", "list": [["same", true], ["fresh", true], ["num", true]]}
+{"op": "status", "name": "same", "value": {"nan": NaN, "list": [NaN, 1], "dict": {"n": NaN}, "inf": Infinity, "nested": [[NaN]]}, "same": true}
+{"op": "status", "name": "fresh", "value": {"nan": NaN, "list": [NaN, 1], "dict": {"n": NaN}, "inf": Infinity, "nested": [[NaN]]}, "same": false}
+{"op": "status", "name": "num", "value": {"i": 1, "f": 1.0, "b": true, "z": 0, "n": null, "s": "1", "l": [1, 2], "t": [true, 0.0]}, "same": false}
+{"op": "connect", "client": "a", "uid": 3001}
+{"op": "recv", "client": "a", "eventtime": 1.0, "data": "{\"id\":1,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"same\":null,\"fresh\":null,\"num\":null}}}\u0003"}
+{"op": "tick", "eventtime": 1.0}
+{"op": "tick", "eventtime": 1.25}
+{"op": "tick", "eventtime": 1.5}
+{"op": "status", "name": "num", "value": {"i": 1.0, "f": true, "b": 1, "z": false, "n": null, "s": 1, "l": [1.0, 2.0], "t": [1, false]}, "same": false}
+{"op": "tick", "eventtime": 1.75}
+{"op": "status", "name": "num", "value": {"i": "1", "f": [1], "b": {"x": 1}, "z": -0.0, "n": 0, "s": "1", "l": [1, 2, 3], "t": [1, -0.0]}, "same": false}
+{"op": "tick", "eventtime": 2.0}
+{"op": "status", "name": "num", "value": {"i": "1", "f": [1.0], "b": {"x": true}, "z": 0, "n": false, "s": "1", "l": [1, 2, 3], "t": [1, 0]}, "same": false}
+{"op": "tick", "eventtime": 2.25}
+{"op": "status", "name": "num", "value": {"b": {"x": true}, "i": "1", "f": [1.0], "z": 0}, "same": false}
+{"op": "tick", "eventtime": 2.5}
+{"op": "status", "name": "same", "value": {"nan": 1.5, "list": [NaN, 1]}, "same": true}
+{"op": "tick", "eventtime": 2.75}
+{"op": "tick", "eventtime": 3.0}
+{"op": "status", "name": "same", "value": {"nan": 1.5, "list": [NaN, 1]}, "same": false}
+{"op": "tick", "eventtime": 3.25}
+{"op": "objects", "list": [["same", true], ["fresh", true]]}
+{"op": "tick", "eventtime": 3.5}
+{"op": "objects", "list": [["same", true], ["fresh", true], ["num", true]]}
+{"op": "tick", "eventtime": 3.75}

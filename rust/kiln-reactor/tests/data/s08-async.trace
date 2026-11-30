@@ -1,0 +1,38 @@
+g0 reg W 1.2
+g0 reg F 2.0
+g0 reg S 3.0
+g0 run
+g1 poll 0
+g1 poll 200
+g1 timer w e=1.2009999999999998
+g1 wait ac 1e+16
+g2 poll 0
+g2 poll 0
+g2 poll 798
+g2 timer fire e=2.001
+g2 async_cb acb 0.0
+g2 async_cb acb2 2.501
+g2 async_complete ac 'from thread'
+g2 log fire t=2.001
+g2 return fire 1e+16
+g2 poll 0
+g2 events pipe:1
+g1 waited ac -> 'from thread'
+g1 log w done t=2.002
+g1 return w 1e+16
+g2 timer acb e=2.002
+g2 log acb t=2.002
+g2 return acb 3.0
+g2 poll 0
+g2 poll 499
+g2 timer acb2 e=2.502
+g2 log acb2 t=2.502
+g2 return acb2 1e+16
+g2 poll 0
+g2 poll 498
+g2 timer stop e=3.001
+g2 log stop t=3.001
+g2 end
+g2 return stop 1e+16
+g0 run returned
+g0 finalized

@@ -1,0 +1,117 @@
+# kiln-host
+
+An experimental port of Klipper's host software (klippy) from Python to
+Rust, for the Flashforge AD5X running [Kiln OS](https://github.com/djvalic/kiln-os).
+
+**It is not for use yet.** Kiln OS ships and runs Python klippy. This
+port is not in any Kiln OS release.
+
+## What it is
+
+Klipper has two halves: firmware on the printer's boards, and a host
+program, klippy, that reads the config and the G-code, plans the moves
+and sends commands to the boards. kiln-host replaces only the host
+program, and only for one printer: the AD5X with Kiln OS's config. The
+boards keep Klipper's firmware, and the safety checks in the firmware stay
+where they are.
+
+The aim is that nobody can tell the difference: the same bytes to the
+boards, the same errors and log lines, the same answers to Moonraker,
+Fluidd, Mainsail and HelixScreen, the same macros. Python klippy is the
+reference for every test, and it stays on Kiln OS as the default.
+
+## Status
+
+kiln-host has run live on a real AD5X once, for about 10 minutes: it
+started with my full Kiln OS config and plugins, HelixScreen and Fluidd
+connected to it, and it homed, heated the bed and nozzle, ran the fans
+and did an IFS unload and load. **No prints have been tested yet.**
+
+Measured on the printer (2026-11-30):
+
+- Memory: kiln-host 11 MB RSS during that run. Python klippy on the same
+  printer, idle: 32 MB RSS (24 MB PSS).
+- CPU: Python klippy idle uses about 9 % of one core (8.6 % measured over
+  60 s). kiln-host used 52.9 s of CPU in the first 613 s of the live run
+  (8.6 %), while homing, heating and swapping filament, so not idle. I
+  haven't measured kiln-host idle on the printer yet, so I can't say yet
+  whether it uses less CPU than klippy.
+- Homing (G28, X, Y and Z): 18.8 s.
+- Heaters: the nozzle at 150 °C and the bed at 60 °C held within 0.5 °C
+  in the once-a-minute log samples.
+- Startup: kiln-host loads the full Kiln OS config in 0.5 s (from the
+  start of the process to the end of the config load).
+- Size: the printer build is 5.2 MB (MIPS32r5, FP64, NaN2008).
+
+Measured by the tests (details in [docs/TESTING.md](docs/TESTING.md)):
+
+- The MCU messages are byte-identical to Python klippy's, on x86-64 and
+  on the printer's MIPS build (under qemu). Float traces are bit-identical
+  on x86-64 and within 3 ulp on MIPS, where the printer's math library
+  rounds a few functions differently.
+- 229 config cases give the same results as klippy.
+- 325 Rust tests pass.
+- 72 live replay scenarios match klippy's traces.
+- 1043 of 1043 items of Kiln OS's own Python are covered (tested or
+  justified).
+- The oracle checks also run on the MIPS build under qemu.
+
+Porting it found about 25 bugs in Kiln OS's own Python code. They are
+fixed in [Kiln OS v1.1.0](https://github.com/djvalic/kiln-os/releases/tag/v1.1.0),
+and the port follows v1.1.0.
+
+In the first toolchain test, a small Rust module ran a CPU-bound loop 65x
+faster than the same loop in Python on the printer (2.250 s vs 0.034 s,
+same result). That is a toy loop, not kiln-host.
+
+## Roadmap
+
+- Stages 0 to 7: done. Talking to the boards, motion, config and G-code,
+  the hardware modules the AD5X uses, macros, the API, and Kiln OS's own
+  modules (IFS, nozzle guard, resume, setup wizard and the rest).
+- Stage 8, plugins (in progress): Kiln OS plugins with klippy modules get
+  native ports, each tied to the sha256 of the Python file it ports, so
+  kiln-host refuses a changed plugin instead of running stale code. The
+  Spoolman plugin is ported and Kiln OS v1.1.0 is merged; the boot switch
+  between kiln-host and Python klippy is next. Later, a remote API so
+  Python plugins can run beside kiln-host. AFC and Happy Hare stay on
+  Python klippy.
+- Stage 9: kiln-host as an opt-in choice on the printer, and 50 real test
+  prints without a difference or a fallback.
+- Stage 10: use the spare CPU for print quality, each change proven by test
+  prints.
+
+After that, every Klipper update goes through the same oracle checks
+before kiln-host follows it.
+
+Smaller pieces planned around Moonraker: a G-code and 3MF metadata analyser
+in Rust, and tuning Moonraker's Python. No full Moonraker port.
+
+## Building
+
+The workspace is in `rust/`. On a normal Linux PC:
+
+    cd rust
+    cargo build --release
+    cargo test --workspace
+    cargo test --workspace --features kiln-host/test-harness,kiln-config/test-harness
+
+`rust/rust-toolchain.toml` pins the nightly toolchain (rustup installs
+it), `Cargo.lock` pins every crate. The build needs gcc for Klipper's
+chelper C, vendored in `rust/kiln-chelper/vendor/klipper`. `kilnfast`
+(a stage 0 toolchain check) needs Python 3 for PyO3.
+
+For the printer: `rust/build.sh rust/kiln-host HOST_DIR`, where HOST_DIR is
+a Buildroot `output/host` with the `mipsel-buildroot-linux-gnu` cross
+compiler and sysroot of Kiln OS (MIPS32r5, FP64, NaN2008 glibc). The target
+spec is `rust/targets/mipsel-kiln-linux-gnu.json`; Rust's own
+mipsel-unknown-linux-gnu is MIPS32r2 with legacy NaNs and doesn't link with
+the printer's libraries.
+
+## License
+
+GPL-3.0 (`LICENSE`), as Klipper. Klipper is by Kevin O'Connor and
+contributors, licensed under the GNU GPLv3; kiln-host is a port of its
+host code and builds Klipper's own chelper C. Parts are ported from Jinja2
+and from CPython's standard library; their notices and the other
+third-party code are in [THIRD-PARTY.md](THIRD-PARTY.md).

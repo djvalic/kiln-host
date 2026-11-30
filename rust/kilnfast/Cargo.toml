@@ -1,0 +1,9 @@
+[package]
+name = "kilnfast"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+[lib]
+crate-type = ["cdylib"]
+[dependencies]
+pyo3 = { version = "0.27", features = ["extension-module", "abi3-py311"] }

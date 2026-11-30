@@ -1,0 +1,12 @@
+{"doc": "a callback registers a timer (not in the running pass), unregisters a later due one (it does not fire), updates a later one to NOW (it fires in this pass), updates itself while running (ignored), unregisters itself",
+ "clock": {"start": 1.0}, "max_polls": 60,
+ "cbs": {
+  "a": [["log", "a"], ["reg", "X", "x", "NOW"], ["unreg", "B"], ["upd", "C", "NOW"], ["upd", "A", "NOW"], ["ret", "e+1.0"]],
+  "b": [["log", "b must not run"]],
+  "c": [["log", "c"], ["ret", "NEVER"]],
+  "x": [["log", "x"], ["unreg", "X"], ["ret", "e+0.1"]],
+  "y": [["log", "y"], ["upd", "A", "NEVER"], ["ret", "NEVER"]],
+  "stop": [["log", "stop"], ["end"]]
+ },
+ "main": [["reg", "A", "a", 2.0], ["reg", "B", "b", 2.0], ["reg", "C", "c", 5.0],
+          ["reg", "Y", "y", 2.5], ["reg", "S", "stop", 4.0]]}

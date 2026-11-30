@@ -1,0 +1,3902 @@
+[
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-9.75000",
+   "front right : x=202.0, y=12.5, z=-9.75000 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=-9.75000 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=-9.75000 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "c023800000000000",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000",
+   "c023800000000000"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:12",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CCW 00:18",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CW 00:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:12",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:18",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:28",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CW 00:18",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:30",
+   "back right (base) : x=202.0, y=202.0, z=0.25000",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CW 00:46"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:18",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:30",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:46",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CCW 00:28",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:16",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CCW 00:46",
+   "back left (base) : x=12.5, y=202.0, z=-0.13000"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:28",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:16",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:46",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:12",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CW 00:18",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CCW 00:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:12",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:18",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:28",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CW 00:28",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:16",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CW 00:46",
+   "back left (base) : x=12.5, y=202.0, z=-0.13000"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:28",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:16",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:46",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CCW 00:18",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:30",
+   "back right (base) : x=202.0, y=202.0, z=0.25000",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CCW 00:46"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:18",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:30",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:46",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:09",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CCW 00:13",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CW 00:20"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:09",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:13",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:20",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CW 00:13",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:21",
+   "back right (base) : x=202.0, y=202.0, z=0.25000",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CW 00:33"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:13",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:21",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:33",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CCW 00:20",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:11",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CCW 00:33",
+   "back left (base) : x=12.5, y=202.0, z=-0.13000"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:20",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:11",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:33",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:08",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CW 00:11",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CCW 00:17"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:08",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:11",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:17",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CW 00:17",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:10",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CW 00:28",
+   "back left (base) : x=12.5, y=202.0, z=-0.13000"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:17",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:10",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:28",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CCW 00:11",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:19",
+   "back right (base) : x=202.0, y=202.0, z=0.25000",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CCW 00:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:11",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:19",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:28",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:06",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CW 00:09",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CCW 00:14"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:06",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:09",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:14",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CW 00:14",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:08",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CW 00:23",
+   "back left (base) : x=12.5, y=202.0, z=-0.13000"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:14",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:08",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CW",
+    "00:23",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.10000 : adjust CCW 00:09",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 00:15",
+   "back right (base) : x=202.0, y=202.0, z=0.25000",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CCW 00:23"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CCW",
+    "00:09",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "00:15",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CCW",
+    "00:23",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 00:54",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 00:04",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CCW 04:03"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "00:54",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "00:04",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "04:03",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=-0.03770 : adjust CW 04:03",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 03:09",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 03:59",
+   "back left (base) : x=12.5, y=202.0, z=1.98765"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CW",
+    "04:03",
+    false
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "03:09",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "03:59",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 00:54",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 00:04",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CCW 04:03"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "00:54",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "00:04",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "04:03",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 00:54",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 00:04",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CW 04:03"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "00:54",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "00:04",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "04:03",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 00:54",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 00:04",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CW 04:03"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "00:54",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "00:04",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "04:03",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=-0.03770 : adjust CCW 04:03",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 03:09",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 03:59",
+   "back left (base) : x=12.5, y=202.0, z=1.98765"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "04:03",
+    false
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "03:09",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "03:59",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 00:39",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 00:03",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CCW 02:54"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "00:39",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "00:03",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "02:54",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=-0.03770 : adjust CW 02:54",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 02:15",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 02:50",
+   "back left (base) : x=12.5, y=202.0, z=1.98765"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CW",
+    "02:54",
+    false
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "02:15",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "02:50",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 00:39",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 00:03",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CCW 02:54"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "00:39",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "00:03",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "02:54",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 00:34",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 00:03",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CW 02:32"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "00:34",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "00:03",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "02:32",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 00:34",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 00:03",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CW 02:32"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "00:34",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "00:03",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "02:32",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=-0.03770 : adjust CCW 02:32",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 01:58",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 02:29",
+   "back left (base) : x=12.5, y=202.0, z=1.98765"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "02:32",
+    false
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "01:58",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "02:29",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 00:27",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 00:02",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CW 02:02"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "00:27",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "00:02",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "02:02",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=-0.03770",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CW 00:27",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CW 00:02",
+   "back left : x=12.5, y=202.0, z=1.98765 : adjust CW 02:02"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CW",
+    "00:27",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CW",
+    "00:02",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CW",
+    "02:02",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=-0.03770 : adjust CCW 02:02",
+   "front right : x=202.0, y=12.5, z=0.41230 : adjust CCW 01:35",
+   "back right : x=202.0, y=202.0, z=-0.00051 : adjust CCW 01:59",
+   "back left (base) : x=12.5, y=202.0, z=1.98765"
+  ],
+  "results": [
+   [
+    "screw1",
+    "bfa34d6a161e4f76",
+    "CCW",
+    "02:02",
+    false
+   ],
+   [
+    "screw2",
+    "3fda631f8a0902de",
+    "CCW",
+    "01:35",
+    false
+   ],
+   [
+    "screw3",
+    "bf40b630a91537a0",
+    "CCW",
+    "01:59",
+    false
+   ],
+   [
+    "screw4",
+    "3fffcd6a161e4f76",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "bfa34d6a161e4f76",
+   "3fda631f8a0902de",
+   "bf40b630a91537a0",
+   "3fffcd6a161e4f76"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 05:00",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CW 07:28",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 03:60"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "05:00",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CW",
+    "07:28",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "03:60",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 05:00",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CW 07:28",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 03:60"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "05:00",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CW",
+    "07:28",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "03:60",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=2.50000 : adjust CCW 07:28",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 02:28",
+   "back right (base) : x=202.0, y=202.0, z=-1.23450",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 03:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "07:28",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "02:28",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "03:28",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 05:00",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CCW 07:28",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 03:60"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "05:00",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "07:28",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "03:60",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=2.50000 : adjust CW 07:28",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 02:28",
+   "back right (base) : x=202.0, y=202.0, z=-1.23450",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 03:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "07:28",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "02:28",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "03:28",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 05:00",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CCW 07:28",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 03:60"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "05:00",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "07:28",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "03:60",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 03:34",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CW 05:20",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 02:51"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "03:34",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CW",
+    "05:20",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "02:51",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 03:34",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CW 05:20",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 02:51"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "03:34",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CW",
+    "05:20",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "02:51",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=2.50000 : adjust CCW 05:20",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 01:46",
+   "back right (base) : x=202.0, y=202.0, z=-1.23450",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 02:29"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "05:20",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "01:46",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "02:29",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 03:08",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CCW 04:40",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 02:30"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "03:08",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "04:40",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "02:30",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=2.50000 : adjust CW 04:40",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 01:33",
+   "back right (base) : x=202.0, y=202.0, z=-1.23450",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 02:10"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "04:40",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "01:33",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "02:10",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 03:08",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CCW 04:40",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 02:30"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "03:08",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "04:40",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "02:30",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 02:30",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CCW 03:44",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 01:60"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "02:30",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "03:44",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "01:60",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=2.50000 : adjust CW 03:44",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 01:14",
+   "back right (base) : x=202.0, y=202.0, z=-1.23450",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 01:44"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "03:44",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "01:14",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "01:44",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=2.50000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CCW 02:30",
+   "back right : x=202.0, y=202.0, z=-1.23450 : adjust CCW 03:44",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CCW 01:60"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CCW",
+    "02:30",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "03:44",
+    false
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CCW",
+    "01:60",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.01000",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CW 00:00",
+   "front right (base) : x=202.0, y=12.5, z=0.01050",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CCW 00:00",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CW 00:00",
+   "back left (base) : x=12.5, y=202.0, z=0.00900"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.01000",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CW 00:00",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left (base) : x=12.5, y=202.0, z=0.00900"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CCW 00:00",
+   "front right (base) : x=202.0, y=12.5, z=0.01050",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 1,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.01000",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CW 00:00",
+   "front right (base) : x=202.0, y=12.5, z=0.01050",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CCW 00:00",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CW 00:00",
+   "back left (base) : x=12.5, y=202.0, z=0.00900"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 2,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.01000",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CW 00:00",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left (base) : x=12.5, y=202.0, z=0.00900"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CCW 00:00",
+   "front right (base) : x=202.0, y=12.5, z=0.01050",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 5,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.01000",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CCW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CW 00:00",
+   "front right : x=202.0, y=12.5, z=0.01050 : adjust CW 00:00",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left (base) : x=12.5, y=202.0, z=0.00900"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CW",
+    "00:00",
+    false
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    true
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": "CCW",
+  "error": null,
+  "max_diff": null,
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=0.01000 : adjust CCW 00:00",
+   "front right (base) : x=202.0, y=12.5, z=0.01050",
+   "back right : x=202.0, y=202.0, z=0.00950 : adjust CCW 00:00",
+   "back left : x=12.5, y=202.0, z=0.00900 : adjust CCW 00:00"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3f847ae147ae147b",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw2",
+    "3f85810624dd2f1b",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw3",
+    "3f8374bc6a7ef9db",
+    "CCW",
+    "00:00",
+    false
+   ],
+   [
+    "screw4",
+    "3f826e978d4fdf3b",
+    "CCW",
+    "00:00",
+    false
+   ]
+  ],
+  "thread": 7,
+  "z": [
+   "3f847ae147ae147b",
+   "3f85810624dd2f1b",
+   "3f8374bc6a7ef9db",
+   "3f826e978d4fdf3b"
+  ]
+ },
+ {
+  "direction": null,
+  "error": "bed level exceeds configured limits (0.1mm)! Adjust screws and restart print.",
+  "max_diff": "3fb999999999999a",
+  "max_diff_error": true,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:12",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CCW 00:18",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CW 00:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:12",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:18",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:28",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": null,
+  "error": null,
+  "max_diff": "3fe0000000000000",
+  "max_diff_error": false,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left (base) : x=12.5, y=12.5, z=0.10000",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 00:12",
+   "back right : x=202.0, y=202.0, z=0.25000 : adjust CCW 00:18",
+   "back left : x=12.5, y=202.0, z=-0.13000 : adjust CW 00:28"
+  ],
+  "results": [
+   [
+    "screw1",
+    "3fb999999999999a",
+    "CW",
+    "00:00",
+    true
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "00:12",
+    false
+   ],
+   [
+    "screw3",
+    "3fd0000000000000",
+    "CCW",
+    "00:18",
+    false
+   ],
+   [
+    "screw4",
+    "bfc0a3d70a3d70a4",
+    "CW",
+    "00:28",
+    false
+   ]
+  ],
+  "thread": 0,
+  "z": [
+   "3fb999999999999a",
+   "0000000000000000",
+   "3fd0000000000000",
+   "bfc0a3d70a3d70a4"
+  ]
+ },
+ {
+  "direction": "CW",
+  "error": "bed level exceeds configured limits (1.0mm)! Adjust screws and restart print.",
+  "max_diff": "3ff0000000000000",
+  "max_diff_error": true,
+  "out": [
+   "01:20 means 1 full turn and 20 minutes, CW=clockwise, CCW=counter-clockwise",
+   "front left : x=12.5, y=12.5, z=2.50000 : adjust CW 05:20",
+   "front right : x=202.0, y=12.5, z=0.00000 : adjust CW 01:46",
+   "back right (base) : x=202.0, y=202.0, z=-1.23450",
+   "back left : x=12.5, y=202.0, z=0.50040 : adjust CW 02:29"
+  ],
+  "results": [
+   [
+    "screw1",
+    "4004000000000000",
+    "CW",
+    "05:20",
+    false
+   ],
+   [
+    "screw2",
+    "0000000000000000",
+    "CW",
+    "01:46",
+    false
+   ],
+   [
+    "screw3",
+    "bff3c083126e978d",
+    "CCW",
+    "00:00",
+    true
+   ],
+   [
+    "screw4",
+    "3fe00346dc5d6388",
+    "CW",
+    "02:29",
+    false
+   ]
+  ],
+  "thread": 3,
+  "z": [
+   "4004000000000000",
+   "0000000000000000",
+   "bff3c083126e978d",
+   "3fe00346dc5d6388"
+  ]
+ }
+]

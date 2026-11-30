@@ -1,0 +1,12 @@
+{"doc": "mutex handoff with queued waiters: the unlocker hands the lock to the first waiter (next_pending), later waiters keep their order, a new locker queues behind them",
+ "clock": {"start": 1.0}, "max_polls": 120,
+ "cbs": {
+  "a": [["lock", "m"], ["log", "a has it"], ["pause", "+1.0"], ["unlock", "m"], ["log", "a unlocked"], ["mtest", "m"]],
+  "b": [["lock", "m"], ["log", "b has it"], ["pause", "+0.2"], ["unlock", "m"]],
+  "c": [["lock", "m"], ["log", "c has it"], ["unlock", "m"], ["mtest", "m"]],
+  "d": [["mtest", "m"], ["lock", "m"], ["log", "d has it"], ["unlock", "m"]],
+  "tick": [["log", "tick"], ["ret", "e+0.5"]],
+  "stop": [["mtest", "m"], ["log", "stop"], ["end"]]
+ },
+ "main": [["mutex", "m", false], ["reg", "A", "a", 1.5], ["reg", "B", "b", 1.6], ["reg", "C", "c", 1.7],
+          ["reg", "D", "d", 2.6], ["reg", "T", "tick", 1.0], ["reg", "S", "stop", 4.0]]}

@@ -1,0 +1,126 @@
+{
+ "doc": "end() from a timer while two greenlets are paused: the rest of the pass still runs, the reactor returns, the paused greenlets never resume (finalize drops them); a pause before run() (_sys_pause); a second run()",
+ "clock": {
+  "start": 1.0
+ },
+ "max_polls": 80,
+ "cbs": {
+  "p1": [
+   [
+    "log",
+    "p1"
+   ],
+   [
+    "pause",
+    "+10.0"
+   ],
+   [
+    "log",
+    "p1 must not resume"
+   ]
+  ],
+  "p2": [
+   [
+    "log",
+    "p2"
+   ],
+   [
+    "pause",
+    "+0.2"
+   ],
+   [
+    "log",
+    "p2 resumed"
+   ],
+   [
+    "pause",
+    "+10.0"
+   ],
+   [
+    "log",
+    "p2 must not resume"
+   ]
+  ],
+  "stop": [
+   [
+    "log",
+    "stop"
+   ],
+   [
+    "end"
+   ],
+   [
+    "log",
+    "after end"
+   ]
+  ],
+  "late": [
+   [
+    "log",
+    "late in the same pass"
+   ]
+  ],
+  "again": [
+   [
+    "log",
+    "second run"
+   ],
+   [
+    "end"
+   ]
+  ]
+ },
+ "main": [
+  [
+   "pause",
+   "+0.25"
+  ],
+  [
+   "log",
+   "before run"
+  ],
+  [
+   "reg",
+   "P1",
+   "p1",
+   1.5
+  ],
+  [
+   "reg",
+   "P2",
+   "p2",
+   1.6
+  ],
+  [
+   "reg",
+   "S",
+   "stop",
+   2.0
+  ],
+  [
+   "reg",
+   "L",
+   "late",
+   2.0
+  ]
+ ],
+ "after": [
+  [
+   "log",
+   "after run"
+  ],
+  [
+   "reg",
+   "A",
+   "again",
+   "NOW"
+  ],
+  [
+   "run"
+  ],
+  [
+   "log",
+   "after second run"
+  ]
+ ]
+}

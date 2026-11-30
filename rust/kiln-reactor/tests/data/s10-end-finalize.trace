@@ -1,0 +1,47 @@
+g0 pause 1.25
+g0 resumed 1.0
+g0 log before run t=1.0
+g0 reg P1 1.5
+g0 reg P2 1.6
+g0 reg S 2.0
+g0 reg L 2.0
+g0 run
+g1 poll 0
+g1 poll 500
+g1 timer p1 e=1.5
+g1 log p1 t=1.5
+g1 pause 11.5
+g2 poll 0
+g2 poll 0
+g2 poll 101
+g2 timer p2 e=1.6
+g2 log p2 t=1.6
+g2 pause 1.8
+g3 poll 0
+g3 poll 0
+g3 poll 200
+g2 resumed 1.8
+g2 log p2 resumed t=1.8
+g2 pause 11.8
+g3 poll 0
+g3 poll 200
+g3 timer stop e=2.0
+g3 log stop t=2.0
+g3 end
+g3 log after end t=2.0
+g3 return stop 1e+16
+g3 timer late e=2.0
+g3 log late in the same pass t=2.0
+g3 return late 1e+16
+g0 run returned
+g0 log after run t=2.0
+g0 reg A 0.0
+g0 run
+g4 poll 0
+g4 timer again e=2.0
+g4 log second run t=2.0
+g4 end
+g4 return again 1e+16
+g0 run returned
+g0 log after second run t=2.0
+g0 finalized

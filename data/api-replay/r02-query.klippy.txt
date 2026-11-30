@@ -1,0 +1,94 @@
+log info webhooks client 2001: New connection
+rollover webhooks 2001 "webhooks client 2001: '?'"
+log info webhooks client 2002: New connection
+rollover webhooks 2002 "webhooks client 2002: '?'"
+tick (no timer)
+timer register
+tick 1.0 -> 1.25
+sent a b'{"id":1,"result":{"eventtime":1.0,"status":{"toolhead":{"homed_axes":"","position":[0.0,0.0,0.0,0.0],"print_time":1.5,"max_velocity":300},"gcode_move":{"position":[0.0,0.0,0.0,0.0],"speed":1500.0,"nope":null},"nope":{},"heaters":{},"empty":{}}}}\x03'
+timer unregister
+tick 1.25 -> 1e+16
+sent a b'{"id":2,"error":{"error":"WebRequestError","message":"Missing Argument [objects]"}}\x03'
+sent a b'{"id":3,"error":{"error":"WebRequestError","message":"Invalid Argument Type [objects]"}}\x03'
+sent a b'{"id":4,"error":{"error":"WebRequestError","message":"Invalid argument"}}\x03'
+sent a b'{"id":5,"error":{"error":"WebRequestError","message":"Invalid argument"}}\x03'
+sent a b'{"id":6,"error":{"error":"WebRequestError","message":"Invalid argument"}}\x03'
+sent a b'{"id":7,"error":{"error":"WebRequestError","message":"Invalid Argument Type [response_template]"}}\x03'
+sent a b'{"id":8,"error":{"error":"WebRequestError","message":"Invalid argument"}}\x03'
+tick (no timer)
+timer register
+tick 2.0 -> 2.25
+sent a b'{"id":10,"result":{"eventtime":2.0,"status":{"toolhead":{"position":[0.0,0.0,0.0,0.0],"homed_axes":""},"print_stats":{"state":"standby","filename":""},"empty":{},"fan":{"speed":0,"rpm":null}}}}\x03'
+sent b b'{"id":11,"result":{"eventtime":2.0,"status":{"gcode_move":{"speed":1500.0,"position":[0.0,0.0,0.0,0.0],"absolute_coordinates":true},"toolhead":{"homed_axes":"","position":[0.0,0.0,0.0,0.0],"print_time":1.5,"max_velocity":300}}}}\x03'
+tick 2.25 -> 2.5
+sent a b'{"params":{"eventtime":2.5,"status":{"toolhead":{"homed_axes":"xyz"},"empty":{"appears":1}}},"method":"notify_status_update"}\x03'
+sent b b'{"method":"notify_status_update","params":{"eventtime":2.5,"status":{"toolhead":{"homed_axes":"xyz","print_time":2.5}}}}\x03'
+tick 2.5 -> 2.75
+tick 2.75 -> 3.0
+sent a b'{"params":{"eventtime":3.0,"status":{"empty":{"appears":2}}},"method":"notify_status_update"}\x03'
+sent b b'{"method":"notify_status_update","params":{"eventtime":3.0,"status":{"gcode_move":{"position":[0,0.0,false,1e-300]}}}}\x03'
+tick 3.0 -> 3.25
+sent a b'{"params":{"eventtime":3.25,"status":{"print_stats":{"state":"printing","filename":"x.gcode"}}},"method":"notify_status_update"}\x03'
+tick 3.25 -> 3.5
+tick 3.5 -> 3.75
+sent b b'{"id":12,"result":{"eventtime":3.5,"status":{"print_stats":{"state":"printing"},"webhooks":{"state":"shutdown","state_message":"x"}}}}\x03'
+tick 3.75 -> 4.0
+sent a b'{"id":13,"result":{"eventtime":3.75,"status":{"webhooks":{"state":"shutdown"}}}}\x03'
+tick 4.0 -> 4.25
+sent b b'{"method":"notify_status_update","params":{"eventtime":4.25,"status":{"toolhead":{"homed_axes":"xy","position":[1.0,0.0,0.0,0.0],"print_time":3.5}}}}\x03'
+tick 4.25 -> 4.5
+sent a b'{"id":14,"result":{"eventtime":4.25,"status":{"toolhead":{"print_time":3.5},"fan":{"speed":false,"rpm":null}}}}\x03'
+sent b b'{"method":"notify_status_update","params":{"eventtime":4.5,"status":{"toolhead":{"homed_axes":"xyz","position":[2.0,0.0,0.0,0.0],"print_time":4.5}}}}\x03'
+sent a b'{"params":{"eventtime":4.5,"status":{"toolhead":{"print_time":4.5}}}}\x03'
+tick 4.5 -> 4.75
+sent a b'{"params":{"eventtime":4.75,"status":{"fan":{"speed":0.5,"rpm":3000}}}}\x03'
+tick 4.75 -> 5.0
+sent b b'{"id":15,"result":{"eventtime":4.75,"status":{"fan":{"speed":0.5,"rpm":3000}}}}\x03'
+sent b b'{"id":16,"result":{"eventtime":4.75,"status":{"fan":{"rpm":3000}}}}\x03'
+sent a b'{"params":{"eventtime":5.0,"status":{"fan":{"speed":0.75}}}}\x03'
+sent b b'{"params":{"eventtime":5.0,"status":{"fan":{"speed":0.75}}}}\x03'
+tick 5.0 -> 5.25
+log exception webhooks: Error decoding Server Request b'{"op":1}'
+  exc ValueError: Invalid request type
+tick 5.25 -> 5.5
+sent a b'{"id":17,"result":{"eventtime":5.25,"status":{"fan":{"speed":0.75,"rpm":3000},"toolhead":{"position":[2.0,0.0,0.0,0.0]}}}}\x03'
+log info webhooks client 2003: New connection
+rollover webhooks 2003 "webhooks client 2003: '?'"
+log info webhooks client 2003: Disconnected
+rollover webhooks 2003 None
+unregister_fd c
+sock_close c
+tick 5.5 -> 5.75
+tick 5.75 -> 6.0
+log info webhooks client 2001: Disconnected
+rollover webhooks 2001 None
+unregister_fd a
+sock_close a
+tick 6.0 -> 6.25
+log info webhooks client 2002: Disconnected
+rollover webhooks 2002 None
+unregister_fd b
+sock_close b
+timer unregister
+tick 6.25 -> 1e+16
+tick (no timer)
+log info webhooks client 2004: New connection
+rollover webhooks 2004 "webhooks client 2004: '?'"
+timer register
+timer unregister
+tick 7.0 -> 1e+16
+sent d b'{"id":19,"result":{"eventtime":7.0,"status":{}}}\x03'
+tick (no timer)
+timer register
+tick 7.5 -> 7.75
+sent d b'{"id":20,"result":{"eventtime":7.5,"status":{"fan":{"speed":0.75}}}}\x03'
+timer unregister
+tick 7.75 -> 1e+16
+timer register
+tick 8.0 -> 8.25
+sent d b'{"id":21,"result":{"eventtime":8.0,"status":{"empty":{"appears":2,"second":[1]}}}}\x03'
+sent d b'{"k":[1,{"n":null}],"params":{"eventtime":8.25,"status":{"empty":{"appears":null,"second":null}}}}\x03'
+tick 8.25 -> 8.5
+sent d b'{"k":[1,{"n":null}],"params":{"eventtime":8.5,"status":{"empty":{"appears":3,"second":[1]}}}}\x03'
+tick 8.5 -> 8.75
+tick 8.75 -> 9.0

@@ -1,0 +1,76 @@
+# r02-query.jsonl (made by make.py)
+{"op": "objects", "list": [["toolhead", true], ["gcode_move", true], ["heaters", false], ["print_stats", true], ["empty", true], ["fan", true], ["webhooks", true]]}
+{"op": "status", "name": "toolhead", "value": {"homed_axes": "", "position": [0.0, 0.0, 0.0, 0.0], "print_time": 1.5, "max_velocity": 300}, "same": false}
+{"op": "status", "name": "gcode_move", "value": {"speed": 1500.0, "position": [0.0, 0.0, 0.0, 0.0], "absolute_coordinates": true}, "same": false}
+{"op": "status", "name": "print_stats", "value": {"state": "standby", "filename": ""}, "same": false}
+{"op": "status", "name": "empty", "value": {}, "same": false}
+{"op": "status", "name": "fan", "value": {"speed": 0, "rpm": null}, "same": false}
+{"op": "status", "name": "webhooks", "value": {"state": "ready", "state_message": "Printer is ready"}, "same": false}
+{"op": "connect", "client": "a", "uid": 2001}
+{"op": "connect", "client": "b", "uid": 2002}
+{"op": "tick", "eventtime": 0.5}
+{"op": "recv", "client": "a", "eventtime": 1.0, "data": "{\"id\":1,\"method\":\"objects/query\",\"params\":{\"objects\":{\"toolhead\":null,\"gcode_move\":[\"position\",\"speed\",\"nope\"],\"nope\":null,\"heaters\":null,\"empty\":null}}}\u0003"}
+{"op": "tick", "eventtime": 1.0}
+{"op": "tick", "eventtime": 1.25}
+{"op": "recv", "client": "a", "eventtime": 1.3, "data": "{\"id\":2,\"method\":\"objects/query\"}\u0003{\"id\":3,\"method\":\"objects/query\",\"params\":{\"objects\":[]}}\u0003{\"id\":4,\"method\":\"objects/query\",\"params\":{\"objects\":{\"toolhead\":\"position\"}}}\u0003{\"id\":5,\"method\":\"objects/query\",\"params\":{\"objects\":{\"toolhead\":[\"position\",1]}}}\u0003{\"id\":6,\"method\":\"objects/query\",\"params\":{\"objects\":{\"toolhead\":{}}}}\u0003{\"id\":7,\"method\":\"objects/query\",\"params\":{\"objects\":{\"toolhead\":null},\"response_template\":[]}}\u0003{\"id\":8,\"method\":\"objects/query\",\"params\":{\"objects\":{\"toolhead\":true}}}\u0003"}
+{"op": "tick", "eventtime": 1.4}
+{"op": "recv", "client": "a", "eventtime": 2.0, "data": "{\"id\":10,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"toolhead\":[\"position\",\"homed_axes\"],\"print_stats\":null,\"empty\":null,\"fan\":null},\"response_template\":{\"params\":\"x\",\"method\":\"notify_status_update\"}}}\u0003"}
+{"op": "recv", "client": "b", "eventtime": 2.0, "data": "{\"id\":11,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"gcode_move\":null,\"toolhead\":null},\"response_template\":{\"method\":\"notify_status_update\"}}}\u0003"}
+{"op": "tick", "eventtime": 2.0}
+{"op": "tick", "eventtime": 2.25}
+{"op": "status", "name": "toolhead", "value": {"homed_axes": "xyz", "position": [0.0, 0.0, 0.0, 0.0], "print_time": 2.5, "max_velocity": 300, "new_key": 1}, "same": false}
+{"op": "status", "name": "fan", "value": {"speed": 0.0, "rpm": null}, "same": false}
+{"op": "status", "name": "empty", "value": {"appears": 1}, "same": false}
+{"op": "tick", "eventtime": 2.5}
+{"op": "status", "name": "fan", "value": {"speed": false, "rpm": null}, "same": false}
+{"op": "status", "name": "gcode_move", "value": {"speed": 1500, "position": [0, 0.0, false, 0.0], "absolute_coordinates": 1}, "same": false}
+{"op": "tick", "eventtime": 2.75}
+{"op": "status", "name": "gcode_move", "value": {"speed": 1500, "position": [0, 0.0, false, 1e-300], "absolute_coordinates": 1.0}, "same": false}
+{"op": "status", "name": "empty", "value": {"appears": 2, "second": [1]}, "same": false}
+{"op": "tick", "eventtime": 3.0}
+{"op": "status", "name": "print_stats", "value": {"filename": "x.gcode", "state": "printing"}, "same": false}
+{"op": "tick", "eventtime": 3.25}
+{"op": "recv", "client": "b", "eventtime": 3.3, "data": "{\"id\":12,\"method\":\"objects/query\",\"params\":{\"objects\":{\"print_stats\":[\"state\"],\"webhooks\":null}}}\u0003"}
+{"op": "status", "name": "webhooks", "value": {"state": "shutdown", "state_message": "x"}, "same": false}
+{"op": "tick", "eventtime": 3.5}
+{"op": "recv", "client": "a", "eventtime": 3.6, "data": "{\"id\":13,\"method\":\"objects/query\",\"params\":{\"objects\":{\"webhooks\":[\"state\"]}}}\u0003"}
+{"op": "tick", "eventtime": 3.75}
+{"op": "status", "name": "webhooks", "value": {"state": "ready", "state_message": "x"}, "same": false}
+{"op": "tick", "eventtime": 4.0}
+{"op": "status", "name": "toolhead", "value": {"homed_axes": "xy", "position": [1.0, 0.0, 0.0, 0.0], "print_time": 3.5, "max_velocity": 300, "new_key": 2}, "same": false}
+{"op": "recv", "client": "a", "eventtime": 4.1, "data": "{\"id\":14,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"toolhead\":[\"print_time\"],\"fan\":[\"speed\",\"speed\",\"rpm\"]}}}\u0003"}
+{"op": "tick", "eventtime": 4.25}
+{"op": "status", "name": "toolhead", "value": {"homed_axes": "xyz", "position": [2.0, 0.0, 0.0, 0.0], "print_time": 4.5, "max_velocity": 300, "new_key": 3}, "same": false}
+{"op": "tick", "eventtime": 4.5}
+{"op": "recv", "client": "b", "eventtime": 4.6, "data": "{\"id\":15,\"method\":\"objects/query\",\"params\":{\"objects\":{\"fan\":null}}}\u0003{\"id\":16,\"method\":\"objects/query\",\"params\":{\"objects\":{\"fan\":[\"rpm\"]}}}\u0003{\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"fan\":[\"speed\"],\"toolhead\":[\"homed_axes\"]}}}\u0003"}
+{"op": "status", "name": "fan", "value": {"speed": 0.5, "rpm": 3000}, "same": false}
+{"op": "tick", "eventtime": 4.75}
+{"op": "status", "name": "fan", "value": {"speed": 0.75, "rpm": 3000}, "same": false}
+{"op": "tick", "eventtime": 5.0}
+{"op": "recv", "client": "a", "eventtime": 5.1, "data": "{\"op\":1}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 5.1, "data": "{\"id\":17,\"method\":\"objects/query\",\"params\":{\"objects\":{\"fan\":[\"speed\"],\"toolhead\":[\"position\"],\"fan\":null}}}\u0003"}
+{"op": "tick", "eventtime": 5.25}
+{"op": "connect", "client": "c", "uid": 2003}
+{"op": "recv", "client": "c", "eventtime": 5.3, "data": "{\"id\":18,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"fan\":null}}}\u0003"}
+{"op": "close", "client": "c"}
+{"op": "tick", "eventtime": 5.5}
+{"op": "tick", "eventtime": 5.75}
+{"op": "close", "client": "a"}
+{"op": "tick", "eventtime": 6.0}
+{"op": "close", "client": "b"}
+{"op": "tick", "eventtime": 6.25}
+{"op": "tick", "eventtime": 6.5}
+{"op": "connect", "client": "d", "uid": 2004}
+{"op": "recv", "client": "d", "eventtime": 7.0, "data": "{\"id\":19,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{}}}\u0003"}
+{"op": "tick", "eventtime": 7.0}
+{"op": "tick", "eventtime": 7.25}
+{"op": "recv", "client": "d", "eventtime": 7.3, "data": "{\"id\":20,\"method\":\"objects/query\",\"params\":{\"objects\":{\"fan\":[\"speed\"]}}}\u0003"}
+{"op": "tick", "eventtime": 7.5}
+{"op": "tick", "eventtime": 7.75}
+{"op": "recv", "client": "d", "eventtime": 8.0, "data": "{\"id\":21,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"empty\":null},\"response_template\":{\"k\":[1,{\"n\":null}]}}}\u0003"}
+{"op": "tick", "eventtime": 8.0}
+{"op": "status", "name": "empty", "value": {}, "same": false}
+{"op": "tick", "eventtime": 8.25}
+{"op": "status", "name": "empty", "value": {"appears": 3, "second": [1]}, "same": false}
+{"op": "tick", "eventtime": 8.5}
+{"op": "tick", "eventtime": 8.75}

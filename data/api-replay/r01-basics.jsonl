@@ -1,0 +1,108 @@
+# r01-basics.jsonl (made by make.py)
+{"op": "start_args", "args": {"log_file": "/tmp/klippy.log", "config_file": "/home/klipper/printer_data/config/printer.cfg", "software_version": "v0.13.0-827-ad5x", "cpu_info": "2 core ?"}}
+{"op": "help", "value": {"G28": "Home", "HELP": "Report the list of available extended G-Code commands"}}
+{"op": "objects", "list": [["webhooks", true], ["gcode", true], ["toolhead", true], ["gcode_macro X", true], ["heaters", false]]}
+{"op": "connect", "client": "a", "uid": 1001}
+{"op": "recv", "client": "a", "eventtime": 1.5, "data": "{\"id\":1,\"method\":\"info\",\"params\":{\"client_info\":{\"program\":\"Moonraker\",\"version\":\"v0.9.3-1-g0f1e\",\"x\":[1,2.5,null,true]}}}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 1.6, "data": "{\"id\":2,\"method\":\"list_endpoints\"}\u0003{\"id\":3,\"method\":\"gcode/help\"}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 1.7, "data": "{\"id\":\"x\",\"method\":\"objects/list\"}\u0003{\"method\":\"info\"}\u0003{\"id\":null,\"method\":\"info\"}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 1.8, "data": "{\"id\":2.5,\"method\":\"nope/nope\"}\u0003{\"id\":[1,{\"a\":2}],\"method\":\"info\",\"params\":{\"client_info\":5}}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 1.9, "data": "{\"id\":123456789012345678901234567890123456789012,\"method\":\"info\",\"params\":{\"client_info\":null}}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 2.0, "data": "[1,2]\u0003\"x\"\u0003{\"id\":4}\u0003{\"id\":5,\"method\":7}\u0003{\"id\":6,\"method\":\"info\",\"params\":[]}\u0003{\"id\":7,\"method\":\"info\",\"params\":null}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 2.1, "data": "{\"id\":8,\u0003\u0003nul\u0003{\"id\":9 \"method\":\"info\"}\u0003{\"id\":10,\"method\":\"info\",}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 2.2, "hex": "7b226964223a31312c226d6574686f64223a22696e666f227d03ff037b226964223a31322c226d6574686f64223a22c3a9227d03efbbbf7b226964223a31332c226d6574686f64223a226c6973745f656e64706f696e7473227d03"}
+{"op": "recv", "client": "a", "eventtime": 2.3, "hex": "7b00220069006400220003"}
+{"op": "recv", "client": "a", "eventtime": 2.4, "data": "{\"id\":14,\"method\":\"info\",\"params\":{\"client_info\":{\"k\":\"\\u00e9\\ud83d\\ude00\\u007f\\n\"}}}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 3.0, "data": "{\"id\":15,\"meth"}
+{"op": "recv", "client": "a", "eventtime": 3.1, "data": "od\":\"info\"}\u0003{\"id\":16,"}
+{"op": "recv", "client": "a", "eventtime": 3.2, "data": "\"method\":\"list_endpoints\"}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 3.3, "data": "{\"id\":99,\"method\":\"gcode/script\",\"params\":{\"script\":\"M117 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}\u0003"}
+{"op": "script_fail", "script": "BAD", "msg": "Unknown command:\"BAD\""}
+{"op": "recv", "client": "a", "eventtime": 3.4, "data": "{\"id\":17,\"method\":\"gcode/script\",\"params\":{\"script\":\"BAD\"}}\u0003{\"id\":18,\"method\":\"gcode/script\",\"params\":{\"script\":5}}\u0003{\"id\":19,\"method\":\"gcode/script\",\"params\":{}}\u0003{\"id\":20,\"method\":\"gcode/restart\"}\u0003{\"id\":21,\"method\":\"gcode/firmware_restart\"}\u0003"}
+{"op": "endpoint", "path": "pause_resume/pause", "handler": "pause", "action": {"send": {"ok": 1}}}
+{"op": "endpoint", "path": "pause_resume/pause", "handler": "pause2", "action": {"send": {}}}
+{"op": "endpoint", "path": "m/fail", "handler": "fail", "action": {"fail": "Must home first"}}
+{"op": "endpoint", "path": "m/crash", "handler": "crash", "action": {"crash": "boom"}}
+{"op": "endpoint", "path": "m/int", "handler": "int", "action": {"get": ["get_int", "v"]}}
+{"op": "endpoint", "path": "m/intd", "handler": "intd", "action": {"get": ["get_int", "v", "abc"]}}
+{"op": "endpoint", "path": "m/float", "handler": "float", "action": {"get": ["get_float", "v"]}}
+{"op": "endpoint", "path": "m/floatd", "handler": "floatd", "action": {"get": ["get_float", "v", null]}}
+{"op": "endpoint", "path": "m/str", "handler": "str", "action": {"get": ["get_str", "v"]}}
+{"op": "endpoint", "path": "m/dict", "handler": "dict", "action": {"get": ["get_dict", "v", {}]}}
+{"op": "endpoint", "path": "m/get", "handler": "get", "action": {"get": ["get", "v"]}}
+{"op": "mux", "path": "lis2dw/dump_lis2dw", "key": "sensor", "value": "lis2dw", "handler": "mux1", "action": {"send": {"sensor": 1}}}
+{"op": "mux", "path": "lis2dw/dump_lis2dw", "key": "sensor", "value": "lis2dw bed", "handler": "mux2", "action": {"send": {"sensor": 2}}}
+{"op": "mux", "path": "lis2dw/dump_lis2dw", "key": "other", "value": "x", "handler": "mux3", "action": {"send": {}}}
+{"op": "mux", "path": "m/muxnone", "key": "name", "value": null, "handler": "muxn", "action": {"send": {"none": true}}}
+{"op": "mux", "path": "m/muxnone", "key": "name", "value": 1, "handler": "muxn1", "action": {"send": {"one": true}}}
+{"op": "recv", "client": "a", "eventtime": 4.0, "data": "{\"id\":30,\"method\":\"pause_resume/pause\"}\u0003{\"id\":31,\"method\":\"m/fail\"}\u0003{\"id\":32,\"method\":\"m/int\",\"params\":{\"v\":5}}\u0003{\"id\":33,\"method\":\"m/int\",\"params\":{\"v\":true}}\u0003{\"id\":34,\"method\":\"m/int\",\"params\":{\"v\":5.0}}\u0003{\"id\":35,\"method\":\"m/int\"}\u0003{\"id\":36,\"method\":\"m/intd\"}\u0003{\"id\":37,\"method\":\"m/float\",\"params\":{\"v\":3}}\u0003{\"id\":38,\"method\":\"m/float\",\"params\":{\"v\":2.5}}\u0003{\"id\":39,\"method\":\"m/float\",\"params\":{\"v\":false}}\u0003{\"id\":40,\"method\":\"m/float\",\"params\":{\"v\":\"1\"}}\u0003{\"id\":41,\"method\":\"m/str\",\"params\":{\"v\":\"\\u00e9\"}}\u0003{\"id\":42,\"method\":\"m/str\",\"params\":{\"v\":null}}\u0003{\"id\":43,\"method\":\"m/dict\"}\u0003{\"id\":44,\"method\":\"m/dict\",\"params\":{\"v\":[]}}\u0003{\"id\":45,\"method\":\"m/get\",\"params\":{\"v\":[1,\"a\"]}}\u0003{\"id\":46,\"method\":\"lis2dw/dump_lis2dw\",\"params\":{\"sensor\":\"lis2dw\"}}\u0003{\"id\":47,\"method\":\"lis2dw/dump_lis2dw\",\"params\":{\"sensor\":\"lis2dw bed\"}}\u0003{\"id\":48,\"method\":\"lis2dw/dump_lis2dw\",\"params\":{\"sensor\":\"nope\"}}\u0003{\"id\":49,\"method\":\"lis2dw/dump_lis2dw\"}\u0003{\"id\":50,\"method\":\"lis2dw/dump_lis2dw\",\"params\":{\"sensor\":7.5}}\u0003{\"id\":51,\"method\":\"m/muxnone\"}\u0003{\"id\":52,\"method\":\"m/muxnone\",\"params\":{\"name\":true}}\u0003{\"id\":53,\"method\":\"m/muxnone\",\"params\":{\"name\":1.0}}\u0003{\"id\":54,\"method\":\"m/muxnone\",\"params\":{\"name\":2}}\u0003{\"id\":55,\"method\":\"m/muxnone\",\"params\":{\"name\":null}}\u0003{\"id\":56,\"method\":\"m/muxnone\",\"params\":{\"name\":[1]}}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 4.1, "data": "{\"id\":57,\"method\":\"m/float\",\"params\":{\"v\":9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999}}\u0003{\"id\":58,\"method\":\"m/float\",\"params\":{\"v\":999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999}}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 4.2, "data": "{\"id\":59,\"method\":\"m/crash\"}\u0003"}
+{"op": "recv", "client": "a", "eventtime": 4.3, "data": "{\"id\":60,\"method\":\"m/floatd\"}\u0003"}
+{"op": "state", "message": "Shutdown due to webhooks request\nOnce the underlying issue is corrected, ...", "state": "shutdown"}
+{"op": "recv", "client": "a", "eventtime": 4.4, "data": "{\"id\":61,\"method\":\"emergency_stop\"}\u0003{\"id\":62,\"method\":\"info\"}\u0003"}
+{"op": "connect", "client": "b", "uid": 1002}
+{"op": "remote", "method": "notify", "kwargs": {"x": 1}}
+{"op": "recv", "client": "a", "eventtime": 5.0, "data": "{\"id\":70,\"method\":\"register_remote_method\",\"params\":{\"response_template\":{\"action\":\"run\",\"params\":\"old\"},\"remote_method\":\"notify\"}}\u0003"}
+{"op": "recv", "client": "b", "eventtime": 5.0, "data": "{\"id\":71,\"method\":\"register_remote_method\",\"params\":{\"response_template\":{\"b\":2},\"remote_method\":\"notify\"}}\u0003{\"id\":72,\"method\":\"register_remote_method\",\"params\":{\"remote_method\":\"x\"}}\u0003{\"id\":73,\"method\":\"register_remote_method\",\"params\":{\"response_template\":{},\"remote_method\":1}}\u0003"}
+{"op": "remote", "method": "notify", "kwargs": {"x": 1, "msg": "hi é", "f": 0.1}}
+{"op": "recv", "client": "a", "eventtime": 5.1, "data": "{\"id\":74,\"method\":\"register_remote_method\",\"params\":{\"response_template\":{\"again\":true},\"remote_method\":\"notify\"}}\u0003"}
+{"op": "remote", "method": "notify", "kwargs": {}}
+{"op": "close", "client": "a"}
+{"op": "remote", "method": "notify", "kwargs": {"y": 2}}
+{"op": "recv", "client": "b", "eventtime": 5.2, "eof": true}
+{"op": "remote", "method": "notify", "kwargs": {"z": 3}}
+{"op": "remote", "method": "notify", "kwargs": {"z": 4}}
+{"op": "connect", "client": "c", "uid": 1003}
+{"op": "sendcap", "client": "c", "cap": 10}
+{"op": "recv", "client": "c", "eventtime": 6.0, "data": "{\"id\":80,\"method\":\"list_endpoints\"}\u0003{\"id\":81,\"method\":\"gcode/help\"}\u0003"}
+{"op": "stats", "eventtime": 6.1}
+{"op": "writable", "client": "c"}
+{"op": "sendcap", "client": "c", "cap": null}
+{"op": "writable", "client": "c"}
+{"op": "writable", "client": "c"}
+{"op": "sendcap", "client": "c", "cap": 0}
+{"op": "recv", "client": "c", "eventtime": 6.2, "data": "{\"id\":82,\"method\":\"info\"}\u0003"}
+{"op": "stats", "eventtime": 7.0}
+{"op": "stats", "eventtime": 8.0}
+{"op": "stats", "eventtime": 9.0}
+{"op": "stats", "eventtime": 10.0}
+{"op": "stats", "eventtime": 11.0}
+{"op": "stats", "eventtime": 12.0}
+{"op": "stats", "eventtime": 13.0}
+{"op": "connect", "client": "d", "uid": 1004}
+{"op": "sendcap", "client": "d", "errno": 11}
+{"op": "recv", "client": "d", "eventtime": 8.0, "data": "{\"id\":90,\"method\":\"info\"}\u0003"}
+{"op": "sendcap", "client": "d", "errno": 32}
+{"op": "writable", "client": "d"}
+{"op": "connect", "client": "e", "uid": 1005}
+{"op": "recv", "client": "e", "eventtime": 9.0, "errno": 11}
+{"op": "recv", "client": "e", "eventtime": 9.1, "errno": 9}
+{"op": "connect", "client": "f", "uid": 1006}
+{"op": "recv", "client": "f", "eventtime": 10.0, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.125, "data": "{\"id\":101,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.25, "data": "{\"id\":102,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.375, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.5, "data": "{\"id\":104,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.625, "data": "{\"id\":105,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.75, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 10.875, "data": "{\"id\":107,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.0, "data": "{\"id\":108,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.125, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.25, "data": "{\"id\":110,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.375, "data": "{\"id\":111,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.5, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.625, "data": "{\"id\":113,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.75, "data": "{\"id\":114,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 11.875, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.0, "data": "{\"id\":116,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.125, "data": "{\"id\":117,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.25, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.375, "data": "{\"id\":119,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.5, "data": "{\"id\":120,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.625, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.75, "data": "{\"id\":122,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 12.875, "data": "{\"id\":123,\"method\":\"objects/list\"}\u0003"}
+{"op": "recv", "client": "f", "eventtime": 13.0, "data": "{bad\u0003"}
+{"op": "recv", "client": "f", "eventtime": 14.0, "data": "{\"id\":200,"}
+{"op": "analyze_shutdown"}

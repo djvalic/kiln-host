@@ -1,0 +1,85 @@
+g0 regfd 100
+g0 regfd 101
+g0 regfd 102
+g0 regfd 103
+g0 reg T 1.1
+g0 reg S 3.0
+g0 run
+g1 poll 0
+g1 poll 100
+g1 timer tick e=1.101
+g1 log tick t=1.101
+g1 return tick 1.401
+g1 poll 0
+g1 poll 300
+g1 timer tick e=1.402
+g1 log tick t=1.402
+g1 return tick 1.702
+g1 poll 0
+g1 poll 300
+g1 events 100:1 101:1
+g1 fd 100 read ra e=1.501
+g1 log ra t=1.501
+g1 done ra
+g1 fd 101 read rb e=1.501
+g1 log rb t=1.501
+g1 pause 1.7009999999999998
+g2 poll 0
+g2 poll 0
+g2 poll 199
+g1 resumed 1.7019999999999997
+g1 log rb resumed t=1.7019999999999997
+g1 done rb
+g2 poll 0
+g2 timer tick e=1.7029999999999996
+g2 log tick t=1.7029999999999996
+g2 return tick 2.0029999999999997
+g2 poll 0
+g2 poll 300
+g2 events 100:1 101:1 102:1
+g2 fd 100 read ra e=2.001
+g2 log ra t=2.001
+g2 done ra
+g2 fd 101 read rb e=2.001
+g2 log rb t=2.001
+g2 pause 2.201
+g1 poll 0
+g1 poll 0
+g1 timer tick e=2.0029999999999997
+g1 log tick t=2.0029999999999997
+g1 return tick 2.3029999999999995
+g1 poll 0
+g1 poll 198
+g2 resumed 2.202
+g2 log rb resumed t=2.202
+g2 done rb
+g1 poll 0
+g1 poll 100
+g1 timer tick e=2.3039999999999994
+g1 log tick t=2.3039999999999994
+g1 return tick 2.603999999999999
+g1 poll 0
+g1 poll 299
+g1 events 102:1 103:1
+g1 fd 102 read rc e=2.501
+g1 log rc t=2.501
+g1 unregfd 103
+g1 done rc
+g1 poll 0
+g1 poll 102
+g1 timer tick e=2.604999999999999
+g1 log tick t=2.604999999999999
+g1 return tick 2.904999999999999
+g1 poll 0
+g1 poll 299
+g1 timer tick e=2.905999999999999
+g1 log tick t=2.905999999999999
+g1 return tick 3.2059999999999986
+g1 poll 0
+g1 poll 94
+g1 timer stop e=3.001
+g1 log stop t=3.001
+g1 end
+g1 return stop 1e+16
+g0 run returned
+g0 finalized

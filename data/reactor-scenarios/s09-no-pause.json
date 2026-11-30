@@ -1,0 +1,12 @@
+{"doc": "assert_no_pause: a pause, a wait and a lock raise the reactor's error; the idle notifier (pauses disabled inside it) and the latency notifier",
+ "clock": {"start": 1.0}, "max_polls": 60,
+ "cbs": {
+  "np": [["nopause", [["log", "inside"], ["pause", "+1.0"], ["log", "not reached"]]], ["log", "after np"]],
+  "nw": [["comp", "cw"], ["nopause", [["wait", "cw", "+1.0"]]], ["mutex", "m2", true], ["nopause", [["lock", "m2"]]], ["mtest", "m2"]],
+  "slow": [["log", "slow"], ["spend", 0.7]],
+  "tick": [["log", "tick"], ["ret", "e+0.3"]],
+  "stop": [["log", "stop"], ["end"]]
+ },
+ "main": [["idle", [false, true, false]], ["latency", 0.5],
+          ["reg", "NP", "np", 1.5], ["reg", "NW", "nw", 1.6], ["reg", "SL", "slow", 2.0],
+          ["reg", "T", "tick", 1.0], ["reg", "S", "stop", 3.0]]}
