@@ -205,8 +205,12 @@ mod tests {
 
     #[test]
     fn python_numbers() {
-        assert_eq!(parse_int("\u{1c}12\u{1f}"), Ok(12));
-        assert_eq!(parse_float("\u{1d}1.5 "), Ok(1.5));
+        // float()/int() don't skip \x1c-\x1f (configparser's strip()
+        // already took them off a value)
+        assert_eq!(parse_int("\u{1c}12\u{1f}"), Err(()));
+        assert_eq!(parse_float("\u{1d}1.5 "), Err(()));
+        assert_eq!(parse_float(strip("\u{1d}1.5 ")), Ok(1.5));
+        assert_eq!(parse_int("\u{a0}12\u{3000}"), Ok(12));
         // beyond i64: Python accepts it; it saturates and still passes a minval
         let big = parse_int("123456789012345678901234567890").unwrap();
         assert_eq!(int_to_i64(big), i64::MAX);

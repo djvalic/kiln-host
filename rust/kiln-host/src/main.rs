@@ -116,7 +116,8 @@ fn exit(code: i32) -> ! {
 const USAGE: &str = "usage: kiln-host printer.cfg -i FILE.gcode -o OUT -d DICT [-d NAME=DICT]... \
      [-l LOG] [-v] [-I TTY] [-a SOCKET] [--mcu-config CONFIG.json] [--float-trace FILE] [--config-trace FILE] [--stats] [--api-bench ROUNDS]
 \
-       kiln-host printer.cfg [-a SOCKET] [-l LOG] [-I TTY | -i FILE] [-v] [--allow-device] [--stats]   (live mode)";
+       kiln-host printer.cfg [-a SOCKET] [-l LOG] [-I TTY | -i FILE] [-v] [--allow-device] [--stats]   (live mode)\n\
+       kiln-host --native-ports   (the plugin modules ported natively, JSON)";
 
 /// klippy.py's options and kiln-host's own
 #[derive(Default)]
@@ -193,6 +194,13 @@ fn parse_args(args: impl Iterator<Item = String>) -> Opts {
             "--api-bench" => o.api_bench = Some(val().parse().unwrap_or_else(|_| die("--api-bench needs a number of rounds"))),
             "--shaper-table" => {
                 shaper::print_table();
+                std::process::exit(0);
+            }
+            // stage 8 H1: the native ports (module -> plugin, sha256 of
+            // the file the port follows, version), for the Python CLI's
+            // host choice before Klipper starts (ad5x_plugins.py host)
+            "--native-ports" => {
+                println!("{}", kiln_config::modules::kiln_plugins::native_ports_json());
                 std::process::exit(0);
             }
             // stage 7 V: the offline SHAPER_CALIBRATE oracle's dump

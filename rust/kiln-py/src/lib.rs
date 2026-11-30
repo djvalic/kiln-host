@@ -5,7 +5,8 @@
 //! - `repr(float)` (also `str()`, `%s`, json): CPython's shortest digits
 //!   (dtoa mode 0: on an exact decimal tie the even digit), from zmij;
 //!   Rust's `{}`/`{:?}`/`{:e}` break those ties the other way.
-//! - `"%.Nf" % x`, `float(s)`, `int(s)` (underscores, Python whitespace).
+//! - `"%.Nf" % x`, `float(s)`, `int(s)` (underscores, the whitespace
+//!   they skip: not U+001C..U+001F, which `str.strip()` takes).
 //! - `str.isspace()`/`strip()`/`rstrip()`/`split()`: Python's whitespace
 //!   has U+001C..U+001F, Rust's doesn't.
 //! - `str.isprintable()` (CPython's own table, `unprintable.rs`) and
@@ -22,6 +23,20 @@ pub use text::{bytes_strip, decode_ascii_replace};
 /// \x1c-\x1f (Rust's `char::is_whitespace` lacks those four).
 pub fn is_space(c: char) -> bool {
     c.is_whitespace() || ('\x1c'..='\x1f').contains(&c)
+}
+
+/// The whitespace float() and int() take around a number: ASCII's six
+/// (` \t\n\v\f\r`) and every non-ASCII `str.isspace()` char. Not
+/// \x1c-\x1f: CPython's _PyUnicode_TransformDecimalAndSpaceToASCII
+/// keeps ASCII as it is and the parsers skip Py_ISSPACE only, so
+/// float("\x1c1") is a ValueError although "\x1c1".strip() is "1".
+fn is_num_space(c: char) -> bool {
+    if c.is_ascii() { matches!(c, ' ' | '\t' | '\n' | '\x0b' | '\x0c' | '\r') } else { is_space(c) }
+}
+
+/// The text float()/int() parse: `s` without is_num_space around it
+fn num_strip(s: &str) -> &str {
+    s.trim_matches(is_num_space)
 }
 
 /// Python `str.strip()`
@@ -99,7 +114,7 @@ fn strip_underscores(s: &str) -> Option<String> {
 
 /// Python `float(s)` for a str. Err(()) is Python's ValueError.
 pub fn parse_float(s: &str) -> Result<f64, ()> {
-    let t = strip(s);
+    let t = num_strip(s);
     if t.is_empty() {
         return Err(());
     }
@@ -132,7 +147,7 @@ pub fn parse_float(s: &str) -> Result<f64, ()> {
 /// their truth value and sign matter to the callers here; see
 /// `int_to_i64`).
 pub fn parse_int(s: &str) -> Result<i128, ()> {
-    let t = strip(s);
+    let t = num_strip(s);
     let t = strip_underscores(t).ok_or(())?;
     let (neg, digits) = match t.as_bytes().first() {
         Some(b'+') => (false, &t[1..]),
@@ -152,13 +167,14 @@ pub fn parse_int(s: &str) -> Result<i128, ()> {
 /// CPython's int max_str_digits default (sys.int_info.default_max_str_digits)
 pub const INT_MAX_STR_DIGITS: usize = 4300;
 
-/// `str(int(s))` for a str, base 10, exactly (no saturation): Unicode
-/// whitespace around it, a sign, any Unicode decimal digits (category
-/// Nd, as CPython's _PyUnicode_TransformDecimalAndSpaceToASCII), single
+/// `str(int(s))` for a str, base 10, exactly (no saturation): the
+/// whitespace int() skips around it (is_num_space), a sign, any Unicode
+/// decimal digits (category Nd, as CPython's
+/// _PyUnicode_TransformDecimalAndSpaceToASCII), single
 /// underscores between digits; more than 4300 digits is CPython's
 /// ValueError (the max_str_digits limit). Err(()) is the ValueError.
 pub fn int_str(s: &str) -> Result<String, ()> {
-    let t = strip(s);
+    let t = num_strip(s);
     let (neg, body) = match t.chars().next() {
         Some('+') => (false, &t[1..]),
         Some('-') => (true, &t[1..]),
@@ -197,7 +213,7 @@ pub fn parse_int_base(s: &str, base: u32) -> Result<i128, ()> {
     if base == 1 || base > 36 {
         return Err(());
     }
-    let t = strip(s);
+    let t = num_strip(s);
     let (neg, t) = match t.as_bytes().first() {
         Some(b'+') => (false, &t[1..]),
         Some(b'-') => (true, &t[1..]),
@@ -688,6 +704,52 @@ mod tests {
         assert_eq!(repr(f64::NEG_INFINITY), "-inf");
     }
 
+    // float()/int() skip only ASCII's six and non-ASCII spaces, not
+    // \x1c-\x1f (str.strip() does): the table is CPython's
+    #[test]
+    fn number_space_as_python() {
+    // CPython 3.14, per char C: bit 0 float(C+'1'), 1 float('1'+C), 2 int(C+'1'),
+    // 3 int('1'+C), 4 int(C+'0x1'+C, 0), 5 float(C+C+'2.5'+C) parse; every
+    // ASCII char, every non-ASCII str.isspace() char and four that aren't
+    const NUM_SPACE: &[(u32, u8)] = &[
+        (0x0, 0), (0x1, 0), (0x2, 0), (0x3, 0), (0x4, 0), (0x5, 0), (0x6, 0), (0x7, 0),
+        (0x8, 0), (0x9, 63), (0xa, 63), (0xb, 63), (0xc, 63), (0xd, 63), (0xe, 0), (0xf, 0),
+        (0x10, 0), (0x11, 0), (0x12, 0), (0x13, 0), (0x14, 0), (0x15, 0), (0x16, 0), (0x17, 0),
+        (0x18, 0), (0x19, 0), (0x1a, 0), (0x1b, 0), (0x1c, 0), (0x1d, 0), (0x1e, 0), (0x1f, 0),
+        (0x20, 63), (0x21, 0), (0x22, 0), (0x23, 0), (0x24, 0), (0x25, 0), (0x26, 0), (0x27, 0),
+        (0x28, 0), (0x29, 0), (0x2a, 0), (0x2b, 5), (0x2c, 0), (0x2d, 5), (0x2e, 3), (0x2f, 0),
+        (0x30, 47), (0x31, 47), (0x32, 47), (0x33, 47), (0x34, 47), (0x35, 47), (0x36, 47), (0x37, 47),
+        (0x38, 47), (0x39, 47), (0x3a, 0), (0x3b, 0), (0x3c, 0), (0x3d, 0), (0x3e, 0), (0x3f, 0),
+        (0x40, 0), (0x41, 0), (0x42, 0), (0x43, 0), (0x44, 0), (0x45, 0), (0x46, 0), (0x47, 0),
+        (0x48, 0), (0x49, 0), (0x4a, 0), (0x4b, 0), (0x4c, 0), (0x4d, 0), (0x4e, 0), (0x4f, 0),
+        (0x50, 0), (0x51, 0), (0x52, 0), (0x53, 0), (0x54, 0), (0x55, 0), (0x56, 0), (0x57, 0),
+        (0x58, 0), (0x59, 0), (0x5a, 0), (0x5b, 0), (0x5c, 0), (0x5d, 0), (0x5e, 0), (0x5f, 0),
+        (0x60, 0), (0x61, 0), (0x62, 0), (0x63, 0), (0x64, 0), (0x65, 0), (0x66, 0), (0x67, 0),
+        (0x68, 0), (0x69, 0), (0x6a, 0), (0x6b, 0), (0x6c, 0), (0x6d, 0), (0x6e, 0), (0x6f, 0),
+        (0x70, 0), (0x71, 0), (0x72, 0), (0x73, 0), (0x74, 0), (0x75, 0), (0x76, 0), (0x77, 0),
+        (0x78, 0), (0x79, 0), (0x7a, 0), (0x7b, 0), (0x7c, 0), (0x7d, 0), (0x7e, 0), (0x7f, 0),
+        (0x85, 63), (0xa0, 63), (0x1680, 63), (0x180e, 0), (0x2000, 63), (0x2001, 63), (0x2002, 63), (0x2003, 63),
+        (0x2004, 63), (0x2005, 63), (0x2006, 63), (0x2007, 63), (0x2008, 63), (0x2009, 63), (0x200a, 63), (0x200b, 0),
+        (0x2028, 63), (0x2029, 63), (0x202f, 63), (0x205f, 63), (0x2060, 0), (0x3000, 63), (0xfeff, 0),
+    ];
+        for &(cp, want) in NUM_SPACE {
+            let c = char::from_u32(cp).unwrap().to_string();
+            let got = [
+                parse_float(&format!("{c}1")).is_ok(),
+                parse_float(&format!("1{c}")).is_ok(),
+                parse_int(&format!("{c}1")).is_ok() && int_str(&format!("{c}1")).is_ok(),
+                parse_int(&format!("1{c}")).is_ok() && int_str(&format!("1{c}")).is_ok(),
+                parse_int_base(&format!("{c}0x1{c}"), 0).is_ok(),
+                parse_float(&format!("{c}{c}2.5{c}")).is_ok(),
+            ];
+            let mask = got.iter().enumerate().fold(0u8, |m, (i, &b)| m | (b as u8) << i);
+            assert_eq!(mask, want, "U+{cp:04X}");
+        }
+        assert_eq!(parse_float("\x1c1"), Err(()));
+        assert_eq!(int_str("\x1f7"), Err(()));
+        assert_eq!(int_str("\u{3000}7\x0b"), Ok("7".into()));
+    }
+
     #[test]
     fn whitespace() {
         assert_eq!(strip("\x1ca\x1f"), "a");
@@ -700,7 +762,7 @@ mod tests {
     fn float_parse() {
         assert_eq!(parse_float("1_0.5"), Ok(10.5));
         assert_eq!(parse_float(" 1e3 "), Ok(1000.0));
-        assert_eq!(parse_float("\x1c12\x1f"), Ok(12.0));
+        assert_eq!(parse_float("\x0b12\x0c"), Ok(12.0));
         assert_eq!(parse_float(".5"), Ok(0.5));
         assert_eq!(parse_float("5."), Ok(5.0));
         assert_eq!(parse_float("-INF"), Ok(f64::NEG_INFINITY));
@@ -714,7 +776,7 @@ mod tests {
     #[test]
     fn int_parse() {
         assert_eq!(parse_int(" 5 "), Ok(5));
-        assert_eq!(parse_int("\u{1c}12\u{1f}"), Ok(12));
+        assert_eq!(parse_int("\u{85}12\u{2028}"), Ok(12));
         assert_eq!(parse_int("-1_0"), Ok(-10));
         assert_eq!(parse_int("1.0"), Err(()));
         assert_eq!(parse_int(""), Err(()));

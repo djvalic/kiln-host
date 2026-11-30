@@ -168,6 +168,10 @@ pub struct Plugins {
     pub skipped: OrderedMap<String>,
     pub warnings: Vec<String>,
     pub ifs_owner: String,
+    /// S61klipper's record (stage 8 H1): the host, why, the record
+    pub host: String,
+    pub host_reason: String,
+    pub host_record: Option<serde_json::Value>,
 }
 
 #[optimize(size)]
@@ -226,6 +230,9 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         },
         warnings: c.warnings.clone(),
         ifs_owner: c.ifs_owner.clone(),
+        host: c.host.clone(),
+        host_reason: c.host_reason.clone(),
+        host_record: c.host_record.clone(),
     };
     super::modules(p).borrow_mut().x.pkg_p.plugins = Some(pl);
     load::on(p, "klippy:ready", |h, _| {
@@ -1579,6 +1586,22 @@ fn end_job(h: &mut Host, state: &str, msg: &str) {
 }
 
 // AD5XPlugins._root_gate: root scripts only with ROOT=1
+/// AD5XPlugins._host_warning (stage 8 H1): ENABLE_PLUGIN on kiln-host of
+/// a plugin that can't run there takes Klipper's next start to Python
+/// klippy; said, with the record's native ports
+#[optimize(size)]
+fn host_warning(h: &mut Host, name: &str, info: &Info) {
+    let p = pl(h);
+    if p.host != "kiln-host" {
+        return;
+    }
+    let Some(rec) = &p.host_record else { return };
+    let ports = kp::record_ports(rec.get("native_ports"));
+    if let Some(why) = kp::kiln_host_problem(name, info, &ports) {
+        h.respond_info(&format!("Plugin {name} can't run on kiln-host ({why}): Klipper's next start runs Python klippy"), true);
+    }
+}
+
 #[optimize(size)]
 fn root_gate(gcmd: &GCodeCommand, name: &str, info: &Info) -> CResult {
     if info.root && int_param(gcmd, "ROOT", 0)? == 0 {
@@ -2112,6 +2135,7 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     }
     check_idle(h)?;
     root_gate(gcmd, &name, &info)?;
+    host_warning(h, &name, &info);
     if info.root {
         // root/install.sh first; plugins.cfg only after it said ok
         let restart = int_param(gcmd, "RESTART", 1)? != 0;
@@ -2311,6 +2335,9 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
         ("catalog", catalog),
         ("job", p.job.py()),
         ("warnings", PyVal::List(p.warnings.iter().map(|w| s(w)).collect())),
+        // plugin API 1.13 (stage 8 H1): the Klipper host of this start and why
+        ("host", s(&p.host)),
+        ("host_reason", s(&p.host_reason)),
     ])
 }
 

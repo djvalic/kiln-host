@@ -59,6 +59,9 @@ const NO_STATUS: &[&str] = &[
     "thermistor", "query_adc", "homing", "homing_override", "verify_heater", "pid_calibrate", "delayed_gcode",
     "pcb_fan_watch", "lis2dw", "resonance_tester", "input_shaper", "gcode_arcs", "respond", "statistics",
     "tuning_tower", "garbage_collection", "edge_trace", "bus",
+    // the oracle's test modules without get_status (kiln/edge_u1.py,
+    // edge_p.py, edge_v.py; stage 8 F: objects/list in set 8 f-owner-ui)
+    "edge_u1", "edge_p", "edge_v",
 ];
 
 pub(crate) fn has_no_status(name: &str) -> bool {

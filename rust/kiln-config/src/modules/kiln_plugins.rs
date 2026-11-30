@@ -54,15 +54,171 @@ pub fn plugin_module(name: &str) -> Option<Module> {
 /// The plugin modules ported natively, keyed by the sha256 of the file
 /// the port follows (stage 8 tier N): another version of the file (a
 /// plugin update) is refused as not ported, never run with the old
-/// port's logic. kiln-spoolman 1.1.1 (690c6eb) extras/spoolman_slots.py.
-pub const NATIVE_SHA256: [(&str, &str); 1] = [("spoolman_slots", "120132586efc1d5e7dc947f849e0bbead0fda1c6bec2c70f8ee1f580a3e7d14a")];
+/// port's logic. kiln-spoolman 1.1.1 (690c6eb) extras/spoolman_slots.py;
+/// Kiln's nozzle-guard 1.0.2 (v1.1.0) extras/ad5x_nozzle_guard.py (since
+/// stage 8 H1: a Kiln merge that changes the file refuses until it is
+/// ported again; rust test native_sha_tree checks it against the tree).
+pub const NATIVE_SHA256: [(&str, &str); 2] = [
+    ("spoolman_slots", "120132586efc1d5e7dc947f849e0bbead0fda1c6bec2c70f8ee1f580a3e7d14a"),
+    ("ad5x_nozzle_guard", "7e4bd53a21cfdf18090f447afb483a91d6e3e8fa7111e8f53168488ce19dd06d"),
+];
 
 // ---- Stage 8 ----
 // One block per stage 8 package that changes this file (docs/bleeding-edge.md,
 // "Stage 8 S0"; the plugin API 1.13 draft, docs/plugin-api-1.13-draft.md):
 // each adds lines inside its own block only.
 // ---- H1 ----
-// (host selection: plugin.json `hosts`, the native-port table's export)
+// Host selection (stage 8 H1; Kiln's ad5x_plugins.py, plugin API 1.13):
+// plugin.json `hosts`, the native-port table's export (kiln-host
+// --native-ports, which the Python CLI reads before Klipper starts),
+// S61klipper's record of the host it started, and kiln_host_problem for
+// ENABLE_PLUGIN's warning.
+
+/// HOSTS: the Klipper hosts' names
+pub const HOSTS: [&str; 2] = ["klippy", "kiln-host"];
+/// HOST_FILE: S61klipper's record of the host it started
+pub const HOST_FILE: &str = "/run/ad5x/klipper-host";
+/// NATIVE_SHA256's modules: (module, plugin, plugin version)
+pub const NATIVE_INFO: [(&str, &str, &str); 2] = [("spoolman_slots", "spoolman", "1.1.1"), ("ad5x_nozzle_guard", "nozzle-guard", "1.0.2")];
+/// KLIPPY_ONLY: catalog plugins that run on Python klippy only
+pub const KLIPPY_ONLY: [(&str, &str); 2] = [
+    ("afc", "AFC changes klippy's and Kiln's IFS objects at run time"),
+    ("happy-hare", "Happy Hare drives its own steppers through klippy's motion code"),
+];
+
+/// `kiln-host --native-ports`: NATIVE_SHA256 as JSON, module ->
+/// {"plugin", "sha256", "version"} (ad5x_plugins.py native_ports reads it)
+#[optimize(size)]
+pub fn native_ports_json() -> String {
+    let mut m = serde_json::Map::new();
+    for (module, sha) in NATIVE_SHA256 {
+        let (_, plugin, version) = NATIVE_INFO.iter().find(|(n, _, _)| *n == module).copied().unwrap_or((module, "", ""));
+        let mut e = serde_json::Map::new();
+        e.insert("plugin".into(), Json::String(plugin.into()));
+        e.insert("sha256".into(), Json::String(sha.into()));
+        e.insert("version".into(), Json::String(version.into()));
+        m.insert(module.into(), Json::Object(e));
+    }
+    Json::Object(m).to_string()
+}
+
+// ad5x_plugins.py parse_hosts: the known names in order, each once; None
+// when absent, not a list or without a known one
+#[optimize(size)]
+pub fn parse_hosts(val: Option<&Json>) -> Option<Vec<String>> {
+    let list = val?.as_array()?;
+    let mut out: Vec<String> = Vec::new();
+    for v in list {
+        if let Some(h) = v.as_str()
+            && HOSTS.contains(&h)
+            && !out.iter().any(|o| o == h)
+        {
+            out.push(h.to_string());
+        }
+    }
+    if out.is_empty() { None } else { Some(out) }
+}
+
+/// One entry of a native-port table: (module, plugin, sha256, version)
+pub type Port = (String, String, String, String);
+
+// ad5x_plugins.py record_ports: the well-formed entries
+#[optimize(size)]
+pub fn record_ports(ports: Option<&Json>) -> Vec<Port> {
+    let mut out = Vec::new();
+    let Some(Json::Object(m)) = ports else { return out };
+    for (module, e) in m {
+        let Json::Object(e) = e else { continue };
+        let st = |k: &str| e.get(k).and_then(Json::as_str);
+        let sha_ok = st("sha256").is_some_and(|x| x.len() == 64 && x.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
+        if module_ok(module) && e.len() == 3 && sha_ok && st("plugin").is_some() && st("version").is_some() {
+            out.push((module.clone(), st("plugin").unwrap().into(), st("sha256").unwrap().into(), st("version").unwrap().into()));
+        }
+    }
+    out
+}
+
+/// ad5x_plugins.py read_host: S61klipper's record, (host, reason, record);
+/// ("klippy", "", None) without a usable one
+#[optimize(size)]
+pub fn read_host(path: &str) -> (String, String, Option<Json>) {
+    let none = ("klippy".to_string(), String::new(), None);
+    let Ok(text) = read_regular(path, READ_LIMIT) else { return none };
+    let Ok(rec) = crate::pyjson::loads(&text) else { return none };
+    let Some(o) = rec.as_object() else { return none };
+    let Some(host) = o.get("host").and_then(Json::as_str).filter(|h| HOSTS.contains(h)) else { return none };
+    let reason = match o.get("reason") {
+        None => String::new(),
+        Some(Json::String(r)) => r.clone(),
+        Some(_) => return none,
+    };
+    (host.to_string(), reason, Some(rec))
+}
+
+// ad5x_plugins.py read_bytes: a regular file's bytes, at most `limit`
+#[optimize(size)]
+fn read_bytes(path: &str, limit: usize) -> std::result::Result<Vec<u8>, String> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(path).map_err(|e| kiln_py::os_error(&e, path))?;
+    let md = f.metadata().map_err(|e| kiln_py::os_error0(&e))?;
+    if !md.file_type().is_file() {
+        return Err("not a regular file".into());
+    }
+    let mut data = Vec::new();
+    while data.len() < limit {
+        let mut buf = vec![0u8; (1usize << 16).min(limit - data.len())];
+        let n = f.read(&mut buf).map_err(|e| kiln_py::os_error0(&e))?;
+        if n == 0 {
+            break;
+        }
+        data.extend_from_slice(&buf[..n]);
+    }
+    Ok(data)
+}
+
+/// ad5x_plugins.py kiln_host_problem: why plugin `name` (scan's info)
+/// can't run on kiln-host with these native ports; None when it can
+#[optimize(size)]
+pub fn kiln_host_problem(name: &str, info: &Info, ports: &[Port]) -> Option<String> {
+    if let Some(hosts) = &info.hosts
+        && !hosts.iter().any(|h| h == "kiln-host")
+    {
+        return Some(format!("its plugin.json hosts lists {} only", hosts.join(", ")));
+    }
+    if info.hosts.is_none()
+        && let Some((_, why)) = KLIPPY_ONLY.iter().find(|(n, _)| *n == name)
+    {
+        return Some(why.to_string());
+    }
+    if !info.module_dirs.is_empty() {
+        let rel: Vec<String> = info.module_dirs.iter().map(|d| d[info.dir.len()..].trim_start_matches('/').to_string()).collect();
+        return Some(format!("its module_dirs ({}) run on Python klippy only", rel.join(", ")));
+    }
+    let ext = pyos::join(&info.dir, "extras");
+    if !isdir(&ext) {
+        return None;
+    }
+    for (m, f) in extras_modules(&ext) {
+        if !module_ok(&m) {
+            continue;
+        }
+        let path = pyos::join(&ext, &f);
+        let port = ports.iter().find(|p| p.0 == m);
+        let is_dir = isdir(&path);
+        let Some(port) = port.filter(|_| !is_dir) else {
+            return Some(format!("extras/{f}{} has no port to kiln-host", if is_dir { "/" } else { "" }));
+        };
+        let sha = match read_bytes(&path, READ_LIMIT) {
+            Ok(b) => sha256_hex(&b),
+            Err(e) => return Some(format!("extras/{f}: {e}")),
+        };
+        if sha != port.2 {
+            return Some(format!("extras/{f} is not the version kiln-host's port follows ({} {})", port.1, port.3));
+        }
+    }
+    None
+}
 // ---- H1 end ----
 // ---- R1 ----
 // (the remote API: a plugin's remote commands checked against its plugin.json)
@@ -314,6 +470,8 @@ pub struct Info {
     pub root_installed: bool,
     pub pinned: bool,
     // ---- H1 ----
+    /// plugin.json hosts (parse_hosts; None: the default rules)
+    pub hosts: Option<Vec<String>>,
     // ---- H1 end ----
 }
 
@@ -408,6 +566,7 @@ pub fn read_metadata(plugin_dir: &str, name: &str) -> Info {
         }
     }
     meta.owns_ifs = data.get("owns_ifs") == Some(&Json::Bool(true));
+    meta.hosts = parse_hosts(data.get("hosts"));
     let (dirs, dirs_error) = parse_module_dirs(data.get("module_dirs"));
     meta.module_dirs = dirs;
     match data.get("name") {
@@ -1025,6 +1184,11 @@ pub struct AD5XPlugins {
     pub warnings: Vec<String>,
     pub modules: Vec<String>,
     pub ifs_owner: String,
+    /// S61klipper's record (stage 8 H1): the host, why, the record
+    pub host_file: String,
+    pub host: String,
+    pub host_reason: String,
+    pub host_record: Option<Json>,
 }
 
 struct Ctx<'a> {
@@ -1066,6 +1230,9 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let factory_cfg = config.get("factory_cfg").d("/usr/share/ad5x/config/ad5x.cfg").s()?;
     let roots_dir = config.get("plugins_root_dir").d("/data/ad5x/plugins-root").s()?;
     let agent_dir = config.get("agent_dir").d("/data/ad5x/kiln-update").s()?;
+    // the Klipper host S61klipper started and why (stage 8 H1)
+    let host_file = config.get("host_file").d(HOST_FILE).s()?;
+    let (host, host_reason, host_record) = read_host(&host_file);
     let catalog = read_catalog(&catalog_file);
     let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file);
     let loaded = read_enabled(&p.shared, &plugins_file).0;
@@ -1104,6 +1271,14 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
             }
             Ok(_) => {}
             Err(e) => cx.p.log(Level::Info, &format!("ad5x_plugins: can't write {}: {e}", active_path(&plugins_file))),
+        }
+    }
+    // _start_host (stage 8 H1)
+    if host_record.is_some() {
+        if host == "klippy" && !host_reason.is_empty() {
+            cx.warn(&format!("kiln-host is switched on, but Klipper runs on Python klippy: {host_reason}"));
+        } else {
+            cx.p.log(Level::Info, &format!("ad5x_plugins: Klipper host {host} (S61klipper's choice)"));
         }
     }
     // _check_ifs_owner (runtime: sync_ifs_mcu; else: would the link change?)
@@ -1162,6 +1337,10 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         warnings: cx.warnings,
         modules,
         ifs_owner,
+        host_file,
+        host,
+        host_reason,
+        host_record,
     }))
 }
 
@@ -1512,9 +1691,112 @@ mod tests {
         std::fs::write(&stale, &old).unwrap();
         assert_eq!(native_check("spoolman_slots", &stale).unwrap_err(), format!("sha256 9c357d34c88a64ae67ac2815e6f58566891f4edfab26c7fdf98998b3bce064ac, the port is of {}", NATIVE_SHA256[0].1));
         assert!(native_check("spoolman_slots", &format!("{d}/none.py")).unwrap_err().contains("none.py: "));
-        assert_eq!(native_check("ad5x_nozzle_guard", &bad), Ok(()));
+        // since stage 8 H1 the nozzle guard is listed too
+        assert!(native_check("ad5x_nozzle_guard", &bad).unwrap_err().ends_with(&format!("the port is of {}", NATIVE_SHA256[1].1)));
+        assert_eq!(native_check("other_module", &bad), Ok(()));
         let _ = std::fs::remove_dir_all(&d);
     }
+
+    // ---- H1 ----
+    /// NATIVE_SHA256 against the files in this tree (a Kiln merge that
+    /// changes the nozzle guard fails here until its port is checked and
+    /// the sha moved), and kiln-host --native-ports' JSON against set 8's
+    /// copy (tools/edge-oracle/host/native-ports.json, the fake kiln-host's
+    /// answer to the Python CLI)
+    #[test]
+    #[optimize(size)]
+    fn native_sha_tree() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        for (m, sha) in NATIVE_SHA256 {
+            let f = match m {
+                "spoolman_slots" => "data/plugins/spoolman/extras/spoolman_slots.py",
+                "ad5x_nozzle_guard" => "data/plugins/nozzle-guard/extras/ad5x_nozzle_guard.py",
+                other => panic!("{other}: which file?"),
+            };
+            assert_eq!(sha256_hex(&std::fs::read(format!("{root}/{f}")).unwrap()), sha, "{f}");
+            assert!(NATIVE_INFO.iter().any(|(n, _, _)| *n == m), "{m} has no NATIVE_INFO");
+        }
+        let guard: Json = crate::pyjson::loads(&std::fs::read_to_string(format!("{root}/data/plugins/nozzle-guard/plugin.json")).unwrap()).unwrap();
+        assert_eq!(guard["version"], "1.0.2");
+        let want = std::fs::read_to_string(format!("{root}/data/host/native-ports.json")).unwrap();
+        assert_eq!(format!("{}\n", native_ports_json()), want);
+        assert_eq!(record_ports(Some(&crate::pyjson::loads(&want).unwrap())).len(), 2);
+    }
+
+    /// ad5x_plugins.py parse_hosts, record_ports, read_host and
+    /// kiln_host_problem (the texts of tools/test_ad5x_plugins.py run_host)
+    #[test]
+    #[optimize(size)]
+    fn host_choice_as_python() {
+        let j = |t: &str| crate::pyjson::loads(t).unwrap();
+        assert_eq!(parse_hosts(Some(&j(r#"["kiln-host", "x", "klippy", "kiln-host"]"#))), Some(vec!["kiln-host".into(), "klippy".into()]));
+        assert_eq!(parse_hosts(Some(&j("[]"))), None);
+        assert_eq!(parse_hosts(Some(&j(r#"["x"]"#))), None);
+        assert_eq!(parse_hosts(Some(&j(r#""klippy""#))), None);
+        assert_eq!(parse_hosts(None), None);
+        let sha = "0".repeat(64);
+        let ports = record_ports(Some(&j(&format!(
+            r#"{{"ok_mod": {{"plugin": "p", "sha256": "{sha}", "version": "1"}}, "bad-name": {{"plugin": "p", "sha256": "{sha}", "version": "1"}},
+                "nosha": {{"plugin": "p", "version": "1"}}, "upper": {{"plugin": "p", "sha256": "{}", "version": "1"}},
+                "extra": {{"plugin": "p", "sha256": "{sha}", "version": "1", "x": 1}}, "x": 1}}"#,
+            "A".repeat(64)
+        ))));
+        assert_eq!(ports, vec![("ok_mod".into(), "p".into(), sha.clone(), "1".into())]);
+        assert!(record_ports(None).is_empty());
+        let d = tmpdir("host");
+        let hf = format!("{d}/klipper-host");
+        let none = ("klippy".to_string(), String::new(), None);
+        assert_eq!(read_host(&hf), none);
+        for t in ["{", r#"["kiln-host"]"#, r#"{"host": "other"}"#, r#"{"host": "klippy", "reason": 3}"#] {
+            std::fs::write(&hf, t).unwrap();
+            assert_eq!(read_host(&hf), none, "{t}");
+        }
+        std::fs::write(&hf, r#"{"host": "kiln-host"}"#).unwrap();
+        assert_eq!(read_host(&hf).0, "kiln-host");
+        std::fs::write(&hf, r#"{"host": "klippy", "reason": "why"}"#).unwrap();
+        assert_eq!((read_host(&hf).0, read_host(&hf).1), ("klippy".to_string(), "why".to_string()));
+        // kiln_host_problem, the plugins of run_host
+        let src = "# the file the port follows\n";
+        let port_sha = sha256_hex(src.as_bytes());
+        let ports = vec![("spoolman_slots".to_string(), "spoolman".to_string(), port_sha, "1.1.1".to_string())];
+        let mk = |name: &str, json: &str, files: &[(&str, &str)]| {
+            let pd = format!("{d}/{name}");
+            std::fs::create_dir_all(&pd).unwrap();
+            std::fs::write(format!("{pd}/plugin.cfg"), "# x\n").unwrap();
+            std::fs::write(format!("{pd}/plugin.json"), json).unwrap();
+            for (f, t) in files {
+                let p = format!("{pd}/{f}");
+                std::fs::create_dir_all(std::path::Path::new(&p).parent().unwrap()).unwrap();
+                std::fs::write(&p, t).unwrap();
+            }
+        };
+        mk("macros", r#"{"name": "macros"}"#, &[]);
+        mk("spoolman", r#"{"name": "spoolman"}"#, &[("extras/spoolman_slots.py", src)]);
+        mk("stale", r#"{"name": "stale"}"#, &[("extras/spoolman_slots.py", "# the file the port follows\n# changed\n")]);
+        mk("pyonly", r#"{"name": "pyonly"}"#, &[("extras/thing.py", "x = 1\n")]);
+        mk("pkg", r#"{"name": "pkg"}"#, &[("extras/pk/__init__.py", "x = 1\n")]);
+        mk("lazy", r#"{"name": "lazy", "module_dirs": ["vendor"]}"#, &[("vendor/x.py", "")]);
+        mk("klippyonly", r#"{"name": "klippyonly", "hosts": ["klippy"]}"#, &[]);
+        mk("claims", r#"{"name": "claims", "hosts": ["klippy", "kiln-host"]}"#, &[("extras/thing2.py", "x = 1\n")]);
+        mk("libs", r#"{"name": "libs"}"#, &[("python/lib/__init__.py", "")]);
+        mk("afc", r#"{"name": "afc"}"#, &[]);
+        mk("happy-hare", r#"{"name": "happy-hare", "hosts": ["kiln-host"]}"#, &[]);
+        let found = scan(&d, &format!("{d}/none"), &format!("{d}/none"), &format!("{d}/none.json"));
+        let why = |n: &str| kiln_host_problem(n, found.get(n).unwrap(), &ports);
+        assert_eq!(why("macros"), None);
+        assert_eq!(why("spoolman"), None);
+        assert_eq!(why("libs"), None);
+        assert_eq!(why("happy-hare"), None);
+        assert_eq!(why("stale").unwrap(), "extras/spoolman_slots.py is not the version kiln-host's port follows (spoolman 1.1.1)");
+        assert_eq!(why("pyonly").unwrap(), "extras/thing.py has no port to kiln-host");
+        assert_eq!(why("pkg").unwrap(), "extras/pk/ has no port to kiln-host");
+        assert_eq!(why("lazy").unwrap(), "its module_dirs (vendor) run on Python klippy only");
+        assert_eq!(why("klippyonly").unwrap(), "its plugin.json hosts lists klippy only");
+        assert_eq!(why("claims").unwrap(), "extras/thing2.py has no port to kiln-host");
+        assert_eq!(why("afc").unwrap(), "AFC changes klippy's and Kiln's IFS objects at run time");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    // ---- H1 end ----
 
     #[test]
     #[optimize(size)]

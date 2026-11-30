@@ -50,9 +50,9 @@ Measured by the tests (details in [docs/TESTING.md](docs/TESTING.md)):
   on x86-64 and within 3 ulp on MIPS, where the printer's math library
   rounds a few functions differently.
 - 229 config cases give the same results as klippy.
-- 325 Rust tests pass.
-- 72 live replay scenarios match klippy's traces.
-- 1043 of 1043 items of Kiln OS's own Python are covered (tested or
+- 328 Rust tests pass.
+- 73 live replay scenarios match klippy's traces.
+- 1077 of 1077 items of Kiln OS's own Python are covered (tested or
   justified).
 - The oracle checks also run on the MIPS build under qemu.
 
@@ -69,13 +69,15 @@ same result). That is a toy loop, not kiln-host.
 - Stages 0 to 7: done. Talking to the boards, motion, config and G-code,
   the hardware modules the AD5X uses, macros, the API, and Kiln OS's own
   modules (IFS, nozzle guard, resume, setup wizard and the rest).
-- Stage 8, plugins (in progress): Kiln OS plugins with klippy modules get
-  native ports, each tied to the sha256 of the Python file it ports, so
-  kiln-host refuses a changed plugin instead of running stale code. The
-  Spoolman plugin is ported and Kiln OS v1.1.0 is merged; the boot switch
-  between kiln-host and Python klippy is next. Later, a remote API so
-  Python plugins can run beside kiln-host. AFC and Happy Hare stay on
-  Python klippy.
+- Stage 8, plugins: done. Kiln OS plugins with klippy modules get native
+  ports, each tied to the sha256 of the Python file it ports, so kiln-host
+  refuses a changed plugin instead of running stale code (the Spoolman
+  plugin and the nozzle guard so far). An opt-in boot switch starts
+  kiln-host only when every enabled plugin can run on it, and falls back
+  to Python klippy otherwise or if kiln-host fails, with the reason shown.
+  Of the 10 plugins in Kiln OS's catalog, 6 run on kiln-host; Happy Hare
+  and AFC stay on Python klippy, and FF_NFC and pushraker do until a later
+  remote API lets Python plugins run beside kiln-host.
 - Stage 9: kiln-host as an opt-in choice on the printer, and 50 real test
   prints without a difference or a fallback.
 - Stage 10: use the spare CPU for print quality, each change proven by test

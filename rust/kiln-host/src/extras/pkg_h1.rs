@@ -6,7 +6,11 @@
 //!
 //! Package H1: host selection (stage 8 plan, H1): kiln-host's side of it, the
 //! `printer.ad5x_plugins` host fields and the refusal kept as a backstop
-//! (the choice itself is the Python CLI's, decision D4). Nothing yet.
+//! (the choice itself is the Python CLI's, decision D4). Its code is in
+//! ad5x_plugins' own files (kiln-config modules/kiln_plugins.rs's H1
+//! block: the record, `hosts`, kiln_host_problem, the native-port table's
+//! JSON; extras/ad5x_plugins.rs: the status fields, ENABLE_PLUGIN's
+//! warning) and main.rs (`--native-ports`); nothing runs from here.
 
 use kiln_motion::gcode::GCodeCommand;
 
