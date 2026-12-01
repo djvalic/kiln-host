@@ -143,6 +143,9 @@ pub enum Convert {
     Thermistor { pullup: f64, inline_resistor: f64, c1: f64, c2: f64, c3: f64 },
     Linear(LinearInterpolate),
     LinearResistance { pullup: f64, li: LinearInterpolate },
+    /// temperature_mcu: base and slope come at klippy:mcu_identify; the
+    /// config's sensor_temperature1/adc1 (and 2) override them
+    Mcu { temp1: Option<f64>, adc1: Option<f64>, temp2: Option<f64>, adc2: Option<f64> },
     None,
 }
 
@@ -191,7 +194,7 @@ impl Sensor {
                 let r = li.reverse_interpolate(temp)?;
                 zdiv(r, pullup + r)
             }
-            Convert::None => Ok(0.0),
+            Convert::None | Convert::Mcu { .. } => Ok(0.0),
         }
     }
 }
@@ -368,18 +371,27 @@ fn create_sensor(p: &mut Printer, config: &ConfigWrapper, sensor_type: &str, f: 
 fn temperature_mcu(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
     let mcu_name = config.get("sensor_mcu").d("mcu").s()?;
     let temp1 = config.getfloat("sensor_temperature1").none().of()?;
+    let (mut adc1, mut temp2, mut adc2) = (None, None, None);
     if temp1.is_some() {
-        config.getfloat("sensor_adc1").minval(0.).maxval(1.).f()?;
-        let temp2 = config.getfloat("sensor_temperature2").none().of()?;
+        adc1 = Some(config.getfloat("sensor_adc1").minval(0.).maxval(1.).f()?);
+        temp2 = config.getfloat("sensor_temperature2").none().of()?;
         if temp2.is_some() {
-            config.getfloat("sensor_adc2").minval(0.).maxval(1.).f()?;
+            adc2 = Some(config.getfloat("sensor_adc2").minval(0.).maxval(1.).f()?);
         }
     }
     let mcu_adc = p.setup_pin("adc", &format!("{mcu_name}:ADC_TEMPERATURE"))?;
+    let runtime = hook_setup_pin(p, "adc", &mcu_adc)?;
     // setup_adc_sample here or at mcu_identify (temperature_mcu.SAMPLE_COUNT)
     crate::connect_checks::setup_adc_sample(&mcu_adc, 8);
     helper_temperature_diagnostics(p, config)?;
-    Ok(Sensor { name: config.get_name().into(), sensor_type: "temperature_mcu".into(), sensor_pin: None, report_time_delta: 0.300, convert: Convert::None, runtime: None })
+    Ok(Sensor {
+        name: config.get_name().into(),
+        sensor_type: "temperature_mcu".into(),
+        sensor_pin: Some(format!("{mcu_name}:ADC_TEMPERATURE")),
+        report_time_delta: 0.300,
+        convert: Convert::Mcu { temp1, adc1, temp2, adc2 },
+        runtime,
+    })
 }
 
 // temperature_host.Temperature_HOST.__init__

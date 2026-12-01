@@ -272,9 +272,9 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
         p.gcode.set_mux_handler(cmd, &value, Cmd::Ported(cmd))?;
     }
     // TMCCommandHelper's stepper:sync_mcu_position and
-    // stepper:set_dir_inverted handlers: nothing sends them in kiln-host
-    // (no MCU position query in batch mode, SET_EXTRUDER_ROTATION_DISTANCE
-    // not ported); a port that does calls Host::tmc_handle_sync_mcu_pos.
+    // stepper:set_dir_inverted handlers: SET_EXTRUDER_ROTATION_DISTANCE
+    // calls Host::tmc_handle_sync_mcu_pos when the direction changes
+    // (no MCU position query sends the other in batch mode).
     load::on_with(p, "klippy:mcu_identify", move |h, _| h.tmc_handle_mcu_identify(i));
     load::on_with(p, "klippy:connect", move |h, _| {
         h.tmc_handle_connect(i);

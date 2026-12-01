@@ -1,7 +1,7 @@
 # Test data
 
 Files the Rust tests read, copied from the Kiln OS tree (bleeding-edge
-e3f44cd6) so this repository builds and tests by itself. In Kiln OS they
+e0bff10e) so this repository builds and tests by itself. In Kiln OS they
 live elsewhere; the paths in the code point here.
 
 | Here | In Kiln OS | Used by |
@@ -14,6 +14,7 @@ live elsewhere; the paths in the code point here.
 | `plugins/spoolman/` | `tools/edge-oracle/catalog/spoolman` | the kiln-spoolman plugin's klippy module, whose sha256 the native port checks |
 | `plugins/nozzle-guard/` | `klipper/plugins/nozzle-guard` | the nozzle guard plugin's klippy module and plugin.json, whose sha256 and version the native port checks |
 | `host/native-ports.json` | `tools/edge-oracle/host/native-ports.json` | the expected `kiln-host --native-ports` answer (the boot switch's check) |
+| `klipper-patches/` | `klipper/patches` | Kiln OS's optional Klipper patch for the 50 ms trsync timeout; a kiln-host test reads its new value as kiln-host reads it from klippy's mcu.py |
 
-The Python files are Kiln OS's (GPLv3, see their headers). The scripts that
+The Python files and the patch are Kiln OS's (GPLv3; the Python files' headers say so). The scripts that
 make these files run Python klippy and need the Kiln OS tree.

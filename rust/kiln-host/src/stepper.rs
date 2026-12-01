@@ -184,13 +184,25 @@ impl McuStepper {
         std::mem::replace(&mut self.trapq, tq)
     }
 
-    /// `set_dir_inverted`
-    pub fn set_dir_inverted(&mut self, invert_dir: bool) {
+    /// `set_dir_inverted`: true when it changed (the caller sends
+    /// "stepper:set_dir_inverted")
+    pub fn set_dir_inverted(&mut self, invert_dir: bool) -> bool {
         if invert_dir == self.invert_dir {
-            return;
+            return false;
         }
         self.invert_dir = invert_dir;
         self.sc.set_invert_sdir(invert_dir);
+        true
+    }
+
+    /// `set_rotation_distance(rotation_dist)`
+    pub fn set_rotation_distance(&mut self, rotation_dist: f64) {
+        let mcu_pos = self.get_mcu_position(None);
+        self.rotation_dist = rotation_dist;
+        self.step_dist = rotation_dist / self.steps_per_rotation;
+        let tq = self.trapq.clone();
+        self.set_trapq(tq);
+        self.set_mcu_position(mcu_pos);
     }
 
     /// `_check_active`'s chelper call: the print time of the first

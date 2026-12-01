@@ -207,7 +207,7 @@ impl VirtualSD {
 }
 
 impl Host {
-    fn vsd(&mut self) -> &mut VirtualSD {
+    pub(crate) fn vsd(&mut self) -> &mut VirtualSD {
         self.vsd.as_mut().unwrap()
     }
 

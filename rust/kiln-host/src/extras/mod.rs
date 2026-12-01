@@ -26,6 +26,8 @@
 pub mod delayed_gcode;
 pub mod display_status;
 pub mod exclude_object;
+pub mod tuning_tower;
+pub mod optional;
 pub mod firmware_retraction;
 pub mod gcode_arcs;
 pub mod gcode_macro;
@@ -251,6 +253,8 @@ pub struct Modules {
     pub arcs: Option<gcode_arcs::ArcSupport>,
     pub fwr: Option<firmware_retraction::FirmwareRetraction>,
     pub excl: Option<Rc<RefCell<exclude_object::ExcludeObject>>>,
+    pub tower: Option<Rc<RefCell<tuning_tower::TuningTower>>>,
+    pub opt: optional::State,
     pub vsd: Option<virtual_sdcard::VirtualSD>,
     pub pstats: Option<virtual_sdcard::PrintStats>,
     pub pause: Option<pause_resume::PauseResume>,
@@ -393,6 +397,10 @@ pub fn registry() -> Registry {
     r.override_module("gcode_arcs", lc(gcode_arcs::load_config));
     r.override_module("firmware_retraction", lc(firmware_retraction::load_config));
     r.override_module("exclude_object", lc(exclude_object::load_config));
+    r.override_module("tuning_tower", lc(tuning_tower::load_config));
+    r.override_module("sdcard_loop", lc(optional::sdcard_loop_load_config));
+    r.override_module("homing_heaters", lc(optional::homing_heaters_load_config));
+    r.override_module("skew_correction", lc(optional::skew_correction_load_config));
     r.override_module("print_stats", lc(virtual_sdcard::print_stats_load_config));
     r.override_module("virtual_sdcard", lc(virtual_sdcard::load_config));
     r.override_module("pause_resume", lc(pause_resume::load_config));
@@ -559,6 +567,10 @@ fn edge_trace_load_config(p: &mut kiln_config::Printer, _config: &ConfigWrapper)
 /// the stage 2/3 ones: each package's match is in its own file. None: no
 /// package's command.
 pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CResult> {
+    // ---- stage 9: the optional modules ----
+    if let Some(r) = h.optional_command(name, gcmd) {
+        return Some(r);
+    }
     // ---- H ----
     if let Some(r) = pkg_h::command(h, name, gcmd) {
         return Some(r);
@@ -739,6 +751,10 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
     }
     // ---- T end ----
 
+    // ---- stage 9: the optional modules ----
+    if let Some(v) = h.optional_status(name) {
+        return Some(Ok(v));
+    }
     // ---- M1 ----
     if let Some(r) = pkg_m1::status(h, name, eventtime) {
         return Some(r);
@@ -1157,6 +1173,7 @@ impl Host {
             "EXCLUDE_OBJECT_END" => self.cmd_exclude_object_end(gcmd),
             "EXCLUDE_OBJECT" => self.cmd_exclude_object(gcmd),
             "EXCLUDE_OBJECT_DEFINE" => self.cmd_exclude_object_define(gcmd),
+            "TUNING_TOWER" => self.cmd_tuning_tower(gcmd),
             "SET_PRINT_STATS_INFO" => self.cmd_set_print_stats_info(gcmd),
             "M20" => self.cmd_m20(),
             "M21" => {

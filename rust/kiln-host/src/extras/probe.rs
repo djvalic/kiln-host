@@ -267,13 +267,13 @@ impl Host {
         let c = self.probe().config.clone();
         let probe_speed = gcmd.get_float("PROBE_SPEED", Some(Some(c.speed)), Check::above(0.))?.unwrap();
         let lift_speed = gcmd.get_float("LIFT_SPEED", Some(Some(c.lift_speed)), Check::above(0.))?.unwrap();
-        let samples = gcmd.get_int("SAMPLES", Some(Some(c.sample_count as i128)), Check::minval(1.))?.unwrap();
+        let samples = gcmd.get_int("SAMPLES", Some(Some(c.sample_count as i128)), Check { minval: Some(kiln_motion::gcode::Num::I(1)), ..Check::NONE })?.unwrap();
         let sample_retract_dist =
             gcmd.get_float("SAMPLE_RETRACT_DIST", Some(Some(c.sample_retract_dist)), Check::above(0.))?.unwrap();
         let samples_tolerance =
             gcmd.get_float("SAMPLES_TOLERANCE", Some(Some(c.samples_tolerance)), Check::minval(0.))?.unwrap();
         let samples_tolerance_retries =
-            gcmd.get_int("SAMPLES_TOLERANCE_RETRIES", Some(Some(c.samples_retries as i128)), Check::minval(0.))?.unwrap();
+            gcmd.get_int("SAMPLES_TOLERANCE_RETRIES", Some(Some(c.samples_retries as i128)), Check { minval: Some(kiln_motion::gcode::Num::I(0)), ..Check::NONE })?.unwrap();
         let samples_result = gcmd.get("SAMPLES_RESULT", Some(&c.samples_result))?.unwrap();
         Ok(ProbeParams {
             probe_speed,
@@ -495,7 +495,7 @@ impl Host {
     // ProbeCommandHelper.cmd_PROBE_ACCURACY
     pub fn cmd_probe_accuracy(&mut self, gcmd: &GCodeCommand) -> CResult {
         let params = self.probe_params(gcmd)?;
-        let sample_count = gcmd.get_int("SAMPLES", Some(Some(10)), Check::minval(1.))?.unwrap();
+        let sample_count = gcmd.get_int("SAMPLES", Some(Some(10)), Check { minval: Some(kiln_motion::gcode::Num::I(1)), ..Check::NONE })?.unwrap();
         let start_pos = self.mh.th.get_position();
         self.respond_info(
             &format!(

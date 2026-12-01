@@ -709,10 +709,10 @@ impl Host {
         let PyVal::Dict(mut d) = h.get_status() else { unreachable!() };
         d.push((PyVal::str("can_extrude"), PyVal::Bool(h.can_extrude)));
         if let Some(es) = &self.extruder {
-            // ExtruderStepper.get_status (motion_queue: not synced)
+            // ExtruderStepper.get_status
             d.push((PyVal::str("pressure_advance"), PyVal::Float(es.pressure_advance)));
             d.push((PyVal::str("smooth_time"), PyVal::Float(es.smooth_time)));
-            d.push((PyVal::str("motion_queue"), PyVal::None));
+            d.push((PyVal::str("motion_queue"), PyVal::opt_str(&es.motion_queue)));
         }
         PyVal::Dict(d)
     }
@@ -771,7 +771,12 @@ mod tests {
             pwm_delay: 0.3,
             runtime: None,
         };
-        let sensor = AdcSensor { convert: Convert::None, mcu_adc: McuAdc::new(1, "PA0") };
+        let sensor = AdcSensor {
+            convert: Convert::None,
+            mcu_adc: McuAdc::new(1, "PA0"),
+            mcu_cal: std::cell::Cell::new((0., 0.)),
+            minmax: std::cell::Cell::new((0., 0.)),
+        };
         Heater::new(&c, sensor, McuPwm::new(1, "PA8", false), true)
     }
 

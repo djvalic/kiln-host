@@ -228,7 +228,7 @@ pub struct ZMesh {
 }
 
 impl ZMesh {
-    // ZMesh.__init__ (the name is never empty here: no adaptive mesh)
+    // ZMesh.__init__ (an adaptive mesh's name made by the caller: adaptive_name)
     pub fn new(params: &MeshParams, name: &str) -> Result<ZMesh, CommandError> {
         let (px, py_, xpps, ypps) = (params.x_count, params.y_count, params.mesh_x_pps, params.mesh_y_pps);
         if px < 1 || py_ < 1 || xpps < 0 || ypps < 0 {
@@ -1300,6 +1300,31 @@ impl Host {
 mod tests {
     use super::*;
 
+    // set_adaptive_mesh's helpers against CPython's texts
+    #[test]
+    fn adaptive_helpers() {
+        let n = adaptive_name();
+        assert!(n.starts_with("adaptive-") && n.len() > 9);
+        assert!(n[9..].chars().all(|c| c.is_ascii_digit() || ('A'..='F').contains(&c)));
+        assert_eq!(py_ceil_int(5. * 0.2281939534883721).unwrap(), 2);
+        assert_eq!(py_ceil_int(-5.5).unwrap(), -5);
+        assert_eq!(py_ceil_int(-1e300).unwrap(), i64::MIN);
+        assert_eq!(py_ceil_int(f64::NAN).unwrap_err().0, internal("ValueError: cannot convert float NaN to integer").0);
+        assert_eq!(
+            py_ceil_int(f64::NEG_INFINITY).unwrap_err().0,
+            internal("OverflowError: cannot convert float infinity to integer").0
+        );
+        let pt = PyVal::List(vec![PyVal::Int(91), PyVal::Float(114.472)]);
+        assert_eq!(polygon_coord(&pt, 0).unwrap(), 91.0);
+        assert_eq!(polygon_coord(&pt, 1).unwrap(), 114.472);
+        assert_eq!(polygon_coord(&PyVal::List(vec![PyVal::Bool(true), PyVal::Int(2)]), 0).unwrap(), 1.0);
+        assert_eq!(polygon_coord(&PyVal::List(vec![PyVal::Int(1)]), 1).unwrap_err().0, internal("IndexError: list index out of range").0);
+        assert_eq!(
+            polygon_coord(&PyVal::Int(5), 0).unwrap_err().0,
+            internal("TypeError: 'int' object is not subscriptable").0
+        );
+    }
+
     fn params(algo: &str, cnt: i64, pps: i64) -> MeshParams {
         MeshParams {
             min_x: 0.,
@@ -1483,6 +1508,8 @@ pub struct Calibrate {
     /// ProbeManager.probe_helper (its points: get_std_path())
     pub helper: sprobe::ProbePoints,
     pub profile_name: Option<String>,
+    /// adaptive_margin (config)
+    pub adaptive_margin: f64,
 }
 
 impl Calibrate {
@@ -1512,6 +1539,7 @@ impl Calibrate {
             faulty: c.faulty.clone(),
             helper: c.probe_helper.clone(),
             profile_name: Some("default".into()),
+            adaptive_margin: c.adaptive_margin,
         }
     }
 }
@@ -1529,6 +1557,48 @@ fn zref_mode(zero_ref_pos: Option<&[f64]>, mesh_min: (f64, f64), mesh_max: (f64,
 // bed_mesh.within (tol 0)
 fn within(coord: &[f64], min_c: (f64, f64), max_c: (f64, f64)) -> bool {
     max_c.0 >= coord[0] && coord[0] >= min_c.0 && max_c.1 >= coord[1] && coord[1] >= min_c.1
+}
+
+/// `point[i]` of an exclude_object polygon point as set_adaptive_mesh
+/// takes it (then used as a float: `x - margin`)
+fn polygon_coord(point: &PyVal, i: usize) -> Result<f64, CommandError> {
+    let v = match point {
+        PyVal::List(l) | PyVal::Tuple(l) => match l.get(i) {
+            Some(v) => v,
+            None => return Err(index_error(matches!(point, PyVal::Tuple(_)))),
+        },
+        PyVal::Int(_) | PyVal::BigInt(_) | PyVal::Bool(_) | PyVal::Float(_) | PyVal::None => {
+            return Err(internal(format!("TypeError: '{}' object is not subscriptable", pyval::type_name(point))));
+        }
+        _ => return Err(not_ported("an exclude_object polygon point that is not a list")),
+    };
+    match v {
+        PyVal::Float(f) => Ok(*f),
+        _ => match pyval::int_to_float(v) {
+            Some(r) => r.map_err(|e| internal(e.text())),
+            None => Err(not_ported("an exclude_object polygon coordinate that is not a number")),
+        },
+    }
+}
+
+/// ZMesh's name without a profile: "adaptive-%X" % id(self). id() is the
+/// object's address (it differs per run: the oracle masks it); here the
+/// address of a fresh heap block
+fn adaptive_name() -> String {
+    let b = Box::new(0u64);
+    format!("adaptive-{:X}", &*b as *const u64 as usize)
+}
+
+/// Python `int(math.ceil(x))`; beyond i64 it saturates (the callers only
+/// compare it with small counts)
+fn py_ceil_int(x: f64) -> Result<i64, CommandError> {
+    if x.is_nan() {
+        return Err(internal("ValueError: cannot convert float NaN to integer"));
+    }
+    if x.is_infinite() {
+        return Err(internal("OverflowError: cannot convert float infinity to integer"));
+    }
+    Ok(x.ceil() as i64)
 }
 
 // bed_mesh.isclose(a, b, abs_tol=tol)
@@ -1631,10 +1701,120 @@ impl Host {
             self.respond_info("Exclude objects not enabled. Using full mesh...", true);
             return Ok(false);
         };
-        if excl.borrow().objects.is_empty() {
+        let objects = excl.borrow().objects.clone();
+        if objects.is_empty() {
             return Ok(false);
         }
-        Err(not_ported("BED_MESH_CALIBRATE ADAPTIVE=1 with objects (an adaptive mesh)"))
+        let adaptive_margin = self.cal().adaptive_margin;
+        let margin = gcmd.get_float("ADAPTIVE_MARGIN", Some(Some(adaptive_margin)), Check::NONE)?.unwrap();
+
+        // List all exclude_object points by axis and iterate over
+        // all polygon points, and pick the min and max or each axis
+        let mut list_of_xs: Vec<f64> = Vec::new();
+        let mut list_of_ys: Vec<f64> = Vec::new();
+        self.respond_info(&format!("Found {} objects", objects.len()), true);
+        for obj in &objects {
+            let poly = match obj {
+                PyVal::Dict(items) => items.iter().find(|(k, _)| matches!(k, PyVal::Str(s) if s == "polygon")).map(|(_, v)| v),
+                _ => None,
+            };
+            let Some(poly) = poly else {
+                return Err(internal("KeyError: 'polygon'"));
+            };
+            let points = match poly {
+                PyVal::List(l) | PyVal::Tuple(l) => l,
+                _ => return Err(not_ported("an exclude_object polygon that is not a list")),
+            };
+            for point in points {
+                list_of_xs.push(polygon_coord(point, 0)?);
+                list_of_ys.push(polygon_coord(point, 1)?);
+            }
+        }
+        if list_of_xs.is_empty() {
+            return Err(internal("ValueError: min() iterable argument is empty"));
+        }
+
+        // Define bounds of adaptive mesh area
+        let mesh_min = [py::min_of(&list_of_xs), py::min_of(&list_of_ys)];
+        let mesh_max = [py::max_of(&list_of_xs), py::max_of(&list_of_ys)];
+        let mut adjusted_mesh_min = [mesh_min[0] - margin, mesh_min[1] - margin];
+        let mut adjusted_mesh_max = [mesh_max[0] + margin, mesh_max[1] + margin];
+
+        let (orig_min, orig_max, x_count, y_count, radius) = {
+            let c = self.cal();
+            (c.orig_mesh_min, c.orig_mesh_max, c.mesh_config.x_count, c.mesh_config.y_count, c.radius)
+        };
+        // Force margin to respect original mesh bounds
+        adjusted_mesh_min[0] = py::max2(adjusted_mesh_min[0], orig_min.0);
+        adjusted_mesh_min[1] = py::max2(adjusted_mesh_min[1], orig_min.1);
+        adjusted_mesh_max[0] = py::min2(adjusted_mesh_max[0], orig_max.0);
+        adjusted_mesh_max[1] = py::min2(adjusted_mesh_max[1], orig_max.1);
+
+        let adjusted_mesh_size = (adjusted_mesh_max[0] - adjusted_mesh_min[0], adjusted_mesh_max[1] - adjusted_mesh_min[1]);
+
+        // Compute a ratio between the adapted and original sizes
+        let ratio = (
+            div(adjusted_mesh_size.0, orig_max.0 - orig_min.0)?,
+            div(adjusted_mesh_size.1, orig_max.1 - orig_min.1)?,
+        );
+
+        let pair = |a: f64, b: f64| format!("({}, {})", py::repr(a), py::repr(b));
+        let list = |v: &[f64; 2]| format!("[{}, {}]", py::repr(v[0]), py::repr(v[1]));
+        self.respond_info(
+            &format!("Original mesh bounds: ({},{})", pair(orig_min.0, orig_min.1), pair(orig_max.0, orig_max.1)),
+            true,
+        );
+        self.respond_info(&format!("Original probe count: ({x_count},{y_count})"), true);
+        self.respond_info(&format!("Adapted mesh bounds: ({},{})", list(&adjusted_mesh_min), list(&adjusted_mesh_max)), true);
+        self.respond_info(&format!("Ratio: ({}, {})", py::repr(ratio.0), py::repr(ratio.1)), true);
+
+        let mut new_x_probe_count = py_ceil_int(x_count as f64 * ratio.0)?;
+        let mut new_y_probe_count = py_ceil_int(y_count as f64 * ratio.1)?;
+
+        // There is one case, where we may have to adjust the probe counts:
+        // axis0 < 4 and axis1 > 6 (see _verify_algorithm).
+        let mut min_num_of_probes = 3;
+        if new_x_probe_count.max(new_y_probe_count) > 6 && new_x_probe_count.min(new_y_probe_count) < 4 {
+            min_num_of_probes = 4;
+        }
+
+        new_x_probe_count = new_x_probe_count.max(min_num_of_probes);
+        new_y_probe_count = new_y_probe_count.max(min_num_of_probes);
+
+        self.respond_info(&format!("Adapted probe count: ({new_x_probe_count},{new_y_probe_count})"), true);
+
+        // If the adapted mesh size is too small, adjust it to something
+        // useful (max(float, int): the int only when it is larger).
+        let adjusted_mesh_size =
+            (py::max2(adjusted_mesh_size.0, new_x_probe_count as f64), py::max2(adjusted_mesh_size.1, new_y_probe_count as f64));
+
+        let mut cal = self.cal();
+        if let Some(r) = radius {
+            let adapted_radius = (py::pow2(adjusted_mesh_size.0) + py::pow2(adjusted_mesh_size.1)).sqrt() / 2.;
+            let adapted_origin =
+                (adjusted_mesh_min[0] + (adjusted_mesh_size.0 / 2.), adjusted_mesh_min[1] + (adjusted_mesh_size.1 / 2.));
+            let to_adapted_origin = (py::pow2(adapted_origin.0) + py::pow2(adapted_origin.1)).sqrt();
+            // If the adapted mesh size is smaller than the default/full
+            // mesh, adjust the parameters. Otherwise, just do the full mesh.
+            if adapted_radius + to_adapted_origin < r {
+                cal.radius = Some(adapted_radius);
+                cal.origin = Some(vec![adapted_origin.0, adapted_origin.1]);
+                cal.mesh_min = (-adapted_radius, -adapted_radius);
+                cal.mesh_max = (adapted_radius, adapted_radius);
+                let mut new_probe_count = new_x_probe_count.max(new_y_probe_count);
+                // Adaptive meshes require odd number of points
+                new_probe_count += 1 - new_probe_count.rem_euclid(2);
+                cal.mesh_config.x_count = new_probe_count;
+                cal.mesh_config.y_count = new_probe_count;
+            }
+        } else {
+            cal.mesh_min = (adjusted_mesh_min[0], adjusted_mesh_min[1]);
+            cal.mesh_max = (adjusted_mesh_max[0], adjusted_mesh_max[1]);
+            cal.mesh_config.x_count = new_x_probe_count;
+            cal.mesh_config.y_count = new_y_probe_count;
+        }
+        cal.profile_name = None;
+        Ok(true)
     }
 
     // ProbeManager.generate_points(mesh_config, mesh_min, mesh_max, radius,
@@ -1688,7 +1868,7 @@ impl Host {
                 need_cfg_update = true;
             }
             if params.contains_key("ROUND_PROBE_COUNT") {
-                let cnt = py::int_to_i64(gcmd.get_int("ROUND_PROBE_COUNT", None, Check::minval(3.))?.unwrap());
+                let cnt = py::int_to_i64(gcmd.get_int("ROUND_PROBE_COUNT", None, Check { minval: Some(kiln_motion::gcode::Num::I(3)), ..Check::NONE })?.unwrap());
                 let mut cal = self.cal();
                 cal.mesh_config.x_count = cnt;
                 cal.mesh_config.y_count = cnt;
@@ -1922,10 +2102,13 @@ impl Host {
                 )));
             }
         }
-        let Some(name) = profile_name else {
-            return Err(not_ported("an adaptive mesh (no profile name)"));
+        // ZMesh(params, self._profile_name): None (an adaptive mesh) names
+        // it "adaptive-%X" % id(self), a heap address as in Python
+        let mesh_name = match &profile_name {
+            Some(n) => n.clone(),
+            None => adaptive_name(),
         };
-        let mut z_mesh = ZMesh::new(&params, &name)?;
+        let mut z_mesh = ZMesh::new(&params, &mesh_name)?;
         z_mesh.build_mesh(ZMatrix { rows: probed_matrix, tuples: false })?;
         if zref_mode == ZrefMode::InMesh {
             // The reference can be anywhere in the mesh, therefore
@@ -1936,7 +2119,9 @@ impl Host {
         }
         self.bed_mesh_set_mesh(Some(z_mesh))?;
         self.respond_info("Mesh Bed Leveling Complete", true);
-        self.bed_mesh_save_profile(&name);
+        if let Some(name) = profile_name {
+            self.bed_mesh_save_profile(&name);
+        }
         Ok(())
     }
 

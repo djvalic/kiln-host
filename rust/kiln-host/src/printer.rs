@@ -53,6 +53,13 @@ fn cerr(msg: impl Into<String>) -> CommandError {
     CommandError(msg.into())
 }
 
+/// force_move.BUZZ_DISTANCE, BUZZ_VELOCITY (BUZZ_DISTANCE / .250)
+const BUZZ_DISTANCE: f64 = 1.;
+const BUZZ_VELOCITY: f64 = BUZZ_DISTANCE / 0.250;
+/// force_move.BUZZ_RADIANS_DISTANCE (math.radians(1.)), its velocity
+const BUZZ_RADIANS_DISTANCE: f64 = 1.0f64 * (std::f64::consts::PI / 180.0);
+const BUZZ_RADIANS_VELOCITY: f64 = BUZZ_RADIANS_DISTANCE / 0.250;
+
 /// force_move.py `ForceMove`
 pub struct ForceMove {
     pub enabled: bool,
@@ -70,6 +77,11 @@ pub struct ExtruderStepper {
     pub smooth_time: f64,
     pub config_pa: f64,
     pub config_smooth_time: f64,
+    /// motion_queue: the extruder it is synced to by SYNC_EXTRUDER_MOTION
+    /// (None: its own trapq, set at load)
+    pub motion_queue: Option<String>,
+    /// the extruder's name (config section)
+    pub name: String,
 }
 
 /// input_shaper.py `InputShaper`
@@ -93,6 +105,8 @@ pub struct Host {
     pub arcs: Option<extras::gcode_arcs::ArcSupport>,
     pub fwr: Option<extras::firmware_retraction::FirmwareRetraction>,
     pub excl: Option<Rc<RefCell<extras::exclude_object::ExcludeObject>>>,
+    pub tower: Option<Rc<RefCell<extras::tuning_tower::TuningTower>>>,
+    pub opt: extras::optional::State,
     pub vsd: Option<extras::virtual_sdcard::VirtualSD>,
     pub pstats: Option<extras::virtual_sdcard::PrintStats>,
     pub pause: Option<extras::pause_resume::PauseResume>,
@@ -160,7 +174,7 @@ pub struct Host {
     /// per MCU: the ported objects' config callbacks in registration order
     gens: Vec<Vec<Gen>>,
     /// MCU dictionaries (constants and tags before the boards connect)
-    parsers: Vec<MessageParser>,
+    pub(crate) parsers: Vec<MessageParser>,
     /// klippy's config commands per MCU for the modules not ported yet
     /// (the "mcu" object of a config dump, tools/edge-oracle.sh -C)
     mcu_json: Option<serde_json::Value>,
@@ -360,6 +374,8 @@ impl Host {
             arcs: x.arcs,
             fwr: x.fwr,
             excl: x.excl,
+            tower: x.tower,
+            opt: x.opt,
             vsd: x.vsd,
             pstats: x.pstats,
             pause: x.pause,
@@ -720,6 +736,11 @@ impl Host {
                 toolhead::wait_moves(self);
                 return Ok(());
             }
+            "GET_POSITION" => {
+                let msg = self.cmd_get_position();
+                self.respond_info(&msg, true);
+                return Ok(());
+            }
             _ => {}
         }
         let gm = &mut self.mh.gm;
@@ -763,6 +784,10 @@ impl Host {
                 let s = self.mux_value.clone().unwrap_or_default();
                 self.cmd_force_move(gcmd, &s)
             }
+            "STEPPER_BUZZ" => {
+                let s = self.mux_value.clone().unwrap_or_default();
+                self.cmd_stepper_buzz(&s)
+            }
             "MANUAL_STEPPER" => {
                 let s = self.mux_value.clone().unwrap_or_default();
                 let i = self.manual.iter().position(|m| m.name.split_whitespace().nth(1) == Some(s.as_str())).unwrap();
@@ -770,8 +795,62 @@ impl Host {
             }
             "SET_INPUT_SHAPER" => self.cmd_set_input_shaper(gcmd),
             "SET_PRESSURE_ADVANCE" => self.cmd_set_pressure_advance(gcmd),
+            "SYNC_EXTRUDER_MOTION" => {
+                let s = self.mux_value.clone().unwrap_or_default();
+                self.cmd_sync_extruder_motion(gcmd, &s)
+            }
+            "ACTIVATE_EXTRUDER" => {
+                // PrinterExtruder.cmd_ACTIVATE_EXTRUDER: kiln-host has one
+                // extruder, the toolhead's (toolhead.get_extruder() is self)
+                let s = self.mux_value.clone().unwrap_or_default();
+                self.respond_info(&format!("Extruder {s} already active"), true);
+                Ok(())
+            }
+            "SET_EXTRUDER_ROTATION_DISTANCE" => {
+                let s = self.mux_value.clone().unwrap_or_default();
+                self.cmd_set_e_rotation_distance(gcmd, &s)
+            }
             _ => Err(cerr(format!("kiln-host: no handler for {name}"))),
         }
+    }
+
+    /// gcode_move.py GCodeMove.cmd_GET_POSITION: the message (the toolhead
+    /// always exists here, so no "Printer not ready"). get_mcu_position is
+    /// stepper.py's, from the commanded position: no MCU query.
+    fn cmd_get_position(&self) -> String {
+        let w = self.w.borrow();
+        // kin.get_steppers(): each rail's steppers in rail order
+        let steppers: Vec<usize> = self.rails.iter().flat_map(|r| r.steppers.iter().copied()).collect();
+        let f6 = |v: f64| py::fmt_f(v, 6);
+        let mcu_pos: Vec<String> =
+            steppers.iter().map(|&s| format!("{}:{}", w.steppers[s].name, w.steppers[s].get_mcu_position(None))).collect();
+        let cinfo: Vec<(&str, f64)> =
+            steppers.iter().map(|&s| (w.steppers[s].name.as_str(), w.steppers[s].get_commanded_position())).collect();
+        let stepper_pos: Vec<String> = cinfo.iter().map(|(a, v)| format!("{a}:{}", f6(*v))).collect();
+        // kin.calc_position(dict(cinfo)): the rails' names as keys (the
+        // last stepper of a name wins, as dict())
+        let mut rail_pos = [0f64; 3];
+        for (i, rail) in self.rails.iter().take(3).enumerate() {
+            rail_pos[i] = cinfo.iter().rev().find(|(n, _)| *n == rail.name).map(|c| c.1).expect("rail stepper");
+        }
+        let axes = |names: &str, vals: &[f64]| -> String {
+            names.chars().zip(vals).map(|(a, v)| format!("{a}:{}", f6(*v))).collect::<Vec<_>>().join(" ")
+        };
+        let kin_pos = axes("XYZ", &self.mh.th.kin.calc_position(rail_pos));
+        // toolhead.get_position()[:4]
+        let th = &self.mh.th.commanded_pos;
+        let toolhead_pos = axes("XYZE", &th[..4.min(th.len())]);
+        let gm = &self.mh.gm;
+        format!(
+            "mcu: {}\nstepper: {}\nkinematic: {}\ntoolhead: {}\ngcode: {}\ngcode base: {}\ngcode homing: {}",
+            mcu_pos.join(" "),
+            stepper_pos.join(" "),
+            kin_pos,
+            toolhead_pos,
+            axes("XYZE", &gm.last_position),
+            axes("XYZE", &gm.base_position),
+            axes("XYZ", &gm.homing_position)
+        )
     }
 
     /// ToolHeadCommandHelper.cmd_SET_VELOCITY_LIMIT
@@ -947,6 +1026,29 @@ impl Host {
         self.force_manual_move(s, distance, speed, accel)
     }
 
+    // force_move.ForceMove.cmd_STEPPER_BUZZ
+    fn cmd_stepper_buzz(&mut self, name: &str) -> CResult {
+        let s = self.w.borrow().stepper_by_name(name).unwrap();
+        log::info(&format!("Stepper buzz {name}"));
+        // _force_enable
+        let did_enable = self.set_motors_enable(&[s], 1)?;
+        let (mut dist, mut speed) = (BUZZ_DISTANCE, BUZZ_VELOCITY);
+        if self.w.borrow().steppers[s].units_in_radians {
+            (dist, speed) = (BUZZ_RADIANS_DISTANCE, BUZZ_RADIANS_VELOCITY);
+        }
+        for _ in 0..10 {
+            self.force_manual_move(s, dist, speed, 0.)?;
+            toolhead::dwell(self, 0.050);
+            self.force_manual_move(s, -dist, speed, 0.)?;
+            toolhead::dwell(self, 0.450);
+        }
+        // _restore_enable
+        if did_enable {
+            self.set_motors_enable(&[s], 0)?;
+        }
+        Ok(())
+    }
+
     /// ForceMove.manual_move(stepper, dist, speed, accel)
     fn force_manual_move(&mut self, s: usize, dist: f64, speed: f64, accel: f64) -> CResult {
         toolhead::flush_step_generation(self)?;
@@ -1088,8 +1190,100 @@ impl Host {
         Ok(())
     }
 
+    // extruder.ExtruderStepper.cmd_SYNC_EXTRUDER_MOTION
+    fn cmd_sync_extruder_motion(&mut self, gcmd: &GCodeCommand, name: &str) -> CResult {
+        let ename = gcmd.get("MOTION_QUEUE", None)?.unwrap();
+        self.extruder_sync_to(&ename)?;
+        self.respond_info(&format!("Extruder '{name}' now syncing with '{ename}'"), true);
+        Ok(())
+    }
+
+    // extruder.ExtruderStepper.sync_to_extruder(extruder_name)
+    fn extruder_sync_to(&mut self, extruder_name: &str) -> CResult {
+        toolhead::flush_step_generation(self)?;
+        let s = self.extruder.as_ref().unwrap().stepper;
+        if extruder_name.is_empty() {
+            self.w.borrow_mut().steppers[s].set_trapq(None);
+            self.extruder.as_mut().unwrap().motion_queue = None;
+            self.mh.th.check_step_generation_scan_windows();
+            return Ok(());
+        }
+        // lookup_object(name) must be a PrinterExtruder: kiln-host's one
+        if extruder_name != self.extruder.as_ref().unwrap().name {
+            return Err(cerr(format!("'{extruder_name}' is not a valid extruder.")));
+        }
+        let last_position = {
+            let e = self.mh.th.get_extruder().as_any_mut();
+            e.downcast_mut::<kiln_motion::extruder::PrinterExtruder>().map(|e| e.last_position).unwrap_or(0.)
+        };
+        let etq = self.mh.th.get_extruder().trapq().expect("extruder trapq");
+        {
+            let mut w = self.w.borrow_mut();
+            let tq = w.trapqs[etq.0].clone();
+            let st = &mut w.steppers[s];
+            st.set_position([last_position, 0., 0.]);
+            st.set_trapq(Some(tq));
+        }
+        self.extruder.as_mut().unwrap().motion_queue = Some(extruder_name.to_string());
+        self.mh.th.check_step_generation_scan_windows();
+        Ok(())
+    }
+
+    // extruder.ExtruderStepper.cmd_SET_E_ROTATION_DISTANCE (the extruder's
+    // name: the mux value, as its one registration)
+    fn cmd_set_e_rotation_distance(&mut self, gcmd: &GCodeCommand, name: &str) -> CResult {
+        let s = self.extruder.as_ref().unwrap().stepper;
+        let mut rotation_dist = match gcmd.get_float("DISTANCE", Some(None), Check::NONE)? {
+            Some(mut rotation_dist) => {
+                if rotation_dist == 0. {
+                    return Err(cerr("Rotation distance can not be zero"));
+                }
+                let orig_invert_dir = self.w.borrow().steppers[s].orig_invert_dir;
+                let mut next_invert_dir = orig_invert_dir;
+                if rotation_dist < 0. {
+                    next_invert_dir = !orig_invert_dir;
+                    rotation_dist = -rotation_dist;
+                }
+                toolhead::flush_step_generation(self)?;
+                let changed = {
+                    let mut w = self.w.borrow_mut();
+                    let st = &mut w.steppers[s];
+                    st.set_rotation_distance(rotation_dist);
+                    st.set_dir_inverted(next_invert_dir)
+                };
+                if changed {
+                    // send_event("stepper:set_dir_inverted", stepper):
+                    // TMCCommandHelper._handle_sync_mcu_pos
+                    self.tmc_handle_sync_mcu_pos(s);
+                }
+                rotation_dist
+            }
+            None => self.w.borrow().steppers[s].rotation_dist,
+        };
+        let (invert_dir, orig_invert_dir) = {
+            let w = self.w.borrow();
+            (w.steppers[s].invert_dir, w.steppers[s].orig_invert_dir)
+        };
+        if invert_dir != orig_invert_dir {
+            rotation_dist = -rotation_dist;
+        }
+        self.respond_info(&format!("Extruder '{name}' rotation distance set to {}", py::fmt_f(rotation_dist, 6)), true);
+        Ok(())
+    }
+
     /// cmd_default_SET_PRESSURE_ADVANCE / cmd_SET_PRESSURE_ADVANCE
     fn cmd_set_pressure_advance(&mut self, gcmd: &GCodeCommand) -> CResult {
+        if self.mux_value.is_none() {
+            // cmd_default_SET_PRESSURE_ADVANCE: the extruder stepper must
+            // move on the toolhead extruder's trapq
+            let s = self.extruder.as_ref().unwrap().stepper;
+            let etq = self.mh.th.get_extruder().trapq().expect("extruder trapq");
+            let w = self.w.borrow();
+            let same = w.steppers[s].trapq.as_ref().is_some_and(|t| Rc::ptr_eq(t, &w.trapqs[etq.0]));
+            if !same {
+                return Err(cerr("Unable to infer active extruder stepper"));
+            }
+        }
         let es = self.extruder.as_ref().unwrap();
         let pressure_advance =
             gcmd.get_float("ADVANCE", Some(Some(es.pressure_advance)), Check::minval(0.))?.unwrap();
@@ -1130,6 +1324,9 @@ impl ThHost for Host {
     }
     fn pause(&mut self, waketime: f64) -> f64 {
         Host::pause(self, waketime)
+    }
+    fn as_any(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
 }
 

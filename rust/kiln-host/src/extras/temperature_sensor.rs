@@ -87,6 +87,16 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
         b.x.pkg_h.sensors.push(s);
         b.x.pkg_h.sensors.len() - 1
     };
+    if let kiln_config::modules::heaters::Convert::Mcu { .. } = c.sensor.convert {
+        if p.start_args.contains_key("debugoutput") {
+            // PrinterTemperatureMCU.__init__ in batch mode: the plain
+            // sampling, no mcu_identify handler
+            use super::adc_temperature::{REPORT_TIME, SAMPLE_COUNT, SAMPLE_TIME};
+            adc.setup_adc_sample(REPORT_TIME, SAMPLE_TIME, SAMPLE_COUNT, 1, 0., 1., 0);
+        } else {
+            load::on_with(p, "klippy:mcu_identify", move |h, _| h.temperature_mcu_identify(i));
+        }
+    }
     // self.sensor.setup_callback(self.temperature_callback)
     adc.setup_adc_callback(Rc::new(move |cx, samples| pkg_h::state_of(cx).sensor_callback(SensorRef::Generic(i), samples)));
     // pheaters.register_sensor(config, self)

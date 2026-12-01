@@ -800,6 +800,7 @@ fn cmd_print_start_heat(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         return Err(cerr(format!("Unknown heater '{name}'")));
     };
     let minimum = gcmd.get_float("MINIMUM", Some(None), Check::NONE)?;
+    let maximum = gcmd.get_float("MAXIMUM", Some(None), Check::NONE)?;
     if h.printer.get_start_args().contains_key("debugoutput") {
         // batch mode (tools/test_image.sh), as heaters.py
         return Ok(());
@@ -808,17 +809,13 @@ fn cmd_print_start_heat(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     while !h.is_shutdown() {
         check_cancel(h)?;
         let (t, target) = h.pkg_h.sensor_get_temp(super::pkg_h::SensorRef::Heater(i), eventtime);
-        match minimum {
-            Some(m) => {
-                if t >= m {
-                    return Ok(());
-                }
+        if minimum.is_some() || maximum.is_some() {
+            // MINIMUM= and/or MAXIMUM= (the cooling wait)
+            if minimum.is_none_or(|m| t >= m) && maximum.is_none_or(|m| t <= m) {
+                return Ok(());
             }
-            None => {
-                if target <= 0. || !h.pkg_h.heaters[i].check_busy() {
-                    return Ok(());
-                }
-            }
+        } else if target <= 0. || !h.pkg_h.heaters[i].check_busy() {
+            return Ok(());
         }
         h.mh.th.get_last_move_time();
         h.pause(eventtime + 1.);

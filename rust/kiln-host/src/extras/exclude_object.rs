@@ -3,7 +3,8 @@
 //! excluded object and catches up the E position after it. The transform
 //! sits on gcode_move (kiln-motion's MoveTransform); its next transform is
 //! the toolhead (bed_mesh's own transform, a pass-through without a loaded
-//! mesh, is stage 4). tuning_tower is never active here.
+//! mesh, is stage 4). A tuning tower at the head of the chain keeps the
+//! transform from loading or unloading (tuning_tower.rs).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -13,6 +14,7 @@ use kiln_motion::gcode_move::MoveTransform;
 use kiln_motion::py;
 use kiln_motion::toolhead::{ThHost, ToolHead};
 use kiln_motion::CommandError;
+use kiln_serial::log;
 
 use kiln_config::configfile::ConfigWrapper;
 use kiln_config::modules::misc;
@@ -40,6 +42,9 @@ pub struct ExcludeObject {
     pub current_object: Option<String>,
     pub in_excluded_region: bool,
     pub was_excluded_at_start: bool,
+    /// next_transform while registered (None: bed_mesh's base transform
+    /// or the toolhead; Some: a transform set before, skew_correction's)
+    pub next: Option<Rc<dyn MoveTransform>>,
 }
 
 // exclude_object.ExcludeObject.__init__
@@ -71,6 +76,7 @@ impl ExcludeObject {
             current_object: None,
             in_excluded_region: false,
             was_excluded_at_start: false,
+            next: None,
         }))
     }
 
@@ -89,7 +95,10 @@ impl ExcludeObject {
 
     /// get_position()
     fn get_position(&mut self, th: &ToolHead) -> Vec<f64> {
-        let pos = th.get_position();
+        let pos = match self.next.clone() {
+            Some(t) => t.get_position(th),
+            None => th.get_position(),
+        };
         let offset = *self.offsets();
         for i in 0..pos.len().min(4) {
             self.last_position[i] = pos[i] + offset[i];
@@ -213,9 +222,11 @@ impl MoveTransform for Transform {
     // move(newpos, speed): the next transform's move with no borrow held
     fn move_to(&self, h: &mut dyn ThHost, newpos: &[f64], speed: f64) -> Result<(), CommandError> {
         let pos = self.0.borrow_mut().move_(newpos);
-        match pos {
-            Some(tx_pos) => kiln_motion::toolhead::move_to(h, &tx_pos, speed),
-            None => Ok(()),
+        let next = self.0.borrow().next.clone();
+        match (pos, next) {
+            (Some(tx_pos), Some(t)) => t.move_to(h, &tx_pos, speed),
+            (Some(tx_pos), None) => kiln_motion::toolhead::move_to(h, &tx_pos, speed),
+            (None, _) => Ok(()),
         }
     }
     fn get_position(&self, th: &ToolHead) -> Vec<f64> {
@@ -234,10 +245,14 @@ impl Host {
         if eo.borrow().registered {
             return;
         }
+        if self.tuning_tower_active() {
+            log::info("The ExcludeObject move transform is not being loaded due to Tuning tower being Active");
+            return;
+        }
         let prev = self.mh.gm.set_move_transform(Some(Rc::new(Transform(eo.clone()))));
-        assert!(prev.is_none(), "kiln-host: another gcode_move transform is set");
         {
             let mut e = eo.borrow_mut();
+            e.next = prev;
             e.registered = true;
             e.offsets = None;
             e.max_position_extruded = 0.;
@@ -257,7 +272,12 @@ impl Host {
         if !eo.borrow().registered {
             return;
         }
-        self.mh.gm.set_move_transform(None);
+        if self.tuning_tower_active() {
+            log::error("The Exclude Object move transform was not unregistered because it is not at the head of the transform chain.");
+            return;
+        }
+        let next = eo.borrow_mut().next.take();
+        self.mh.gm.set_move_transform(next);
         eo.borrow_mut().registered = false;
         self.mh.gm.reset_last_position(&self.mh.th);
     }

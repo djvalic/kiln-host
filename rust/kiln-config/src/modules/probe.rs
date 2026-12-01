@@ -1018,8 +1018,8 @@ pub fn lis2dw_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
 /// A module whose config shape is commands and event handlers only
 pub struct Plain(pub &'static str);
 
-// tuning_tower.TuningTower.__init__
-fn tuning_tower_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+// tuning_tower.TuningTower.__init__ (kiln-host adds its runtime state)
+pub fn tuning_tower_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     p.load_object(config, "gcode_move")?;
     p.lookup_object("gcode")?;
     p.register_command("TUNING_TOWER")?;

@@ -66,6 +66,11 @@ pub trait ThHost {
     fn th(&mut self) -> &mut ToolHead;
     /// reactor.pause(waketime): the time it woke up
     fn pause(&mut self, waketime: f64) -> f64;
+    /// the host itself, for a transform that calls back into it
+    /// (tuning_tower's run_script_from_command); None by default
+    fn as_any(&mut self) -> Option<&mut dyn std::any::Any> {
+        None
+    }
 }
 
 impl ThHost for ToolHead {

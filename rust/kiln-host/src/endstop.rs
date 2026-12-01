@@ -35,8 +35,36 @@ pub const REASON_HOST_REQUEST: i64 = 2;
 pub const REASON_PAST_END_TIME: i64 = 3;
 pub const REASON_COMMS_TIMEOUT: i64 = 4;
 
+/// mcu.py TRSYNC_TIMEOUT at Kiln's Klipper pin (the value when the paired
+/// klippy's mcu.py can't be read)
 pub const TRSYNC_TIMEOUT: f64 = 0.025;
 pub const TRSYNC_SINGLE_MCU_TIMEOUT: f64 = 0.250;
+
+/// mcu.py's `TRSYNC_TIMEOUT = VALUE` line in a klippy's source: Kiln may
+/// patch it (klipper/patches/trsync-timeout-50ms.patch, 0.050), and
+/// kiln-host follows the klippy it is paired with. None: no such line, or
+/// not a plain number.
+pub fn parse_trsync_timeout(mcu_py: &str) -> Option<f64> {
+    for line in mcu_py.lines() {
+        let Some(rest) = line.strip_prefix("TRSYNC_TIMEOUT") else { continue };
+        let Some(v) = rest.trim_start().strip_prefix('=') else { continue };
+        let v = v.split('#').next().unwrap_or("").trim();
+        return kiln_py::parse_float(v).ok().filter(|t| t.is_finite() && *t > 0.);
+    }
+    None
+}
+
+/// The multi-MCU trsync timeout: TRSYNC_TIMEOUT of `KLIPPY_DIR/mcu.py`
+/// (the start arg klippy_dir, $KILN_KLIPPY_DIR, else the oracle sandbox's
+/// /opt/klipper/klippy: the same dir as the extras' files), read once;
+/// the pin's 0.025 when the file or the line isn't there
+pub fn trsync_timeout(printer: &kiln_config::printer::Printer) -> f64 {
+    static T: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *T.get_or_init(|| {
+        let path = format!("{}/mcu.py", kiln_config::modules::heaters::klippy_dir(printer));
+        std::fs::read_to_string(path).ok().and_then(|s| parse_trsync_timeout(&s)).unwrap_or(TRSYNC_TIMEOUT)
+    })
+}
 
 /// reactor.completion() as homing uses it: None until complete(result)
 pub type Completion = Rc<Cell<Option<bool>>>;
@@ -490,7 +518,7 @@ impl crate::printer::Host {
             }
         }
         // ---- M end ----
-        let mut expire_timeout = TRSYNC_TIMEOUT;
+        let mut expire_timeout = trsync_timeout(&self.printer);
         if trsyncs.len() == 1 {
             expire_timeout = TRSYNC_SINGLE_MCU_TIMEOUT;
         }
@@ -611,5 +639,26 @@ impl crate::printer::Host {
         }
         let params = self.endstop_query_state(&es, clock)?;
         Ok(params.int("pin_value").unwrap_or(0) ^ es.invert as i64)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // mcu.py's line at the pin, with Kiln's 50 ms patch applied, and what
+    // isn't a plain number (the pin's value then)
+    #[test]
+    fn trsync_timeout_from_mcu_py() {
+        let pin = "class MCU_trsync:\n    pass\n\nTRSYNC_TIMEOUT = 0.025\nTRSYNC_SINGLE_MCU_TIMEOUT = 0.250\n";
+        assert_eq!(parse_trsync_timeout(pin), Some(0.025));
+        let patch = include_str!("../../../data/klipper-patches/trsync-timeout-50ms.patch");
+        let new = patch.lines().find_map(|l| l.strip_prefix("+TRSYNC_TIMEOUT")).expect("the patch's + line");
+        let patched = pin.replace("TRSYNC_TIMEOUT = 0.025", &format!("TRSYNC_TIMEOUT{new}"));
+        assert_eq!(parse_trsync_timeout(&patched), Some(0.050));
+        assert_eq!(parse_trsync_timeout("TRSYNC_TIMEOUT = 0.05  # comment\n"), Some(0.05));
+        assert_eq!(parse_trsync_timeout("TRSYNC_SINGLE_MCU_TIMEOUT = 0.250\n"), None);
+        assert_eq!(parse_trsync_timeout("TRSYNC_TIMEOUT = 25 / 1000.\n"), None);
+        assert_eq!(parse_trsync_timeout(""), None);
     }
 }

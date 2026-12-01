@@ -4,6 +4,9 @@
 //! ad5x_plugins.py's git jobs (`Popen(argv, stdin=DEVNULL, stdout=PIPE,
 //! stderr=STDOUT, env=env, start_new_session=True)`, poll, os.killpg,
 //! wait, stdout.read(); and `subprocess.run(..., timeout=)`).
+//! DEVNULL is Popen's: /dev/null opened O_RDWR before the program is
+//! looked up, its error naming /dev/null (std's Stdio::null opened it
+//! inside spawn, and its error was logged as the program's).
 //!
 //! A `Child` is a real process or a script (the live replay's: a
 //! `Spawner` set with `set_spawner` answers each spawn it serves).
@@ -138,10 +141,50 @@ pub fn resolve(program: &str, env: Option<&[(String, String)]>) -> io::Result<St
     Err(first_err.unwrap_or_else(|| io::Error::from_raw_os_error(libc::ENOENT)))
 }
 
-/// str() of the OSError Popen raises for a program it can't run
-/// ("[Errno 2] No such file or directory: 'git'")
+/// An OSError about another file than the program: Popen's
+/// `os.open(os.devnull, os.O_RDWR)` for stdin/stdout/stderr=DEVNULL
+/// ("[Errno 13] Permission denied: '/dev/null'")
+#[derive(Debug)]
+struct FileError {
+    errno: i32,
+    filename: String,
+}
+
+impl std::fmt::Display for FileError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&kiln_serial::sys::py_oserror(&io::Error::from_raw_os_error(self.errno), &self.filename))
+    }
+}
+
+impl std::error::Error for FileError {}
+
+/// str() of the OSError Popen raises: for a program it can't run "[Errno
+/// 2] No such file or directory: 'git'", for /dev/null its own name
 pub fn py_error(e: &io::Error, program: &str) -> String {
+    if let Some(fe) = e.get_ref().and_then(|x| x.downcast_ref::<FileError>()) {
+        return fe.to_string();
+    }
     kiln_serial::sys::py_oserror(e, program)
+}
+
+/// os.devnull (a test points it elsewhere)
+fn devnull_path() -> String {
+    DEVNULL.with(|d| d.borrow().clone()).unwrap_or_else(|| "/dev/null".into())
+}
+
+thread_local! {
+    static DEVNULL: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Popen._get_devnull: os.open(os.devnull, os.O_RDWR), once per Popen,
+/// before the program is looked up and run (subprocess._get_handles comes
+/// before _execute_child); its error names /dev/null
+fn open_devnull() -> io::Result<std::fs::File> {
+    let path = devnull_path();
+    std::fs::OpenOptions::new().read(true).write(true).open(&path).map_err(|e| match e.raw_os_error() {
+        Some(errno) => io::Error::new(e.kind(), FileError { errno, filename: path }),
+        None => e,
+    })
 }
 
 /// subprocess.Popen(spec.argv, stdin=DEVNULL, ...)
@@ -155,10 +198,13 @@ fn spawn_stdin(spec: &Spec, pipe: bool) -> io::Result<(Child, Option<std::proces
     if let Some(r) = SPAWNER.with(|s| s.borrow().as_ref().and_then(|f| f(spec))) {
         return r.map(|c| (Child::Scripted(c), None));
     }
+    // stdin is DEVNULL unless piped; stdout/stderr DEVNULL as asked
+    let null = if !pipe || spec.stdout == Out::Null || spec.stderr == Out::Null { Some(open_devnull()?) } else { None };
     let program = resolve(&spec.argv[0], spec.env.as_deref())?;
     let mut cmd = Command::new(&program);
+    let null_stdio = || -> io::Result<Stdio> { Ok(Stdio::from(null.as_ref().expect("devnull").try_clone()?)) };
     // argv[0] as given (Python's args[0])
-    cmd.arg0(&spec.argv[0]).args(&spec.argv[1..]).stdin(if pipe { Stdio::piped() } else { Stdio::null() });
+    cmd.arg0(&spec.argv[0]).args(&spec.argv[1..]).stdin(if pipe { Stdio::piped() } else { null_stdio()? });
     if let Some(env) = &spec.env {
         cmd.env_clear().envs(env.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))));
     }
@@ -166,11 +212,12 @@ fn spawn_stdin(spec: &Spec, pipe: bool) -> io::Result<(Child, Option<std::proces
     if spec.stdout == Out::Pipe {
         // one pipe for both when stderr=STDOUT (the child's 1 and 2)
         let (r, w) = io::pipe()?;
-        let e = if spec.stderr == Out::Stdout { Stdio::from(w.try_clone()?) } else { stdio(spec.stderr) };
+        let e = if spec.stderr == Out::Stdout { Stdio::from(w.try_clone()?) } else { null_stdio()? };
         cmd.stdout(w).stderr(e);
         out = Some(r);
     } else {
-        cmd.stdout(stdio(spec.stdout)).stderr(stdio(spec.stderr));
+        // Out::Stdout without a stdout pipe is not a Popen form; DEVNULL
+        cmd.stdout(null_stdio()?).stderr(null_stdio()?);
     }
     let child = spawn_cmd(&mut cmd, spec.new_session);
     // the parent's write ends close with cmd: EOF once the child ends
@@ -187,12 +234,6 @@ fn spawn_cmd(cmd: &mut Command, new_session: bool) -> io::Result<std::process::C
     cmd.spawn()
 }
 
-fn stdio(o: Out) -> Stdio {
-    match o {
-        Out::Null | Out::Stdout => Stdio::null(),
-        Out::Pipe => Stdio::piped(),
-    }
-}
 
 impl Child {
     /// Popen.pid
@@ -469,6 +510,77 @@ mod tests {
         // a child that doesn't read a large input: no hang
         let spec = Spec { argv: sh("exit 4"), ..spec };
         assert_eq!(run_input(&spec, 5., Some(&vec![b'x'; 1 << 20])).unwrap().0, 4);
+    }
+
+    /// Popen with DEVNULL opens /dev/null (O_RDWR) before it looks for the
+    /// program: when that fails the OSError names /dev/null, not the
+    /// player, and nothing runs (os.devnull pointed at an unreadable file)
+    #[test]
+    fn devnull_error_names_devnull() {
+        let d = std::env::temp_dir().join(format!("kiln-devnull-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let null = d.join("null");
+        std::fs::write(&null, b"").unwrap();
+        std::fs::set_permissions(&null, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
+        let ran = d.join("ran");
+        let unreadable = std::fs::File::open(&null).is_err();
+        DEVNULL.with(|n| *n.borrow_mut() = Some(null.to_string_lossy().into_owned()));
+        let spec = Spec::quiet(sh(&format!("touch {}", ran.display())));
+        let r = spawn(&spec);
+        DEVNULL.with(|n| *n.borrow_mut() = None);
+        if unreadable {
+            // (as root the file opens anyway)
+            let e = r.err().expect("spawn with an unopenable devnull");
+            assert_eq!(py_error(&e, "sh"), format!("[Errno 13] Permission denied: '{}'", null.display()));
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            assert!(!ran.exists(), "the program ran");
+        }
+        // a missing program with a good devnull: the program's error
+        let e = spawn(&Spec::quiet(vec!["/nonexistent/ad5x-sound".into()])).err().unwrap();
+        assert_eq!(py_error(&e, "/nonexistent/ad5x-sound"), "[Errno 2] No such file or directory: '/nonexistent/ad5x-sound'");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The same with the real /dev/null unreadable (bwrap binds an
+    /// unreadable file over it): the printer's symptom, a /dev/null error
+    /// logged as the player's ("[Errno 13] Permission denied:
+    /// '/usr/bin/ad5x-sound'"), must name /dev/null as Python does
+    #[test]
+    fn real_devnull_unreadable() {
+        if std::env::var_os("KILN_SPAWN_DEVNULL_INNER").is_some() {
+            let e = spawn(&Spec::quiet(sh("true"))).err().expect("spawn with /dev/null unreadable");
+            println!("ERROR: {}", py_error(&e, "/usr/bin/ad5x-sound"));
+            return;
+        }
+        let Ok(bwrap) = resolve("bwrap", None) else {
+            eprintln!("real_devnull_unreadable: no bwrap, skipped");
+            return;
+        };
+        let d = std::env::temp_dir().join(format!("kiln-devnull2-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let null = d.join("null");
+        std::fs::write(&null, b"").unwrap();
+        std::fs::set_permissions(&null, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
+        if std::fs::File::open(&null).is_ok() {
+            eprintln!("real_devnull_unreadable: root, skipped");
+            return;
+        }
+        let exe = std::env::current_exe().unwrap();
+        let out = Command::new(bwrap)
+            .args(["--dev-bind", "/", "/", "--bind"])
+            .arg(&null)
+            .args(["/dev/null", "--setenv", "KILN_SPAWN_DEVNULL_INNER", "1", "--"])
+            .arg(&exe)
+            .args(["--exact", "dev::spawn::tests::real_devnull_unreadable", "--nocapture", "--test-threads=1"])
+            .output()
+            .unwrap();
+        let _ = std::fs::remove_dir_all(&d);
+        let text = String::from_utf8_lossy(&out.stdout);
+        if text.contains("Creating new namespace failed") || String::from_utf8_lossy(&out.stderr).contains("bwrap:") {
+            eprintln!("bwrap can't run here: {}", String::from_utf8_lossy(&out.stderr));
+            return;
+        }
+        assert!(text.contains("ERROR: [Errno 13] Permission denied: '/dev/null'"), "{text}\n{}", String::from_utf8_lossy(&out.stderr));
     }
 
     struct Fake(Option<i32>);

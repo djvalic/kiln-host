@@ -344,6 +344,7 @@ impl Host {
     ) -> Result<Vec<f64>, CommandError> {
         let t = hm.toolhead;
         // Notify start of homing/probing move
+        self.note_hmove_steppers(&hm.endstops);
         self.send_event("homing:homing_move_begin", &[]).map_err(|e| cerr(e.msg))?;
         // Note start location (a manual_stepper's flush_step_generation is
         // the toolhead's)
@@ -449,6 +450,7 @@ impl Host {
             self.th_set_position_of(t, &haltpos)?;
         }
         // Signal homing/probing move complete
+        self.note_hmove_steppers(&hm.endstops);
         if let Err(e) = self.send_event("homing:homing_move_end", &[])
             && error.is_none()
         {

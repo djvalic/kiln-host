@@ -395,6 +395,8 @@ impl Build {
         p.gcode.set_mux_handler("SET_STEPPER_ENABLE", &value, Cmd::Ported("SET_STEPPER_ENABLE"))?;
         if let Some(fm) = self.force_move.as_mut() {
             fm.steppers.push(idx);
+            // force_move.register_stepper: STEPPER_BUZZ always
+            p.gcode.set_mux_handler("STEPPER_BUZZ", &value, Cmd::Ported("STEPPER_BUZZ"))?;
             if fm.enabled {
                 p.gcode.set_mux_handler("FORCE_MOVE", &value, Cmd::Ported("FORCE_MOVE"))?;
             }
@@ -506,10 +508,17 @@ impl Build {
                 smooth_time: 0.,
                 config_pa: es.pressure_advance,
                 config_smooth_time: es.pressure_advance_smooth_time,
+                motion_queue: None,
+                name: es.name.clone(),
             });
             for v in [PyVal::None, PyVal::Str(es.name.clone())] {
                 p.gcode.set_mux_handler("SET_PRESSURE_ADVANCE", &v, Cmd::Ported("SET_PRESSURE_ADVANCE"))?;
             }
+            let v = PyVal::Str(es.name.clone());
+            p.gcode.set_mux_handler("SET_EXTRUDER_ROTATION_DISTANCE", &v, Cmd::Ported("SET_EXTRUDER_ROTATION_DISTANCE"))?;
+            p.gcode.set_mux_handler("SYNC_EXTRUDER_MOTION", &v, Cmd::Ported("SYNC_EXTRUDER_MOTION"))?;
+            // PrinterExtruder's ACTIVATE_EXTRUDER (one extruder: always active)
+            p.gcode.set_mux_handler("ACTIVATE_EXTRUDER", &v, Cmd::Ported("ACTIVATE_EXTRUDER"))?;
             // ExtruderStepper._handle_connect
             on(p, "klippy:connect", |h, _| {
                 let es = h.extruder.as_ref().unwrap();
@@ -747,7 +756,7 @@ pub fn gcode_move_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result
         p,
         &[
             "G1", "G20", "G21", "M82", "M83", "G90", "G91", "G92", "M220", "M221", "SET_GCODE_OFFSET", "SAVE_GCODE_STATE",
-            "RESTORE_GCODE_STATE", "G0", "M114",
+            "RESTORE_GCODE_STATE", "G0", "M114", "GET_POSITION",
         ],
     )?;
     on(p, "klippy:ready", |h, _| {

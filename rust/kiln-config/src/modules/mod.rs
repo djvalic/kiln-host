@@ -22,6 +22,7 @@ pub mod motion;
 pub mod motion_stepper;
 pub mod motion_tmc;
 pub mod probe;
+pub mod optional;
 
 /// Every module kiln-config has, plus klippy's list of the others.
 pub fn registry() -> Registry {
@@ -36,6 +37,7 @@ pub fn registry() -> Registry {
     probe::register(&mut r);
     misc::register(&mut r);
     kiln::register(&mut r);
+    optional::register(&mut r);
     r
 }
 
