@@ -286,6 +286,8 @@ pub fn sha256_hex(data: &[u8]) -> String {
     hs.iter().map(|x| format!("{x:08x}")).collect()
 }
 
+/// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
+/// version when the paired klippy's ad5x_plugins.py can't be read
 pub const PLUGIN_API_VERSION: &str = "1.12";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
 const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/mcu-flashing.md)";
@@ -430,14 +432,73 @@ pub fn parse_version(t: &str) -> Option<(u64, u64)> {
     Some((a.parse().ok()?, b.parse().ok()?))
 }
 
+/// ad5x_plugins.py's `PLUGIN_API_VERSION = "X.Y"` line in a klippy's
+/// source: the API the paired Kiln offers (1.13 on the v1.2 line), which
+/// kiln-host reports and checks plugins against. None: no such line, or
+/// not a plain string literal.
+#[optimize(size)]
+pub fn parse_plugin_api_version(src: &str) -> Option<String> {
+    for line in src.lines() {
+        let Some(rest) = line.strip_prefix("PLUGIN_API_VERSION") else { continue };
+        let Some(v) = rest.trim_start().strip_prefix('=') else { continue };
+        let v = v.split('#').next().unwrap_or("").trim();
+        let q = v.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+        let inner = v.strip_prefix(q)?.strip_suffix(q)?;
+        if inner.contains(['"', '\'', '\\']) {
+            return None;
+        }
+        return Some(inner.to_string());
+    }
+    None
+}
+
+static API_VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+#[optimize(size)]
+fn read_api_version(klippy_dir: &str) -> String {
+    std::fs::read_to_string(format!("{klippy_dir}/extras/ad5x_plugins.py"))
+        .ok()
+        .and_then(|s| parse_plugin_api_version(&s))
+        .unwrap_or_else(|| PLUGIN_API_VERSION.to_string())
+}
+
+/// Read the plugin API version from `KLIPPY_DIR/extras/ad5x_plugins.py`
+/// once (AD5XPlugins' load calls it with heaters::klippy_dir; later calls
+/// keep the first value)
+#[optimize(size)]
+pub fn init_plugin_api_version(klippy_dir: &str) {
+    API_VERSION.get_or_init(|| read_api_version(klippy_dir));
+}
+
+/// ad5x_plugins.PLUGIN_API_VERSION of the paired klippy (as mcu.py's
+/// TRSYNC_TIMEOUT: endstop::trsync_timeout): read once from
+/// KLIPPY_DIR/extras/ad5x_plugins.py ($KILN_KLIPPY_DIR, else the oracle
+/// sandbox's /opt/klipper/klippy, when nothing called
+/// init_plugin_api_version first); PLUGIN_API_VERSION when the file or
+/// the line isn't there
+#[optimize(size)]
+pub fn plugin_api_version() -> &'static str {
+    API_VERSION.get_or_init(|| {
+        let d = std::env::var("KILN_KLIPPY_DIR").unwrap_or_else(|_| "/opt/klipper/klippy".into());
+        read_api_version(&d)
+    })
+}
+
 /// api_compatible: same major version, offered minor at least the
-/// required one; no requirement: compatible
+/// required one; no requirement: compatible (offered: the paired klippy's
+/// version)
 #[optimize(size)]
 pub fn api_compatible(required: &str) -> bool {
+    api_compatible_with(required, plugin_api_version())
+}
+
+/// api_compatible(required, offered)
+#[optimize(size)]
+pub fn api_compatible_with(required: &str, offered: &str) -> bool {
     if required.is_empty() {
         return true;
     }
-    match (parse_version(required), parse_version(PLUGIN_API_VERSION)) {
+    match (parse_version(required), parse_version(offered)) {
         (Some(r), Some(h)) => r.0 == h.0 && r.1 <= h.1,
         _ => false,
     }
@@ -948,7 +1009,7 @@ pub fn plan(names: &[String], found: &OrderedMap<Info>, dirs: Option<(&str, &str
                 if let Some(e) = &info.error {
                     skipped.insert(name, e.clone());
                 } else if !info.compatible {
-                    skipped.insert(name, format!("needs plugin API {}, this system has {PLUGIN_API_VERSION}", info.requires_os));
+                    skipped.insert(name, format!("needs plugin API {}, this system has {}", info.requires_os, plugin_api_version()));
                 } else if info.owns_ifs {
                     let k = *on_klipper.get_or_insert_with(|| Path::new(ifs_flag).exists());
                     if !k {
@@ -1232,6 +1293,8 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let agent_dir = config.get("agent_dir").d("/data/ad5x/kiln-update").s()?;
     // the Klipper host S61klipper started and why (stage 8 H1)
     let host_file = config.get("host_file").d(HOST_FILE).s()?;
+    // PLUGIN_API_VERSION of the paired klippy, before the scan checks it
+    init_plugin_api_version(&super::heaters::klippy_dir(p));
     let (host, host_reason, host_record) = read_host(&host_file);
     let catalog = read_catalog(&catalog_file);
     let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file);
@@ -1543,11 +1606,41 @@ mod tests {
     #[test]
     #[optimize(size)]
     fn versions() {
-        assert!(api_compatible("1.0"));
-        assert!(api_compatible(""));
-        assert!(!api_compatible("1.13"));
-        assert!(!api_compatible("2.0"));
-        assert!(!api_compatible("x"));
+        for offered in ["1.12", "1.13"] {
+            assert!(api_compatible_with("1.0", offered));
+            assert!(api_compatible_with("", offered));
+            assert!(api_compatible_with("1.12", offered));
+            assert!(!api_compatible_with("2.0", offered));
+            assert!(!api_compatible_with("x", offered));
+        }
+        assert!(!api_compatible_with("1.13", "1.12"));
+        assert!(api_compatible_with("1.13", "1.13"));
+        assert!(!api_compatible_with("1.14", "1.13"));
+        assert!(!api_compatible_with("1.0", "x"));
+    }
+
+    // PLUGIN_API_VERSION is this tree's ad5x_plugins.py's; the paired
+    // klippy's line is read as Python has it (v1.2's 1.13), what isn't a
+    // plain literal is not
+    #[test]
+    #[optimize(size)]
+    fn plugin_api_version_from_ad5x_plugins_py() {
+        let tree = include_str!("../../../../data/kiln-extras/ad5x_plugins.py");
+        assert_eq!(parse_plugin_api_version(tree).as_deref(), Some(PLUGIN_API_VERSION));
+        let v12 = tree.replace(&format!("PLUGIN_API_VERSION = \"{PLUGIN_API_VERSION}\""), "PLUGIN_API_VERSION = \"1.13\"");
+        assert_eq!(parse_plugin_api_version(&v12).as_deref(), Some("1.13"));
+        assert_eq!(parse_plugin_api_version("PLUGIN_API_VERSION = '1.14'  # x\n").as_deref(), Some("1.14"));
+        assert_eq!(parse_plugin_api_version("    PLUGIN_API_VERSION = \"9.9\"\n"), None);
+        assert_eq!(parse_plugin_api_version("PLUGIN_API_VERSION_X = \"9.9\"\n"), None);
+        assert_eq!(parse_plugin_api_version("PLUGIN_API_VERSION = VERSION\n"), None);
+        assert_eq!(parse_plugin_api_version(""), None);
+        let d = std::env::temp_dir().join(format!("kiln-cfg-apiv-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("extras")).unwrap();
+        let ds = d.to_string_lossy().into_owned();
+        assert_eq!(read_api_version(&ds), PLUGIN_API_VERSION);
+        std::fs::write(d.join("extras/ad5x_plugins.py"), &v12).unwrap();
+        assert_eq!(read_api_version(&ds), "1.13");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[optimize(size)]

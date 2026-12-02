@@ -1745,7 +1745,7 @@ fn cmd_install(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         return Err(cerr(format!("Plugin {name} is installed already (UPDATE_PLUGIN / REMOVE_PLUGIN)")));
     }
     if !kp::api_compatible(&entry.requires_os) {
-        return Err(cerr(format!("Plugin {name} needs plugin API {}; this system has {}", entry.requires_os, kp::PLUGIN_API_VERSION)));
+        return Err(cerr(format!("Plugin {name} needs plugin API {}; this system has {}", entry.requires_os, kp::plugin_api_version())));
     }
     if enable {
         check_idle(h)?;
@@ -2110,7 +2110,7 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         return Err(cerr(format!("Plugin {name}: {e}")));
     }
     if !info.compatible {
-        return Err(cerr(format!("Plugin {name} needs plugin API {}; this system has {}", info.requires_os, kp::PLUGIN_API_VERSION)));
+        return Err(cerr(format!("Plugin {name} needs plugin API {}; this system has {}", info.requires_os, kp::plugin_api_version())));
     }
     let missing: Vec<&String> = info.requires.iter().filter(|r| !enabled.contains(r)).collect();
     if !missing.is_empty() {
@@ -2193,7 +2193,7 @@ fn cmd_list(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
     rescan(h);
     let p = pl(h);
     let enabled = read_enabled(&p.plugins_file).0;
-    let mut lines = vec![format!("Plugin API {}", kp::PLUGIN_API_VERSION)];
+    let mut lines = vec![format!("Plugin API {}", kp::plugin_api_version())];
     let mut names: Vec<String> = p.found.keys().cloned().collect();
     for n in &enabled {
         if !names.contains(n) {
@@ -2328,7 +2328,7 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
             .collect(),
     );
     PyVal::dict(vec![
-        ("api_version", s(kp::PLUGIN_API_VERSION)),
+        ("api_version", s(kp::plugin_api_version())),
         ("enabled", PyVal::List(p.loaded.iter().map(|n| s(n)).collect())),
         ("available", available),
         ("ifs_owner", s(&p.ifs_owner)),

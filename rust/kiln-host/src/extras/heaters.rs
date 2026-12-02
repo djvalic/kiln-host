@@ -504,6 +504,15 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     // live mode: the boards' clocks, and the package's timers on the
     // reactor (verify_heater registers its check timer at its connect)
     pkg_h::on_host(p, "klippy:mcu_identify", |h| {
+        // the boards' send side as soon as they are identified (live
+        // mode): a board's ADC reports start once its own config is sent
+        // (MCU._connect), while other boards and the connect handlers
+        // before heaters.py's still run; klippy's MCU_pwm has its MCU from
+        // the start, so those readings count (live-replay l69)
+        let ios: Vec<_> = h.w.borrow().mcus.iter().map(|m| m.mcu.clone().map(|m| m as std::sync::Arc<dyn McuIo>)).collect();
+        if ios.iter().any(Option::is_some) {
+            h.pkg_h.ios = ios;
+        }
         if !crate::extras::live_m::is_live(h) {
             return Ok(());
         }
