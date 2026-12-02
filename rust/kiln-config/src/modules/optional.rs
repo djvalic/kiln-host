@@ -20,6 +20,11 @@ pub fn register(r: &mut Registry) {
     r.register("skew_correction", lc(skew_correction_load_config));
     r.register("static_digital_output", lcp(static_digital_output_load_config_prefix));
     r.register("duplicate_pin_override", lc(duplicate_pin_override_load_config));
+    // stage 12
+    r.register("controller_fan", lcp(|p, c| Ok(Rc::new(controller_fan_config(p, c)?))));
+    r.register("temperature_fan", lcp(|p, c| Ok(Rc::new(temperature_fan_config(p, c)?))));
+    r.register("bed_screws", lc(|p, c| Ok(Rc::new(bed_screws_config(p, c)?))));
+    r.register("bed_tilt", lc(|p, c| Ok(Rc::new(bed_tilt_config(p, c)?))));
 }
 
 /// A module whose config shape is commands and handlers only
@@ -185,4 +190,205 @@ fn duplicate_pin_override_load_config(p: &mut Printer, config: &ConfigWrapper) -
         pins.borrow_mut().allow_multi_use_pin(&p.shared, &pin_desc)?;
     }
     Ok(Rc::new(Plain("duplicate_pin_override")))
+}
+
+/// A tuple of names as Python's repr shows it: ('a',) or ('a', 'b')
+pub fn repr_names(v: &[String]) -> String {
+    let items: Vec<String> = v.iter().map(|s| crate::py::repr_str(s)).collect();
+    if items.len() == 1 { format!("({},)", items[0]) } else { format!("({})", items.join(", ")) }
+}
+
+/// controller_fan.ControllerFan
+#[derive(Debug)]
+pub struct ControllerFan {
+    /// stepper (None: every stepper of stepper_enable, at connect)
+    pub stepper_names: Option<Vec<String>>,
+    pub fan: super::heaters_fan::Fan,
+    pub fan_speed: f64,
+    pub idle_speed: f64,
+    pub idle_timeout: i64,
+    pub heater_names: Vec<String>,
+}
+
+// controller_fan.ControllerFan.__init__ (its handle_connect's lookups and
+// checks are registered here; the runtime keeps the lists)
+pub fn controller_fan_config(p: &mut Printer, config: &ConfigWrapper) -> Result<ControllerFan> {
+    let stepper_names = strs(config.getlist("stepper").none().val()?);
+    p.load_object(config, "stepper_enable")?;
+    p.load_object(config, "heaters")?;
+    let fan = super::heaters_fan::fan_new(p, config, 0.)?;
+    let fan_speed = config.getfloat("fan_speed").d(1.).minval(0.).maxval(1.).f()?;
+    let idle_speed = config.getfloat("idle_speed").d(fan_speed).minval(0.).maxval(1.).f()?;
+    let idle_timeout = config.getint("idle_timeout").d(30).minval(0).i()? as i64;
+    let heater_names = strs(config.getlist("heater").d(PyVal::Tuple(vec!["extruder".into()])).val()?).unwrap_or_default();
+    let (hn, sn) = (heater_names.clone(), stepper_names.clone());
+    let h: crate::printer::Handler = Rc::new(move |p: &mut Printer, _| {
+        p.lookup_object("heaters")?;
+        for n in &hn {
+            super::heaters::lookup_heater(p, n)?;
+        }
+        if let Some(names) = &sn {
+            // stepper_enable.get_steppers()
+            let all: Vec<String> = super::motion_stepper::state(p).borrow().steppers.iter().map(|(s, _)| s.name.clone()).collect();
+            if !names.iter().all(|x| all.contains(x)) {
+                return Err(crate::error::Error::config(format!(
+                    "One or more of these steppers are unknown: {} (valid steppers are: {})",
+                    repr_names(names),
+                    all.join(", ")
+                )));
+            }
+        }
+        Ok(None)
+    });
+    p.register_event_handler("klippy:connect", h);
+    Ok(ControllerFan { stepper_names, fan, fan_speed, idle_speed, idle_timeout, heater_names })
+}
+
+/// temperature_fan's control algorithm
+#[derive(Debug, Clone)]
+pub enum FanControl {
+    /// ControlBangBang: max_delta
+    Watermark { max_delta: f64 },
+    /// ControlPID: Kp, Ki, Kd (over PID_PARAM_BASE), min_deriv_time
+    Pid { kp: f64, ki: f64, kd: f64, min_deriv_time: f64 },
+}
+
+/// temperature_fan.TemperatureFan
+#[derive(Debug)]
+pub struct TemperatureFan {
+    /// config.get_name().split()[1]
+    pub name: String,
+    pub fan: super::heaters_fan::Fan,
+    pub min_temp: f64,
+    pub max_temp: f64,
+    pub sensor: super::heaters::Sensor,
+    pub max_speed: f64,
+    pub min_speed: f64,
+    pub target_temp: f64,
+    pub control: FanControl,
+}
+
+// temperature_fan.TemperatureFan.__init__
+pub fn temperature_fan_config(p: &mut Printer, config: &ConfigWrapper) -> Result<TemperatureFan> {
+    use super::heaters::KELVIN_TO_CELSIUS;
+    let name = config.get_name().split(crate::py::isspace).filter(|s| !s.is_empty()).nth(1).unwrap_or("").to_string();
+    let fan = super::heaters_fan::fan_new(p, config, 1.)?;
+    let min_temp = config.getfloat("min_temp").minval(KELVIN_TO_CELSIUS).f()?;
+    let max_temp = config.getfloat("max_temp").above(min_temp).f()?;
+    p.load_object(config, "heaters")?;
+    let sensor = super::heaters::setup_sensor_shape(p, config)?;
+    sensor.setup_minmax(min_temp, max_temp)?;
+    super::heaters::register_sensor(p, config, None)?;
+    let max_speed = config.getfloat("max_speed").d(1.).above(0.).maxval(1.).f()?;
+    let min_speed = config.getfloat("min_speed").d(0.3).minval(0.).maxval(1.).f()?;
+    let target_temp = config.getfloat("target_temp").d(if max_temp > 40. { 40. } else { max_temp }).minval(min_temp).maxval(max_temp).f()?;
+    let algos = crate::configfile::Choices::Dict(vec![
+        ("watermark".into(), PyVal::Repr("<class 'extras.temperature_fan.ControlBangBang'>".into())),
+        ("pid".into(), PyVal::Repr("<class 'extras.temperature_fan.ControlPID'>".into())),
+    ]);
+    let algo = config.getchoice("control", algos).val()?;
+    let control = if algo.py_str().contains("ControlPID") {
+        // ControlPID.__init__
+        let kp = config.getfloat("pid_Kp").f()? / 255.;
+        let ki = config.getfloat("pid_Ki").f()? / 255.;
+        let kd = config.getfloat("pid_Kd").f()? / 255.;
+        let min_deriv_time = config.getfloat("pid_deriv_time").d(2.).above(0.).f()?;
+        FanControl::Pid { kp, ki, kd, min_deriv_time }
+    } else {
+        // ControlBangBang.__init__
+        FanControl::Watermark { max_delta: config.getfloat("max_delta").d(2.0).above(0.).f()? }
+    };
+    p.lookup_object("gcode")?;
+    p.register_mux_command("SET_TEMPERATURE_FAN_TARGET", "TEMPERATURE_FAN", name.as_str())?;
+    Ok(TemperatureFan { name, fan, min_temp, max_temp, sensor, max_speed, min_speed, target_temp, control })
+}
+
+/// bed_screws.BedScrews
+#[derive(Debug)]
+pub struct BedScrews {
+    /// states['adjust'] and states['fine']: ((x, y), name)
+    pub adjust: Vec<([f64; 2], String)>,
+    pub fine: Vec<([f64; 2], String)>,
+    pub speed: f64,
+    pub lift_speed: f64,
+    pub horizontal_move_z: f64,
+    pub probe_z: f64,
+}
+
+fn coord2(v: &PyVal) -> [f64; 2] {
+    let f = |x: &PyVal| match x {
+        PyVal::Float(f) => *f,
+        PyVal::Int(i) => *i as f64,
+        _ => 0.,
+    };
+    match v {
+        PyVal::Tuple(l) | PyVal::List(l) if l.len() == 2 => [f(&l[0]), f(&l[1])],
+        _ => [0., 0.],
+    }
+}
+
+// bed_screws.BedScrews.__init__
+pub fn bed_screws_config(p: &mut Printer, config: &ConfigWrapper) -> Result<BedScrews> {
+    let (mut adjust, mut fine) = (Vec::new(), Vec::new());
+    for i in 0..99 {
+        let prefix = format!("screw{}", i + 1);
+        if config.get(&prefix).none().val()?.is_none() {
+            break;
+        }
+        let coord = coord2(&config.getfloatlist(&prefix).count(2).val()?);
+        let default = format!("screw at {},{}", kiln_motion::py::fmt_f(coord[0], 3), kiln_motion::py::fmt_f(coord[1], 3));
+        let name = config.get(&format!("{prefix}_name")).d(default.as_str()).s()?;
+        adjust.push((coord, name.clone()));
+        let pfa = format!("{prefix}_fine_adjust");
+        if !config.get(&pfa).none().val()?.is_none() {
+            let fc = coord2(&config.getfloatlist(&pfa).count(2).val()?);
+            fine.push((fc, name));
+        }
+    }
+    if adjust.len() < 3 {
+        return Err(crate::error::Error::config("bed_screws: Must have at least three screws"));
+    }
+    let speed = config.getfloat("speed").d(50.).above(0.).f()?;
+    let lift_speed = config.getfloat("probe_speed").d(5.).above(0.).f()?;
+    let horizontal_move_z = config.getfloat("horizontal_move_z").d(5.).f()?;
+    let probe_z = config.getfloat("probe_height").d(0.).f()?;
+    p.lookup_object("gcode")?;
+    p.register_command("BED_SCREWS_ADJUST")?;
+    Ok(BedScrews { adjust, fine, speed, lift_speed, horizontal_move_z, probe_z })
+}
+
+/// bed_tilt.BedTilt
+#[derive(Debug)]
+pub struct BedTilt {
+    pub x_adjust: f64,
+    pub y_adjust: f64,
+    pub z_adjust: f64,
+    /// BedTiltCalibrate's ProbePointsHelper (points given)
+    pub calibrate: Option<super::probe::ProbePoints>,
+}
+
+// bed_tilt.BedTilt.__init__: with Kiln's [bed_mesh] (ad5x.cfg) one of
+// the two set_move_transform calls raises klippy's "G-Code move
+// transform already specified"
+pub fn bed_tilt_config(p: &mut Printer, config: &ConfigWrapper) -> Result<BedTilt> {
+    let h: crate::printer::Handler = Rc::new(|p: &mut Printer, _| {
+        p.lookup_object("toolhead")?;
+        Ok(None)
+    });
+    p.register_event_handler("klippy:connect", h);
+    let x_adjust = config.getfloat("x_adjust").d(0.).f()?;
+    let y_adjust = config.getfloat("y_adjust").d(0.).f()?;
+    let z_adjust = config.getfloat("z_adjust").d(0.).f()?;
+    let mut calibrate = None;
+    if !config.get("points").none().val()?.is_none() {
+        // BedTiltCalibrate.__init__
+        let ph = super::probe::probe_points_helper(p, config, None)?;
+        ph.minimum_points(3)?;
+        p.lookup_object("gcode")?;
+        p.register_command("BED_TILT_CALIBRATE")?;
+        calibrate = Some(ph);
+    }
+    p.load_object(config, "gcode_move")?;
+    super::motion::set_move_transform(p, "bed_tilt", false)?;
+    Ok(BedTilt { x_adjust, y_adjust, z_adjust, calibrate })
 }

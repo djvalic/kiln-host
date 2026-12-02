@@ -146,6 +146,11 @@ pub enum Convert {
     /// temperature_mcu: base and slope come at klippy:mcu_identify; the
     /// config's sensor_temperature1/adc1 (and 2) override them
     Mcu { temp1: Option<f64>, adc1: Option<f64>, temp2: Option<f64>, adc2: Option<f64> },
+    /// temperature_host: the file it reads (sensor_path)
+    Host { path: String },
+    /// temperature_combined: sensor_list, maximum_deviation and the
+    /// combination_method's name (min, max, mean)
+    Combined { sensor_list: Vec<String>, max_deviation: f64, method: String },
     None,
 }
 
@@ -194,7 +199,7 @@ impl Sensor {
                 let r = li.reverse_interpolate(temp)?;
                 zdiv(r, pullup + r)
             }
-            Convert::None | Convert::Mcu { .. } => Ok(0.0),
+            Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } => Ok(0.0),
         }
     }
 }
@@ -403,24 +408,53 @@ fn temperature_host(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
         // the file opens in the executor: a missing file is no error here
         p.load_object(config, "aio_executor")?;
     }
-    let _ = path;
-    Ok(Sensor { name: config.get_name().into(), sensor_type: "temperature_host".into(), sensor_pin: None, report_time_delta: 1.0, convert: Convert::None, runtime: None })
+    Ok(Sensor { name: config.get_name().into(), sensor_type: "temperature_host".into(), sensor_pin: None, report_time_delta: 1.0, convert: Convert::Host { path }, runtime: None })
 }
 
 // temperature_combined.PrinterSensorCombined.__init__
 fn temperature_combined(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
     let name = last_word(config.get_name());
-    config.getlist("sensor_list").val()?;
-    config.getfloat("maximum_deviation").above(0.).f()?;
+    let sensor_list = match config.getlist("sensor_list").val()? {
+        PyVal::List(l) | PyVal::Tuple(l) => l.iter().map(|v| v.py_str()).collect(),
+        _ => Vec::new(),
+    };
+    let max_deviation = config.getfloat("maximum_deviation").above(0.).f()?;
     // the values are Python functions; mean's repr has an address
     let algos = Choices::Dict(vec![
         ("min".into(), PyVal::Repr("<built-in function min>".into())),
         ("max".into(), PyVal::Repr("<built-in function max>".into())),
         ("mean".into(), PyVal::Repr("<function mean>".into())),
     ]);
-    config.getchoice("combination_method", algos).val()?;
+    let method = config.getchoice("combination_method", algos).val()?.py_str();
+    let method = ["min", "max", "mean"].into_iter().find(|m| method.contains(&format!(" {m}>"))).unwrap_or("mean").to_string();
     p.add_object(&format!("temperature_combined {name}"), Rc::new(()))?;
-    Ok(Sensor { name: config.get_name().into(), sensor_type: "temperature_combined".into(), sensor_pin: None, report_time_delta: 0.300, convert: Convert::None, runtime: None })
+    // PrinterSensorCombined._handle_connect's checks (kiln-host's runtime
+    // repeats them on the real statuses and keeps the sensors)
+    let names = sensor_list.clone();
+    let h: Handler = Rc::new(move |p: &mut Printer, _| {
+        for n in &names {
+            p.lookup_object(n)?;
+            match status_temperature(n) {
+                None => return Err(Error::config(format!("'{n}' does not have a status."))),
+                Some(false) => return Err(Error::config(format!("'{n}' does not report a temperature."))),
+                Some(true) => {}
+            }
+            // tmc drivers report temperature None (a monitor)
+            if n.starts_with("tmc") {
+                return Err(Error::config(format!("Temperature monitor '{n}' is not supported")));
+            }
+        }
+        Ok(None)
+    });
+    p.register_event_handler("klippy:connect", h);
+    Ok(Sensor {
+        name: config.get_name().into(),
+        sensor_type: "temperature_combined".into(),
+        sensor_pin: None,
+        report_time_delta: 0.300,
+        convert: Convert::Combined { sensor_list, max_deviation, method },
+        runtime: None,
+    })
 }
 
 // ds18b20.DS18B20.__init__
@@ -430,6 +464,20 @@ fn ds18b20(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
     let mcu = config.get("sensor_mcu").s()?;
     get_printer_mcu(p, &mcu)?;
     Ok(Sensor { name: config.get_name().into(), sensor_type: "DS18B20".into(), sensor_pin: None, report_time_delta: report_time, convert: Convert::None, runtime: None })
+}
+
+/// Whether klippy's object `name` has a status with 'temperature' (None:
+/// no get_status), for temperature_combined's connect check: heaters,
+/// the temperature objects, the TMC drivers (None there: a monitor)
+pub fn status_temperature(name: &str) -> Option<bool> {
+    if crate::printer::has_no_status(name) {
+        return None;
+    }
+    let first = name.split(' ').next().unwrap_or("");
+    let heater = first == "heater_bed" || first == "heater_generic" || (first.starts_with("extruder") && first[8..].bytes().all(|b| b.is_ascii_digit()) && !name.contains(' '));
+    let temp = matches!(first, "temperature_sensor" | "temperature_fan" | "temperature_host" | "temperature_combined" | "temperature_probe" | "z_thermal_adjust")
+        || first.starts_with("tmc");
+    Some(heater || temp)
 }
 
 fn last_word(name: &str) -> String {
@@ -549,6 +597,11 @@ pub fn setup_heater(p: &mut Printer, config: &ConfigWrapper, gcode_id: Option<&s
 /// PrinterHeaters.setup_sensor(config)
 pub fn setup_sensor(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     Ok(Rc::new(setup_sensor_inner(p, config)?))
+}
+
+/// pheaters.setup_sensor(config) as the Sensor shape
+pub fn setup_sensor_shape(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
+    setup_sensor_inner(p, config)
 }
 
 fn setup_sensor_inner(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {

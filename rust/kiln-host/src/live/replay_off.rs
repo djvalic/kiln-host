@@ -42,3 +42,5 @@ pub fn api_uid() -> Option<u64> {
 pub fn wall_time() -> Option<f64> {
     None
 }
+
+pub fn note_motion_queuing(_p: &kiln_config::printer::Printer) {}

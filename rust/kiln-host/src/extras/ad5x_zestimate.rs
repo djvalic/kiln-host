@@ -255,8 +255,8 @@ fn cmd_z_offset_estimate(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let max_force = gcmd.get_float("MAX_FORCE", Some(Some(dmax)), c)?.unwrap();
     // float(cf.get_status(now)['settings']['probe']['z_offset'])
     let zo = {
-        let st = h.printer.configfile().borrow().get_status();
-        match st.get("settings").and_then(|s| s.get("probe")).and_then(|p| p.get("z_offset")) {
+        let zo = h.printer.configfile().borrow().setting_json("probe", "z_offset");
+        match zo.as_ref() {
             Some(serde_json::Value::Number(n)) => n.as_f64(),
             Some(serde_json::Value::String(s)) => py::parse_float(s).ok(),
             _ => None,

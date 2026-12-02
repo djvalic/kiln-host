@@ -60,6 +60,17 @@ pub struct GCodeCommands {
     /// the handler register_command(cmd, None) last removed per name
     /// (gcode_macro's rename_existing moves it to the new name)
     pub removed: HashMap<String, Entry>,
+    /// a new number (process-wide) at each change through these methods:
+    /// kiln-host's cached gcode status is rebuilt when it differs
+    pub version: u32,
+}
+
+/// The next GCodeCommands.version (unique in the process, so a new table
+/// never has an old table's number)
+fn next_version() -> u32 {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static V: AtomicU32 = AtomicU32::new(1);
+    V.fetch_add(1, Ordering::Relaxed)
 }
 
 /// The help of klippy's commands Kiln's macros rename (gcode_help.rs has
@@ -109,6 +120,7 @@ impl GCodeCommands {
     /// register_command(cmd, func, when_not_ready, desc); `h` None removes
     /// the command (func None). The help is klippy's for that name.
     fn register_inner(&mut self, cmd: &str, h: Option<Cmd>, when_not_ready: bool) -> Result<()> {
+        self.version = next_version();
         let Some(h) = h else {
             if let Some(old) = self.ready.remove(cmd) {
                 self.removed.insert(cmd.to_string(), old);
@@ -151,6 +163,7 @@ impl GCodeCommands {
     /// GCodeDispatch.register_command (remove: func is None); the handler
     /// is `Unported` until the runtime port names its own
     pub fn register_command(&mut self, shared: &Shared, cmd: &str, remove: bool, when_not_ready: bool) -> Result<()> {
+        self.version = next_version();
         let i = shared.rec("register_command", vec![("cmd", json!(cmd)), ("remove", json!(remove))]);
         let h = if remove { None } else { Some(Cmd::Unported(cmd.to_string())) };
         let r = self.register_inner(cmd, h, when_not_ready);
@@ -165,6 +178,7 @@ impl GCodeCommands {
     /// of the ready handlers with its handler (a wrapper that calls it);
     /// no longer when_not_ready
     pub fn reregister(&mut self, shared: &Shared, cmd: &str) -> Result<()> {
+        self.version = next_version();
         shared.rec("register_command", vec![("cmd", json!(cmd)), ("remove", json!(true))]);
         let Some(prev) = self.ready.remove(cmd) else {
             self.base.remove(cmd);
@@ -181,6 +195,7 @@ impl GCodeCommands {
     /// handler becomes the runtime port's wrapper `by` around prev. False
     /// when cmd had no handler (nothing registered then).
     pub fn wrap(&mut self, shared: &Shared, cmd: &str, by: &'static str) -> Result<bool> {
+        self.version = next_version();
         let had = self.ready.contains(cmd);
         self.reregister(shared, cmd)?;
         if !had {
@@ -196,6 +211,7 @@ impl GCodeCommands {
 
     /// GCodeDispatch.register_mux_command
     pub fn register_mux_command(&mut self, shared: &Shared, cmd: &str, key: &str, value: &PyVal) -> Result<()> {
+        self.version = next_version();
         let i = shared.rec("register_mux_command", vec![("cmd", json!(cmd)), ("key", json!(key)), ("value", value.to_json())]);
         let r = self.mux_inner(cmd, key, value);
         if let Err(e) = &r {
@@ -205,6 +221,7 @@ impl GCodeCommands {
     }
 
     fn mux_inner(&mut self, cmd: &str, key: &str, value: &PyVal) -> Result<()> {
+        self.version = next_version();
         if !self.mux.contains(cmd) {
             self.register_inner(cmd, Some(Cmd::Mux(cmd.to_string())), false)?;
             self.mux.insert(cmd, MuxCmd { key: key.to_string(), values: Vec::new() });
@@ -235,6 +252,7 @@ impl GCodeCommands {
     /// tables). Err: the command isn't registered (a port bug: the shape
     /// and the port disagree).
     pub fn set_handler(&mut self, cmd: &str, h: Cmd) -> Result<()> {
+        self.version = next_version();
         let Some(e) = self.ready.get_mut(cmd) else {
             return Err(Error::internal("KeyError", format!("set_handler: gcode command {cmd} is not registered")));
         };
@@ -247,6 +265,7 @@ impl GCodeCommands {
 
     /// The runtime port's handler for one value of a mux command
     pub fn set_mux_handler(&mut self, cmd: &str, value: &PyVal, h: Cmd) -> Result<()> {
+        self.version = next_version();
         let v = self.mux.get_mut(cmd).and_then(|m| m.values.iter_mut().find(|(v, _)| v.py_eq(value)));
         let Some((_, mh)) = v else {
             return Err(Error::internal(
@@ -260,6 +279,7 @@ impl GCodeCommands {
 
     /// Every value of a mux command gets the same handler
     pub fn set_mux_handlers(&mut self, cmd: &str, h: Cmd) -> Result<()> {
+        self.version = next_version();
         let Some(m) = self.mux.get_mut(cmd) else {
             return Err(Error::internal("KeyError", format!("set_mux_handlers: no mux command {cmd}")));
         };
@@ -271,6 +291,7 @@ impl GCodeCommands {
 
     /// gcode_help[cmd] = desc
     pub fn set_help(&mut self, cmd: &str, desc: &str) {
+        self.version = next_version();
         if self.help.insert(cmd.to_string(), desc.to_string()).is_none() {
             self.help_keys.push(cmd.to_string());
         }
@@ -279,6 +300,7 @@ impl GCodeCommands {
     /// A register_command the trace doesn't see (before the config:
     /// configfile.PrinterConfig's SAVE_CONFIG)
     pub fn register_untraced(&mut self, cmd: &str) -> Result<()> {
+        self.version = next_version();
         self.register_inner(cmd, Some(Cmd::Unported(cmd.to_string())), false)
     }
 
@@ -287,6 +309,7 @@ impl GCodeCommands {
     /// extended name), "Renamed builtin of 'ALIAS'"; the alias is the
     /// macro now.
     pub fn finish_rename(&mut self, alias: &str, rename: &str, macro_desc: &str) -> Result<()> {
+        self.version = next_version();
         let Some(prev) = self.removed.get(alias).cloned() else {
             return Err(Error::internal("KeyError", format!("rename of {alias}: no previous handler")));
         };

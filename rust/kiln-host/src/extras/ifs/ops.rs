@@ -333,8 +333,8 @@ pub(super) fn unload_len(h: &mut Host, chan: i64, length: Option<f64>) -> Result
 // IFS._nozzle_scale: nozzle diameter / 0.4 (1 if unknown)
 #[optimize(size)]
 fn nozzle_scale(h: &mut Host) -> f64 {
-    let st = h.printer.configfile().borrow().get_status();
-    let nd = st.get("settings").and_then(|s| s.get("extruder")).and_then(|e| e.get("nozzle_diameter"));
+    let nd = h.printer.configfile().borrow().setting_json("extruder", "nozzle_diameter");
+    let nd = nd.as_ref();
     // float(...): a number, or a str float() reads
     let v = match nd {
         Some(serde_json::Value::Number(n)) => n.as_f64(),

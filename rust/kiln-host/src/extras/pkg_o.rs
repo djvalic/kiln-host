@@ -74,6 +74,8 @@ pub enum Obj {
     /// [fan], [fan_generic NAME], [heater_fan NAME]: Fan.get_status
     Fan(usize),
     Led(usize),
+    /// [temperature_fan NAME]: TemperatureFan.get_status (Rt.temp_fans)
+    TempFan(usize),
 }
 
 /// The package's runtime objects
@@ -91,6 +93,9 @@ pub struct Rt {
     pub fans: Vec<fan::Fan>,
     pub generics: Vec<fan_generic::FanGeneric>,
     pub heater_fans: Vec<heater_fan::HeaterFan>,
+    /// stage 12: [controller_fan NAME], [temperature_fan NAME]
+    pub controller_fans: Vec<super::controller_fan::ControllerFan>,
+    pub temp_fans: Vec<super::temperature_fan::TemperatureFan>,
     pub printer_fan: Option<usize>,
     pub leds: Vec<led::PwmLed>,
     /// the status objects by name (printer.lookup_object(name))
@@ -239,6 +244,7 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "M107" => fan::cmd_m107(h),
         "SET_LED" => led::cmd_set_led(h, gcmd),
         "SET_LED_TEMPLATE" => led::cmd_set_led_template(h, gcmd),
+        "SET_TEMPERATURE_FAN_TARGET" => super::temperature_fan::cmd_set_temperature_fan_target(h, gcmd),
         _ => return None,
     })
 }
@@ -255,6 +261,10 @@ pub fn mux_index<T>(h: &Host, list: &[T], name: impl Fn(&T) -> &str) -> Result<u
 pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, String>> {
     let r = h.pkg_o.rt.borrow();
     Some(Ok(match r.obj(name)? {
+        Obj::TempFan(j) => {
+            drop(r);
+            super::temperature_fan::get_status(h, j, eventtime)
+        }
         Obj::Pin(i) => r.pins[i].get_status(),
         Obj::Fan(i) => r.fans[i].get_status(eventtime),
         Obj::Led(i) => r.leds[i].helper.get_status(),

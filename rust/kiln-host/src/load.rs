@@ -112,6 +112,23 @@ pub fn register_gen(p: &Printer, mcu_index: usize, obj: Rc<dyn McuObject>) {
     build(p).borrow_mut().register_gen(mcu_index, obj);
 }
 
+/// The number of config callbacks on each MCU so far: a mark for
+/// `register_gen_at`
+pub fn gen_marks(p: &Printer) -> Vec<usize> {
+    build(p).borrow().gens.iter().map(|g| g.len()).collect()
+}
+
+/// `register_gen` at a mark taken earlier: an object klippy constructed
+/// before the ones a shape's later setup_pin made (temperature_fan's Fan
+/// before its sensor's MCU_adc); the mark moves past it
+pub fn register_gen_at(p: &Printer, mcu_index: usize, marks: &mut [usize], obj: Rc<dyn McuObject>) {
+    let b = build(p);
+    let mut b = b.borrow_mut();
+    let at = marks[mcu_index].min(b.gens[mcu_index].len());
+    b.gens[mcu_index].insert(at, Gen::Obj(obj));
+    marks[mcu_index] = at + 1;
+}
+
 /// The index of an MCU by name ("mcu", "eboard", ...; McuPin.mcu)
 pub fn mcu_index(p: &Printer, name: &str) -> Result<usize> {
     build(p).borrow().chip(name)
@@ -818,6 +835,15 @@ pub fn toolhead_add_printer_objects(p: &mut Printer, config: &ConfigWrapper) -> 
 }
 
 // extras/garbage_collection.py (its analyze_shutdown log)
+/// motion_queuing.load_config: the shape; klippy registers the flush
+/// timer here, kiln-host when it builds the toolhead (the live replay
+/// numbers it from here: live::replay::note_motion_queuing)
+pub fn motion_queuing_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    let o = (p.registry.shape("motion_queuing").load_config.unwrap())(p, config)?;
+    crate::live::replay::note_motion_queuing(p);
+    Ok(o)
+}
+
 pub fn garbage_collection_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("garbage_collection").load_config.unwrap())(p, config)?;
     on(p, "klippy:analyze_shutdown", |_, _| {

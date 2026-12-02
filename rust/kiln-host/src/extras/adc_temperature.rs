@@ -48,7 +48,7 @@ pub fn calc_temp(convert: &Convert, adc: f64) -> Result<f64, String> {
             let r = pullup * adc / (1.0 - adc);
             interpolate(li, r)
         }
-        Convert::None | Convert::Mcu { .. } => Err("kiln-host: calc_temp of a sensor that is not ported".into()),
+        Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } => Err("kiln-host: calc_temp of a sensor that is not ported".into()),
     }
 }
 
@@ -114,7 +114,7 @@ impl crate::printer::Host {
     // AD5X's boards are stm32f103: config_stm32f1; others raise
     // config_unknown's error)
     pub fn temperature_mcu_identify(&mut self, i: usize) -> kiln_config::Result<()> {
-        let s = &self.pkg_h.sensors[i].sensor;
+        let Some(s) = self.pkg_h.sensors[i].sensor.adc() else { return Ok(()) };
         let Convert::Mcu { temp1, adc1, temp2, adc2 } = s.convert.clone() else { return Ok(()) };
         let mcu_i = s.mcu_adc.mcu;
         let mcu_type = self.parsers.get(mcu_i).and_then(|p| p.get_constant("MCU").ok()).unwrap_or_default();
@@ -141,7 +141,7 @@ impl crate::printer::Host {
             }
             base = t1 - a1 * slope;
         }
-        let s = &self.pkg_h.sensors[i].sensor;
+        let Some(s) = self.pkg_h.sensors[i].sensor.adc() else { return Ok(()) };
         s.mcu_cal.set((base, slope));
         // Setup min/max checks: calc_adc = (temp - base) / slope
         let (min_t, max_t) = s.minmax.get();

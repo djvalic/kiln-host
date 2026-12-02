@@ -41,18 +41,29 @@ pub struct Fan {
 // handler. Returns the fan's index, None when its pin is not an MCU's (a
 // limit).
 pub fn fan_new(p: &mut Printer, c: &FanConfig, what: &str) -> kiln_config::Result<Option<usize>> {
+    fan_new_marked(p, c, what, None)
+}
+
+/// fan_new with the pins' config callbacks at `marks` (load::gen_marks
+/// taken before the shape ran): a module whose shape set up more pins
+/// after its Fan (temperature_fan's sensor)
+pub fn fan_new_marked(p: &mut Printer, c: &FanConfig, what: &str, mut marks: Option<&mut Vec<usize>>) -> kiln_config::Result<Option<usize>> {
+    let mut reg = |p: &Printer, mcu: usize, obj: Rc<dyn crate::mcu::McuObject>| match marks.as_deref_mut() {
+        Some(m) => load::register_gen_at(p, mcu, m, obj),
+        None => load::register_gen(p, mcu, obj),
+    };
     let Some((mcu, pin, invert)) = mcu_pin(p, &c.mcu_fan, what)? else { return Ok(None) };
     let mcu_fan = McuPwm::new(mcu, &pin, invert);
     mcu_fan.setup_max_duration(0.);
     mcu_fan.setup_cycle_time(c.cycle_time, c.hardware_pwm);
     mcu_fan.setup_start_value(0., c.shutdown_power);
-    load::register_gen(p, mcu, mcu_fan.clone());
+    reg(p, mcu, mcu_fan.clone());
     let mut enable_pin = None;
     if let Some(e) = &c.mcu_enable {
         let Some((emcu, epin, einvert)) = mcu_pin(p, e, what)? else { return Ok(None) };
         let en = McuDigitalOut::new(emcu, &epin, einvert);
         en.setup_max_duration(0.);
-        load::register_gen(p, emcu, en.clone());
+        reg(p, emcu, en.clone());
         enable_pin = Some(en);
     }
     let rt = pkg_o::rt(p);

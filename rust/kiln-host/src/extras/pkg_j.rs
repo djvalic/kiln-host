@@ -50,26 +50,13 @@ pub struct State {
     pub templates: HashMap<String, Rc<TemplateWrapper>>,
 }
 
-/// The objects klippy has without get_status (GetStatusWrapper: KeyError,
-/// so the template sees Undefined): by module, the name's first word
-const NO_STATUS: &[&str] = &[
-    "gcode_io", "pins", "error_mcu", "aio_executor", "motion_queuing", "display_template", "template_evaluator",
-    "force_move", "manual_stepper", "tmc_uart", "adc_temperature", "bme280", "ds18b20", "htu21d", "sht3x",
-    "aht10", "lm75", "spi_temperature", "temperature_host", "temperature_mcu", "temperature_combined",
-    "thermistor", "query_adc", "homing", "homing_override", "verify_heater", "pid_calibrate", "delayed_gcode",
-    "pcb_fan_watch", "lis2dw", "resonance_tester", "input_shaper", "gcode_arcs", "respond", "statistics",
-    "tuning_tower", "garbage_collection", "edge_trace", "bus",
-    // the oracle's test modules without get_status (kiln/edge_u1.py,
-    // edge_p.py, edge_v.py; stage 8 F: objects/list in set 8 f-owner-ui)
-    "edge_u1", "edge_p", "edge_v",
-];
+/// The objects klippy has without get_status: kiln-config's list (shared
+/// with temperature_combined's connect check)
+#[cfg(test)]
+pub(crate) use kiln_config::printer::NO_STATUS;
 
 pub(crate) fn has_no_status(name: &str) -> bool {
-    if name == "gcode_macro" {
-        return true;
-    }
-    let first = name.split(' ').next().unwrap_or("");
-    NO_STATUS.contains(&first)
+    kiln_config::printer::has_no_status(name)
 }
 
 /// The gcode.Coord fields of klippy's status objects (kiln-host's status

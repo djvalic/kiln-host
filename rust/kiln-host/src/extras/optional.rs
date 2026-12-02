@@ -31,6 +31,8 @@ pub struct State {
     pub loop_stack: Option<Vec<(i64, i128)>>,
     pub homing_heaters: Option<HomingHeaters>,
     pub skew: Option<Rc<RefCell<Skew>>>,
+    /// stage 12: bed_screws.BedScrews
+    pub bed_screws: Option<super::bed_screws::BedScrews>,
     /// the steppers of the homing move being started or ended (its
     /// endstops' get_steppers(), names), for homing_heaters' check
     pub hmove_steppers: Vec<String>,
@@ -449,7 +451,7 @@ impl Host {
             "CALC_MEASURED_SKEW" => self.cmd_calc_measured_skew(gcmd),
             "SET_SKEW" => self.cmd_set_skew(gcmd),
             "SKEW_PROFILE" => self.cmd_skew_profile(gcmd),
-            _ => return None,
+            _ => return self.bed_screws_command(name, gcmd),
         })
     }
 
@@ -460,6 +462,7 @@ impl Host {
                 "current_profile_name",
                 crate::pyval::PyVal::Str(self.opt.skew.as_ref().unwrap().borrow().current_profile_name.clone()),
             )])),
+            "bed_screws" => self.bed_screws_status(),
             _ => None,
         }
     }

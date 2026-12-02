@@ -1184,6 +1184,12 @@ impl PrinterConfig {
         })
     }
 
+    /// get_status()['settings'][section][option] as get_status gives it,
+    /// without building the whole status (a module's per-round lookup)
+    pub fn setting_json(&self, section: &str, option: &str) -> Option<Json> {
+        self.validate.status_settings.get(section)?.get(option).map(|v| v.to_json())
+    }
+
     /// status warnings' messages
     pub fn warnings(&self) -> Vec<String> {
         self.shared.warnings.borrow().status.iter().map(|w| w["message"].as_str().unwrap_or("").to_string()).collect()

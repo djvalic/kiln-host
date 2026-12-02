@@ -28,6 +28,10 @@ pub mod display_status;
 pub mod exclude_object;
 pub mod tuning_tower;
 pub mod optional;
+pub mod sensors;
+pub mod controller_fan;
+pub mod temperature_fan;
+pub mod bed_screws;
 pub mod firmware_retraction;
 pub mod gcode_arcs;
 pub mod gcode_macro;
@@ -391,6 +395,9 @@ pub fn registry() -> Registry {
     r.override_module("input_shaper", lc(load::input_shaper_load_config));
     r.override_module("gcode_move", lc(load::gcode_move_load_config));
     r.override_add("toolhead", load::toolhead_add_printer_objects);
+    // stage 12: where klippy registers motion_queuing's flush timer (the
+    // live replay's timer numbers)
+    r.override_module("motion_queuing", lc(load::motion_queuing_load_config));
     r.override_module("garbage_collection", lc(load::garbage_collection_load_config));
     // the G-code modules (extras/)
     r.override_module("gcode_macro", gcode_macro::MODULE);
@@ -401,6 +408,11 @@ pub fn registry() -> Registry {
     r.override_module("sdcard_loop", lc(optional::sdcard_loop_load_config));
     r.override_module("homing_heaters", lc(optional::homing_heaters_load_config));
     r.override_module("skew_correction", lc(optional::skew_correction_load_config));
+    // stage 12
+    r.override_module("controller_fan", lcp(controller_fan::load_config_prefix));
+    r.override_module("temperature_fan", lcp(temperature_fan::load_config_prefix));
+    r.override_module("bed_screws", lc(bed_screws::load_config));
+    r.override_module("bed_tilt", lc(bed_screws::bed_tilt_load_config));
     r.override_module("print_stats", lc(virtual_sdcard::print_stats_load_config));
     r.override_module("virtual_sdcard", lc(virtual_sdcard::load_config));
     r.override_module("pause_resume", lc(pause_resume::load_config));

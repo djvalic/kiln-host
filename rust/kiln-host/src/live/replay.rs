@@ -121,6 +121,10 @@ const NAMES: &[(&str, &str)] = &[
     ("_gcode_timer_event", "extras.delayed_gcode:DelayedGcode._gcode_timer_event"),
     // stage 7 F: pcb_fan_watch's poll (l68-pcb-fan)
     ("pcb_callback", "extras.pcb_fan_watch:PCBFanWatch.callback"),
+    // stage 12: the optional modules' timers
+    ("controller_callback", "extras.controller_fan:ControllerFan.callback"),
+    ("_sample_pi_temperature", "extras.temperature_host:Temperature_HOST._sample_pi_temperature"),
+    ("_temperature_update_event", "extras.temperature_combined:PrinterSensorCombined._temperature_update_event"),
 ];
 
 /// kiln-host's timers klippy has no timer for: the delivery queue's
@@ -363,6 +367,9 @@ struct State {
     connect_resume_id: Option<u64>,
     /// that resume timer's seq once registered (place_connect_resume)
     connect_resume_seq: Option<u64>,
+    /// stage 12: the highest load timer seq when motion_queuing loaded
+    /// (klippy registers its flush timer there; kiln-host's is later)
+    mq_seq: Option<u64>,
     connect_id_given: bool,
     /// the G-code socket's other end
     gsock: i32,
@@ -546,6 +553,21 @@ fn load_pauses(h: &mut Host) {
             s.flush_pending(upto)
         });
     }
+}
+
+/// motion_queuing's load: klippy's flush timer comes after the load
+/// timers registered so far (register_load_timers numbers and places
+/// kiln-host's there)
+pub fn note_motion_queuing(p: &kiln_config::printer::Printer) {
+    if !active() {
+        return;
+    }
+    let seq = crate::load::build(p).borrow().reactor.timers().iter().map(|t| t.seq()).max().unwrap_or(0);
+    with(|s| {
+        if s.loading && s.mq_seq.is_none() {
+            s.mq_seq = Some(seq);
+        }
+    });
 }
 
 /// ScriptedExecutor.submit: the call's completion io_cost later
@@ -967,6 +989,7 @@ pub fn main(a: Args) -> i32 {
             in_load_pause: None,
             connect_resume_id: None,
             connect_resume_seq: None,
+            mq_seq: None,
             connect_id_given: false,
             gsock,
             ksock,
@@ -1171,7 +1194,22 @@ fn place_connect_resume(r: &kiln_reactor::Reactor<Host>) {
 /// registration order: numbered from #2
 fn register_load_timers(h: &Host) {
     let mut ts = h.reactor.timers();
-    ts.sort_by_key(|t| t.seq());
+    // motion_queuing's flush timer where klippy registers it (stage 12)
+    let mq = with(|s| s.mq_seq).flatten();
+    let key = |t: &kiln_reactor::Timer<Host>| match mq {
+        Some(m) if t.name() == "_flush_handler" => (m, 1),
+        _ => (t.seq(), 0),
+    };
+    ts.sort_by_key(key);
+    if let Some(m) = mq
+        && let Some(f) = ts.iter().find(|t| t.name() == "_flush_handler").map(|t| t.seq())
+    {
+        // the reactor's list order too (timers due together run in it)
+        let rest: Vec<_> = h.reactor.timers().into_iter().filter(|t| t.seq() != f).collect();
+        if let Some(i) = rest.iter().position(|t| t.seq() > m) {
+            h.reactor.move_timer(f, i);
+        }
+    }
     with(|s| {
         // _connect's resume timer: klippy registers it at the first load
         // aio's wait, after the timers registered before that call
@@ -1624,6 +1662,7 @@ mod tests {
             in_load_pause: None,
             connect_resume_id: None,
             connect_resume_seq: None,
+            mq_seq: None,
                 connect_id_given: false,
                 gsock: -1,
                 ksock: -1,
@@ -1781,6 +1820,7 @@ mod tests {
             in_load_pause: None,
             connect_resume_id: None,
             connect_resume_seq: None,
+            mq_seq: None,
                 connect_id_given: false,
                 gsock: -1,
                 ksock: -1,

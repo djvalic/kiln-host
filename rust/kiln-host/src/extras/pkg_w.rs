@@ -78,6 +78,9 @@ pub struct State {
     /// the last status object per name: an unchanged status is the same
     /// object again (`Rc`), as most klippy modules return the same values
     pub status_cache: Vec<(String, Rc<PyVal>)>,
+    /// where in status_cache the next lookup looks first (a round asks
+    /// the objects in the same order each time)
+    pub status_cache_next: usize,
     /// GCodeHelper registered its output handler
     pub output_registered: bool,
     /// printer.set_rollover_info (no log rotation here: kept only)
@@ -96,6 +99,12 @@ pub struct State {
     /// warnings, SAVE_CONFIG's pending items): rebuilding it is most of a
     /// round's time (--api-bench)
     pub configfile_cache: Option<(String, Rc<PyVal>)>,
+    /// gcode's status by (GCodeCommands.version, is_printer_ready):
+    /// klippy keeps it as status_commands, rebuilt when commands change
+    pub gcode_cache: Option<((u32, bool), Rc<PyVal>)>,
+    /// --api-bench: the test-harness build's cache checks off (they
+    /// rebuild what the cache saves)
+    pub no_cache_check: bool,
 }
 
 /// The package's ported commands by name (`Cmd::Ported(name)`); None:
@@ -386,6 +395,29 @@ impl StatusSource for Host {
             self.pkg_w.configfile_cache = Some((key, rc.clone()));
             return Some(rc);
         }
+        if name == "gcode" {
+            let key = (self.printer.gcode.version, self.gcode.is_printer_ready);
+            if let Some((k, v)) = &self.pkg_w.gcode_cache
+                && *k == key
+            {
+                let v = v.clone();
+                // the oracle's builds check that it is still what a
+                // rebuild gives (a change that bypassed the version)
+                #[cfg(feature = "test-harness")]
+                if !self.pkg_w.no_cache_check {
+                    let v2 = Host::get_status(self, name, eventtime).unwrap().unwrap();
+                    assert!(same_value(&v, &v2), "kiln-host: the cached gcode status is stale");
+                }
+                return Some(v);
+            }
+            let st = Host::get_status(self, name, eventtime).unwrap().unwrap();
+            let rc = match &self.pkg_w.gcode_cache {
+                Some((_, old)) if same_value(old, &st) => old.clone(),
+                _ => Rc::new(st),
+            };
+            self.pkg_w.gcode_cache = Some((key, rc.clone()));
+            return Some(rc);
+        }
         let st = if let Some(&i) = self.pkg_j.by_object.get(name) {
             // GCodeMacro.get_status: self.variables
             value_to_pyval(&self.pkg_j.macros[i].variables)
@@ -406,16 +438,25 @@ impl StatusSource for Host {
             }
         };
         // the same object again for an unchanged status
-        if let Some((_, old)) = self.pkg_w.status_cache.iter().find(|(n, _)| n == name)
-            && same_value(old, &st)
-        {
+        let w = &mut self.pkg_w;
+        let at = w.status_cache_next;
+        let pos = match w.status_cache.get(at) {
+            Some((n, _)) if n == name => Some(at),
+            _ => w.status_cache.iter().position(|(n, _)| n == name),
+        };
+        let Some(i) = pos else {
+            let rc = Rc::new(st);
+            w.status_cache.push((name.to_string(), rc.clone()));
+            w.status_cache_next = w.status_cache.len();
+            return Some(rc);
+        };
+        w.status_cache_next = i + 1;
+        let old = &mut w.status_cache[i].1;
+        if same_value(old, &st) {
             return Some(old.clone());
         }
         let rc = Rc::new(st);
-        match self.pkg_w.status_cache.iter_mut().find(|(n, _)| n == name) {
-            Some(e) => e.1 = rc.clone(),
-            None => self.pkg_w.status_cache.push((name.to_string(), rc.clone())),
-        }
+        *old = rc.clone();
         Some(rc)
     }
 }
@@ -604,6 +645,7 @@ pub fn value_to_pyval(v: &kiln_template::Value) -> Result<PyVal, String> {
 /// changed: get_status, change detection, nothing sent) and a full
 /// objects/query each round's JSON size, timed on this CPU.
 pub fn api_bench(h: &mut Host, rounds: usize) -> String {
+    h.pkg_w.no_cache_check = true;
     let (ksock, csock) = std::os::unix::net::UnixStream::pair().expect("socketpair");
     ksock.set_nonblocking(true).unwrap();
     csock.set_nonblocking(true).unwrap();
@@ -684,10 +726,11 @@ pub fn api_bench(h: &mut Host, rounds: usize) -> String {
             (s.elapsed().as_secs_f64() / 20., n.clone())
         })
         .collect();
+    let all: f64 = per.iter().map(|(t, _)| t).sum();
     per.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
     let top: Vec<String> = per.iter().take(5).map(|(t, n)| format!("{n} {:.3} ms", t * 1e3)).collect();
     format!(
-        "api-bench: {} objects subscribed (None items); first round {:.3} ms ({} bytes sent); {} steady rounds: median {:.3} ms, mean {:.3} ms, max {:.3} ms ({} bytes sent); json.dumps of every status {:.3} ms ({} bytes); costliest get_status: {}",
+        "api-bench: {} objects subscribed (None items); first round {:.3} ms ({} bytes sent); {} steady rounds: median {:.3} ms, mean {:.3} ms, max {:.3} ms ({} bytes sent); json.dumps of every status {:.3} ms ({} bytes); every get_status once {:.3} ms; costliest get_status: {}",
         names.len(),
         first * 1e3,
         first_bytes,
@@ -698,6 +741,7 @@ pub fn api_bench(h: &mut Host, rounds: usize) -> String {
         sent,
         t_enc * 1e3,
         enc,
+        all * 1e3,
         top.join(", ")
     )
 }

@@ -146,8 +146,10 @@ fn running_size(h: &mut Host) -> Option<f64> {
     if !h.printer.has_object("configfile") {
         return None;
     }
-    let st = h.printer.configfile().borrow().get_status();
-    match st.get("settings")?.get("extruder")?.get("nozzle_diameter")? {
+    // the one setting, not the whole status tree (stage 14: this ran every
+    // subscription round)
+    let v = h.printer.configfile().borrow().setting_json("extruder", "nozzle_diameter")?;
+    match &v {
         serde_json::Value::Number(n) => n.as_f64(),
         serde_json::Value::String(s) => kiln_py::parse_float(s).ok(),
         _ => None,

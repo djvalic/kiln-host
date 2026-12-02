@@ -65,6 +65,12 @@ impl PyVal {
     /// with PyObject_RichCompareBool: an item is equal to itself)
     pub fn py_eq(&self, o: &PyVal) -> bool {
         use PyVal::*;
+        // The same object: equal, its items by identity, except a float
+        // NaN (`x == x` is False only for that). A status returned again
+        // compares in O(1) (stage 14).
+        if std::ptr::eq(self, o) {
+            return !matches!(self, Float(f) if f.is_nan());
+        }
         if let Some(eq) = num_eq(self, o) {
             return eq;
         }
@@ -77,11 +83,19 @@ impl PyVal {
             }
             (Set(a), Set(b)) => a.len() == b.len() && a.iter().all(|x| b.iter().any(|y| x.py_eq_bool(y))),
             (Dict(a), Dict(b)) => {
-                // dict_equal: each key looked up in b, then the values
+                // dict_equal: each key looked up in b, then the values;
+                // b's entry at the same place first (keys are unique, so
+                // the same entry a search would find)
                 a.len() == b.len()
-                    && a.iter().all(|(k, v)| match b.iter().find(|(k2, _)| k.py_eq_bool(k2)) {
-                        Some((_, v2)) => v.py_eq_bool(v2),
-                        Option::None => false,
+                    && a.iter().enumerate().all(|(i, (k, v))| {
+                        let found = match b.get(i) {
+                            Some((k2, v2)) if k.py_eq_bool(k2) => Some(v2),
+                            _ => b.iter().find(|(k2, _)| k.py_eq_bool(k2)).map(|(_, v2)| v2),
+                        };
+                        match found {
+                            Some(v2) => v.py_eq_bool(v2),
+                            Option::None => false,
+                        }
                     })
             }
             _ => false,
@@ -2010,6 +2024,31 @@ pub fn configparser_write(section: &str, opts: &[(String, String)]) -> String {
 
 #[cfg(test)]
 mod tests {
+    // Python's == (CPython 3.14): the same object is equal to itself, a
+    // float NaN is not (`x = float('nan'); x == x` is False, `[x] == [x]`
+    // True); dicts compare by key, whatever their order; the place hint
+    // of dict_equal finds the same entry as a search
+    #[test]
+    fn py_eq_identity_and_dict_order() {
+        use super::PyVal;
+        let nan = PyVal::Float(f64::NAN);
+        assert!(!nan.py_eq(&nan));
+        assert!(nan.py_ne(&nan));
+        let l = PyVal::List(vec![PyVal::Float(f64::NAN), PyVal::Int(1)]);
+        assert!(l.py_eq(&l));
+        assert!(!l.py_eq(&l.clone()));
+        let d = PyVal::dict(vec![("a", PyVal::Int(1)), ("b", PyVal::Float(2.0)), ("c", PyVal::str("x"))]);
+        assert!(d.py_eq(&d));
+        let e = PyVal::dict(vec![("c", PyVal::str("x")), ("a", PyVal::Float(1.0)), ("b", PyVal::Int(2))]);
+        assert!(d.py_eq(&e) && e.py_eq(&d));
+        let f = PyVal::dict(vec![("a", PyVal::Int(1)), ("c", PyVal::Float(2.0)), ("b", PyVal::str("x"))]);
+        assert!(!d.py_eq(&f));
+        let g = PyVal::dict(vec![("a", PyVal::Int(1)), ("b", PyVal::Float(2.0)), ("d", PyVal::str("x"))]);
+        assert!(!d.py_eq(&g));
+        let i = PyVal::Int(7);
+        assert!(i.py_eq(&i) && !i.py_ne(&i));
+    }
+
     #[test]
     fn set_repr_cpython() {
         // repr(ast.literal_eval(s)) printed by CPython 3.14 (x86-64)

@@ -1,6 +1,8 @@
 //! temperature_sensor.py: PrinterSensorGeneric (temperature_callback,
 //! get_temp, stats, get_status with measured_min/max). The config is the
-//! shape's; the ADC sensor kiln-host made at its setup_pin.
+//! shape's; the sensor is the ADC sensor kiln-host made at its setup_pin,
+//! or (stage 12) temperature_host.py's or temperature_combined.py's
+//! (sensors.rs).
 
 use std::rc::Rc;
 
@@ -12,6 +14,7 @@ use kiln_config::{PyVal as CPyVal, Result};
 use kiln_motion::py;
 
 use super::adc_temperature::AdcSensor;
+use super::sensors::{self, CombinedSensor, HostSensor};
 use super::pkg_h::{self, SensorRef};
 use crate::load;
 use crate::pyval::PyVal;
@@ -22,12 +25,34 @@ pub struct SensorGeneric {
     pub name: String,
     /// config.get_name() (the object's and TEMPERATURE_WAIT's name)
     pub full_name: String,
-    pub sensor: AdcSensor,
+    pub sensor: SensorKind,
     pub min_temp: f64,
     pub max_temp: f64,
     pub last_temp: f64,
     pub measured_min: f64,
     pub measured_max: f64,
+    /// stage 12: the temperature_fan this sensor belongs to (Rt.temp_fans;
+    /// None: a temperature_sensor) and its target_temp
+    pub fan: Option<usize>,
+    pub target: f64,
+}
+
+/// The sensor of a temperature_sensor section
+pub enum SensorKind {
+    Adc(AdcSensor),
+    /// temperature_host.Temperature_HOST
+    Host(HostSensor),
+    /// temperature_combined.PrinterSensorCombined
+    Combined(CombinedSensor),
+}
+
+impl SensorKind {
+    pub fn adc(&self) -> Option<&AdcSensor> {
+        match self {
+            SensorKind::Adc(a) => Some(a),
+            _ => None,
+        }
+    }
 }
 
 impl SensorGeneric {
@@ -40,9 +65,9 @@ impl SensorGeneric {
         }
     }
 
-    // PrinterSensorGeneric.get_temp
+    // PrinterSensorGeneric.get_temp (TemperatureFan.get_temp: its target)
     pub fn get_temp(&self) -> (f64, f64) {
-        (self.last_temp, 0.)
+        (self.last_temp, if self.fan.is_some() { self.target } else { 0. })
     }
 
     // PrinterSensorGeneric.stats
@@ -64,30 +89,41 @@ impl SensorGeneric {
 pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("temperature_sensor").load_config_prefix.unwrap())(p, config)?;
     let c = o.clone().downcast::<SensorConfig>().map_err(|_| load::not_ported("temperature_sensor object"))?;
-    let Some(sensor) = AdcSensor::of(&c.sensor) else {
-        load::build(p).borrow_mut().limits.push(format!("temperature sensor type '{}' ({})", c.sensor.sensor_type, config.get_name()));
-        return Ok(o);
+    if attach(p, config, &c.sensor, &c.name, c.min_temp, c.max_temp, None)?.is_some() {
+        // pheaters.register_sensor(config, self)
+        p.gcode.set_mux_handler("TEMPERATURE_WAIT", &CPyVal::Str(config.get_name().to_string()), Cmd::Ported("TEMPERATURE_WAIT"))?;
+    }
+    Ok(o)
+}
+
+/// pheaters.setup_sensor's sensor, setup_minmax and setup_callback for
+/// the object of `config` (a temperature_sensor, or with `fan` a
+/// temperature_fan: Rt.temp_fans' index): its entry in package H's
+/// sensors. None: a sensor type kiln-host has no runtime for (a limit).
+pub fn attach(
+    p: &mut Printer,
+    config: &ConfigWrapper,
+    cfg: &kiln_config::modules::heaters::Sensor,
+    name: &str,
+    min_temp: f64,
+    max_temp: f64,
+    fan: Option<usize>,
+) -> Result<Option<usize>> {
+    if let Some(r) = sensors::load_other(p, config, cfg, name, min_temp, max_temp) {
+        let kind = r?;
+        let i = push(p, name, config, min_temp, max_temp, kind, fan);
+        sensors::after_load(p, i);
+        return Ok(Some(i));
+    }
+    let Some(sensor) = AdcSensor::of(cfg) else {
+        load::build(p).borrow_mut().limits.push(format!("temperature sensor type '{}' ({})", cfg.sensor_type, config.get_name()));
+        return Ok(None);
     };
     // self.sensor.setup_minmax(self.min_temp, self.max_temp)
-    sensor.setup_minmax(&c.sensor, c.min_temp, c.max_temp)?;
+    sensor.setup_minmax(cfg, min_temp, max_temp)?;
     let adc = sensor.mcu_adc.clone();
-    let s = SensorGeneric {
-        name: c.name.clone(),
-        full_name: config.get_name().to_string(),
-        sensor,
-        min_temp: c.min_temp,
-        max_temp: c.max_temp,
-        last_temp: 0.,
-        measured_min: 99999999.,
-        measured_max: 0.,
-    };
-    let i = {
-        let b = load::build(p);
-        let mut b = b.borrow_mut();
-        b.x.pkg_h.sensors.push(s);
-        b.x.pkg_h.sensors.len() - 1
-    };
-    if let kiln_config::modules::heaters::Convert::Mcu { .. } = c.sensor.convert {
+    let i = push(p, name, config, min_temp, max_temp, SensorKind::Adc(sensor), fan);
+    if let kiln_config::modules::heaters::Convert::Mcu { .. } = cfg.convert {
         if p.start_args.contains_key("debugoutput") {
             // PrinterTemperatureMCU.__init__ in batch mode: the plain
             // sampling, no mcu_identify handler
@@ -98,8 +134,62 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
         }
     }
     // self.sensor.setup_callback(self.temperature_callback)
-    adc.setup_adc_callback(Rc::new(move |cx, samples| pkg_h::state_of(cx).sensor_callback(SensorRef::Generic(i), samples)));
-    // pheaters.register_sensor(config, self)
-    p.gcode.set_mux_handler("TEMPERATURE_WAIT", &CPyVal::Str(config.get_name().to_string()), Cmd::Ported("TEMPERATURE_WAIT"))?;
-    Ok(o)
+    if fan.is_some() {
+        // temperature_fan's callback drives its fan: the Host's
+        adc.setup_adc_callback(Rc::new(move |cx, samples| load::host_of(cx).sensor_adc_report(i, samples)));
+    } else {
+        adc.setup_adc_callback(Rc::new(move |cx, samples| pkg_h::state_of(cx).sensor_callback(SensorRef::Generic(i), samples)));
+    }
+    Ok(Some(i))
+}
+
+/// The SensorGeneric of a loaded section in package H's list: its index
+fn push(p: &Printer, name: &str, config: &ConfigWrapper, min_temp: f64, max_temp: f64, sensor: SensorKind, fan: Option<usize>) -> usize {
+    let s = SensorGeneric {
+        name: name.to_string(),
+        full_name: config.get_name().to_string(),
+        sensor,
+        min_temp,
+        max_temp,
+        last_temp: 0.,
+        measured_min: 99999999.,
+        measured_max: 0.,
+        fan,
+        target: 0.,
+    };
+    let b = load::build(p);
+    let mut b = b.borrow_mut();
+    b.x.pkg_h.sensors.push(s);
+    b.x.pkg_h.sensors.len() - 1
+}
+
+impl crate::printer::Host {
+    /// An MCU_adc report of a temperature_fan's sensor (the sensor's
+    /// adc_callback, then TemperatureFan.temperature_callback); an
+    /// exception is logged, as a serial callback's
+    pub fn sensor_adc_report(&mut self, i: usize, samples: &[(f64, f64)]) {
+        let r = match self.pkg_h.sensors[i].sensor.adc() {
+            Some(a) => a.adc_callback(samples),
+            None => return,
+        };
+        match r {
+            Ok((read_time, temp)) => self.sensor_temperature_callback(i, read_time, temp),
+            Err(e) => self.pkg_h.log("ERROR", &format!("Exception in serial callback: {e}")),
+        }
+    }
+
+    /// The temperature callback of package H's sensor `i`: a
+    /// temperature_sensor's, or a temperature_fan's (its control)
+    pub fn sensor_temperature_callback(&mut self, i: usize, read_time: f64, temp: f64) {
+        match self.pkg_h.sensors[i].fan {
+            None => self.pkg_h.sensors[i].temperature_callback(read_time, temp),
+            Some(j) => {
+                // TemperatureFan.temperature_callback
+                self.pkg_h.sensors[i].last_temp = temp;
+                if let Err(e) = super::temperature_fan::control_callback(self, j, read_time, temp) {
+                    self.pkg_h.log("ERROR", &format!("Exception in serial callback: {}", e.0));
+                }
+            }
+        }
+    }
 }

@@ -166,9 +166,12 @@ impl State {
                 let trace = self.trace.clone();
                 self.heaters[i].temperature_callback(&*io, trace.as_deref(), read_time, temp).map_err(super::heaters::callback_error)
             }),
-            SensorRef::Generic(i) => self.sensors[i].sensor.adc_callback(samples).map(|(read_time, temp)| {
-                self.sensors[i].temperature_callback(read_time, temp);
-            }),
+            SensorRef::Generic(i) => match self.sensors[i].sensor.adc() {
+                Some(a) => a.adc_callback(samples).map(|(read_time, temp)| {
+                    self.sensors[i].temperature_callback(read_time, temp);
+                }),
+                None => Ok(()),
+            },
         };
         if let Err(e) = r {
             self.log("ERROR", &format!("Exception in serial callback: {e}"));
@@ -288,8 +291,13 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
         }
         return Some(Ok(st.heaters[i].get_status()));
     }
-    if let Some(s) = st.sensors.iter().find(|s| s.full_name == name) {
+    // (a temperature_fan's sensor: its status is the fan's, package O's)
+    if let Some(s) = st.sensors.iter().find(|s| s.full_name == name && s.fan.is_none()) {
         return Some(Ok(s.get_status()));
+    }
+    // stage 12: temperature_host and temperature_combined objects
+    if let Some(v) = super::sensors::status(h, name) {
+        return Some(Ok(v));
     }
     None
 }

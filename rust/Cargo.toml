@@ -15,6 +15,7 @@ members = [
     "kiln-reactor",
     "kiln-host",
     "kilnfast",
+    "kiln-agent",
 ]
 
 # What ships (rust/build.sh, buildroot/package/pkg-kiln-cargo.mk) and what
@@ -33,6 +34,10 @@ trim-paths = "all"
 # templates are compiled at config load and rendered per macro call, not
 # a hot path: size over speed (854 KB instead of 985 KB on MIPS)
 [profile.release.package.kiln-template]
+opt-level = "s"
+
+# the root agent: a request every few seconds at most, size over speed
+[profile.release.package.kiln-agent]
 opt-level = "s"
 
 # The same code with line tables, for symbolised panics and addr2line:

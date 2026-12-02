@@ -1,0 +1,13 @@
+[package]
+name = "kiln-agent"
+version = "0.1.0"
+edition = "2024"
+description = "Kiln OS's root update agent (S68ad5x-update-agent's request loop) in Rust: the same requests, files and answers, strict input checks; what it doesn't do itself goes back to the shell script"
+license = "GPL-3.0-only"
+
+[[bin]]
+name = "kiln-agent"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"

@@ -130,6 +130,38 @@ impl Registry {
 /// An event handler: `callback(*params)`.
 pub type Handler = Rc<dyn Fn(&mut Printer, &[EventArg]) -> Result<Option<Object>>>;
 
+/// The objects klippy has without get_status (GetStatusWrapper: KeyError,
+/// so a template sees Undefined; temperature_combined: "does not have a
+/// status"): by module, the name's first word
+pub const NO_STATUS: &[&str] = &[
+    "gcode_io", "pins", "error_mcu", "aio_executor", "motion_queuing", "display_template", "template_evaluator",
+    "force_move", "manual_stepper", "tmc_uart", "adc_temperature", "bme280", "ds18b20", "htu21d", "sht3x",
+    "aht10", "lm75", "spi_temperature", "temperature_host", "temperature_mcu", "temperature_combined",
+    "thermistor", "query_adc", "homing", "homing_override", "verify_heater", "pid_calibrate", "delayed_gcode",
+    "pcb_fan_watch", "lis2dw", "resonance_tester", "input_shaper", "gcode_arcs", "respond", "statistics",
+    "tuning_tower", "garbage_collection", "edge_trace", "bus",
+    // the oracle's test modules without get_status (kiln/edge_u1.py,
+    // edge_p.py, edge_v.py; stage 8 F: objects/list in set 8 f-owner-ui)
+    "edge_u1", "edge_p", "edge_v",
+];
+
+/// Sensor factory modules whose module object (load_config's None) has no
+/// status while their sensors ("temperature_host NAME") have get_status
+const NO_STATUS_MODULE_ONLY: &[&str] = &["temperature_host", "temperature_combined"];
+
+/// Whether klippy's object of this name has no get_status
+pub fn has_no_status(name: &str) -> bool {
+    if name == "gcode_macro" {
+        return true;
+    }
+    let mut words = name.split(' ');
+    let first = words.next().unwrap_or("");
+    if NO_STATUS_MODULE_ONLY.contains(&first) && words.next().is_some() {
+        return false;
+    }
+    NO_STATUS.contains(&first)
+}
+
 /// An event handler of a runtime port: gets the sender's context
 pub type CtxHandler = Rc<dyn Fn(&mut dyn Any, &[EventArg]) -> Result<Option<Object>>>;
 
