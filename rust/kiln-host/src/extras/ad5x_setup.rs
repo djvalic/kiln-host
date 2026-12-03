@@ -1217,15 +1217,31 @@ fn homed(h: &mut Host) -> bool {
     }
 }
 
-// AD5XSetup._home
+// Z speed (mm/min) for raising the bed from the bottom switch after
+// homing: PRINT_START's and _HOME_ZXY's 10 mm/s (ad5x_setup.py
+// Z_UP_SPEED, Kiln v1.1.1)
+const Z_UP_SPEED: f64 = 600.;
+
+// AD5XSetup._home: G28 when not homed; z: else G28 Z
 #[optimize(size)]
-fn home(h: &mut Host) -> SR<()> {
+fn home(h: &mut Host, z: bool) -> SR<()> {
     if !homed(h) {
         act(h, "homing", 0);
         set_msg(h, "Homing");
         gcode(h, "G28")?;
+    } else if z {
+        act(h, "homing", 0);
+        set_msg(h, "Homing Z");
+        gcode(h, "G28 Z")?;
     }
     Ok(())
+}
+
+// AD5XSetup._to_centre: over the patch centre at Z10, the bed up first
+#[optimize(size)]
+fn to_centre(h: &mut Host) -> SR<()> {
+    let (cx, cy) = st(h).patch_center;
+    gcode(h, &format!("G90\nG1 Z10 F{}\nG1 X{} Y{} F6000", py::fmt_f(Z_UP_SPEED, 0), py::fmt_f(cx, 1), py::fmt_f(cy, 1)))
 }
 
 // AD5XSetup._settings: configfile's settings[section]
@@ -1505,9 +1521,8 @@ fn step_pid(h: &mut Host, params: &[(String, String)]) -> SR<()> {
     if heaters.is_empty() {
         return Err(E::Cmd(cerr("HEATERS is extruder, bed or both")));
     }
-    home(h)?;
-    let (cx, cy) = st(h).patch_center;
-    gcode(h, &format!("G90\nG1 X{} Y{} Z10 F6000", py::fmt_f(cx, 1), py::fmt_f(cy, 1)))?;
+    home(h, false)?;
+    to_centre(h)?;
     if batch(h) {
         result(h, "pid", "not tuned (Klipper test mode)");
         set(h, Some("PID: not tuned in Klipper test mode"), Some(1.));
@@ -1553,9 +1568,9 @@ fn step_mesh(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         Some(v) if !v.is_empty() => py_int_param(v)?,
         _ => 0,
     };
-    home(h)?;
-    let (cx, cy) = st(h).patch_center;
-    gcode(h, &format!("G90\nG1 X{} Y{} Z10 F6000", py::fmt_f(cx, 1), py::fmt_f(cy, 1)))?;
+    // Z homed again when already homed: the first probe below runs on it
+    home(h, true)?;
+    to_centre(h)?;
     let mut r: SR<()> = (|| {
         let (bedt, nozt) = (st(h).mesh_bed, st(h).mesh_nozzle);
         heat_and_wait(h, &[("heater_bed", bedt), ("extruder", nozt)], (0., 0.3))?;
@@ -1565,7 +1580,7 @@ fn step_mesh(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         scrub(h)?;
         act(h, "homing", 0);
         set(h, Some("Homing Z"), Some(0.34));
-        gcode(h, "G28 Z\nG90\nG1 Z5 F800")?;
+        gcode(h, &format!("G28 Z\nG90\nG1 Z5 F{}", py::fmt_f(Z_UP_SPEED, 0)))?;
         act(h, "probing", 0);
         set(h, Some("Probing the bed"), Some(0.35));
         gcode(h, "BED_MESH_CALIBRATE PROFILE=default")?;
@@ -1651,7 +1666,7 @@ fn step_shaper(h: &mut Host) -> SR<()> {
     if !has_numpy() {
         return Err(E::Cmd(cerr("Vibration calibration needs numpy, which this system image doesn't have")));
     }
-    home(h)?;
+    home(h, false)?;
     for (i, axis) in ["X", "Y"].into_iter().enumerate() {
         act(h, &format!("shaper_{}", axis.to_lowercase()), 0);
         set(h, Some(&format!("Measuring vibrations on {axis} (the printer buzzes)")), Some(0.05 + 0.45 * i as f64));
@@ -1781,7 +1796,7 @@ fn step_filament(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         let slot: i64 = head.parse().expect("1-4");
         if blocked {
             // The strand in the tube is this slot's: pull it back
-            home(h)?;
+            home(h, false)?;
             act(h, "unloading", slot);
             gcode(h, &format!("IFS_FIND_HEAD_SLOT SLOT={slot}"))?;
             let s = st(h);
@@ -1812,7 +1827,7 @@ fn step_filament(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         s.head_slot = 0;
         s.head_how = "keep".into();
     } else if filled == Some(true) {
-        home(h)?;
+        home(h, false)?;
         st(h).progress = 0.1;
         find_head(h)?;
     } else if !(st(h).head_slot != 0 && st(h).head_how == "found") {
@@ -1864,7 +1879,7 @@ fn step_ifs(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         return Err(E::Cmd(cerr("No IFS configured")));
     }
     let args: String = ["TUBE", "CHANNEL"].iter().filter_map(|k| param(params, k).filter(|v| !v.is_empty()).map(|v| format!(" {k}={v}"))).collect();
-    home(h)?;
+    home(h, false)?;
     tube_check(h)?;
     if head_full(h) == Some(true) && known_channel(h) == 0 {
         if st(h).head_how == "keep" || present_slots(h).is_empty() {
@@ -1911,7 +1926,7 @@ fn step_zoffset(h: &mut Host, params: &[(String, String)]) -> SR<()> {
     if is_ifs(h) && full == Some(true) && chan == 0 && !keep && !present_slots(h).is_empty() {
         // Filament from a slot Kiln doesn't know: find and unload it
         plan(h, params, 0)?;
-        home(h)?;
+        home(h, false)?;
         let c = find_head(h)?;
         empty = true;
         chan = c;
@@ -1927,7 +1942,7 @@ fn step_zoffset(h: &mut Host, params: &[(String, String)]) -> SR<()> {
     }
     let (nozzle, bed) = plan(h, params, chan)?;
     if empty {
-        home(h)?;
+        home(h, false)?;
         act(h, "loading", chan);
         set(h, Some(&format!("Loading slot {chan}")), Some(0.02));
         gcode(h, &format!("IFS_LOAD SLOT={chan}"))?;
@@ -2248,7 +2263,7 @@ fn estimate_start(h: &mut Host, nozzle: f64) -> SR<f64> {
         return Err(E::Cmd(cerr("The Z offset estimate isn't in this image")));
     }
     // Z_OFFSET_ESTIMATE refuses an unhomed printer
-    home(h)?;
+    home(h, false)?;
     set(h, Some("Heating the nozzle for the estimate"), Some(0.02));
     heat_and_wait(h, &[("extruder", nozzle)], (0., 0.05))?;
     set(h, Some("Estimating the Z offset from the bed load cells"), Some(0.06));
@@ -2268,7 +2283,7 @@ fn estimate_start(h: &mut Host, nozzle: f64) -> SR<f64> {
 // AD5XSetup._step_trash
 #[optimize(size)]
 fn step_trash(h: &mut Host) -> SR<()> {
-    home(h)?;
+    home(h, false)?;
     st(h).z_accept = false;
     act(h, "moving", 0);
     gcode(h, "_TRASH_CHECK")?;
@@ -2429,7 +2444,7 @@ fn cmd_save_config(h: &mut Host, prev: &Entry, gcmd: &mut GCodeCommand) -> CResu
         }
         let zd = PyVal::dict(vec![("z", PyVal::Float(z))]);
         h.run_script_from_command(&format!("SAVE_VARIABLE VARIABLE=zoffset VALUE=\"{}\"\n_SET_GCODE_OFFSET Z={}", pyval::repr(&zd), py::fmt_f(z, 4)))?;
-        h.respond_info(&format!("Z offset {} mm saved (the print Z offset; [probe] z_offset stays {})", py::fmt_f(z, 3), py::fmt_f(old, 3)), true);
+        h.respond_info(&format!("Z offset saved: {} mm (the print Z offset; [probe] z_offset stays {})", py::fmt_f(z, 3), py::fmt_f(old, 3)), true);
     }
     let moved = moved_sections(h);
     if !moved.is_empty() {

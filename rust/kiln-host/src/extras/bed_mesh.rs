@@ -48,7 +48,7 @@ const MAX_MESH_POINTS: i64 = 4_000_000;
 #[inline]
 fn div(a: f64, b: f64) -> Result<f64, CommandError> {
     if b == 0.0 {
-        return Err(internal("ZeroDivisionError: float division by zero"));
+        return Err(internal("ZeroDivisionError: division by zero"));
     }
     Ok(a / b)
 }

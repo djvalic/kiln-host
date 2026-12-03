@@ -334,7 +334,7 @@ pub fn run(a: &Args) -> Result<String, String> {
             &format!("pwm_delay={}", bits(h.out.pwm_delay)),
             &format!("min_extrude_temp={}", bits(h.min_extrude_temp)),
         ]);
-        let adc = &h.sensor.mcu_adc;
+        let adc = &h.sensor.adc().expect("the replay's heaters are ADC sensors").mcu_adc;
         trace.add(&[
             "config",
             n,
@@ -441,7 +441,7 @@ pub fn run(a: &Args) -> Result<String, String> {
                     if r.shutdown {
                         continue;
                     }
-                    let adc = r.state.heaters[*h].sensor.mcu_adc.clone();
+                    let adc = r.state.heaters[*h].sensor.adc().expect("the replay's heaters are ADC sensors").mcu_adc.clone();
                     adc.report(&mut r, &[(*rt, *v)]);
                     let hh = &r.state.heaters[*h];
                     let n = if *h == ext { "extruder" } else { "heater_bed" };

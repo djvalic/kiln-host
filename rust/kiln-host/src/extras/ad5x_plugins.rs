@@ -1588,7 +1588,8 @@ fn end_job(h: &mut Host, state: &str, msg: &str) {
 // AD5XPlugins._root_gate: root scripts only with ROOT=1
 /// AD5XPlugins._host_warning (stage 8 H1): ENABLE_PLUGIN on kiln-host of
 /// a plugin that can't run there takes Klipper's next start to Python
-/// klippy; said, with the record's native ports
+/// klippy; said, with the record's native ports, then (Kiln v1.2.0-rc5)
+/// its plugin.cfg's sections with the record's --unported table
 #[optimize(size)]
 fn host_warning(h: &mut Host, name: &str, info: &Info) {
     let p = pl(h);
@@ -1597,7 +1598,17 @@ fn host_warning(h: &mut Host, name: &str, info: &Info) {
     }
     let Some(rec) = &p.host_record else { return };
     let ports = kp::record_ports(rec.get("native_ports"));
-    if let Some(why) = kp::kiln_host_problem(name, info, &ports) {
+    let mut why = kp::kiln_host_problem(name, info, &ports).unwrap_or_default();
+    if why.is_empty()
+        && let Some(table) = kp::record_unported(rec.get("unported"))
+    {
+        let config_dir = pyos::dirname(&pyos::abspath(&p.plugins_file));
+        let sections = kp::read_config_sections(&pyos::join(&info.dir, "plugin.cfg"), &[]);
+        let problems = kp::section_problems(&sections, &table, &[(name.to_string(), info.dir.clone())], &config_dir);
+        let problems: Vec<_> = problems.into_iter().map(|(_, w)| (None, w)).collect();
+        why = kp::problem_text(&problems, 3);
+    }
+    if !why.is_empty() {
         h.respond_info(&format!("Plugin {name} can't run on kiln-host ({why}): Klipper's next start runs Python klippy"), true);
     }
 }
@@ -1880,8 +1891,22 @@ fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         _ => String::new(),
     };
     if !commit.is_empty() {
-        let (rc, origin) = git(&["git", "-C", &d, "config", "--get", "remote.origin.url"]);
-        if rc != Some(0) || same_repo(&origin, &entry.as_ref().unwrap().url) == Some(false) {
+        let e = entry.as_ref().unwrap();
+        let (mut rc, mut origin) = git(&["git", "-C", &d, "config", "--get", "remote.origin.url"]);
+        if rc == Some(0) && same_repo(&origin, &e.url) == Some(false) && e.old_urls.iter().any(|u| same_repo(&origin, u) == Some(true)) {
+            // The repository moved or was renamed (the catalog names its
+            // old URL): the install follows it and stays pinned. Moonraker
+            // then sees the origin the plugin's own [update_manager]
+            // names, as after a fresh install.
+            let (rc2, out) = git(&["git", "-C", &d, "remote", "set-url", "origin", &e.url]);
+            rc = rc2;
+            if rc != Some(0) {
+                return Err(cerr(format!("Plugin {name}: can't move its origin to {}: {}", e.url, tail(&out, 200))));
+            }
+            h.respond_info(&format!("Plugin {name} moved: {} -> {}", strip(&origin), e.url), true);
+            origin = e.url.clone();
+        }
+        if rc != Some(0) || same_repo(&origin, &e.url) == Some(false) {
             commit.clear();
         }
     }

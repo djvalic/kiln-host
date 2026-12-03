@@ -408,7 +408,7 @@ impl Tmc {
     }
 
     // tmc.TMCCommandHelper._get_phases
-    fn get_phases(&self) -> i64 {
+    pub fn get_phases(&self) -> i64 {
         (256i64.checked_shr(self.fields.get_field("mres", None, None) as u32).unwrap_or(0)) * 4
     }
 

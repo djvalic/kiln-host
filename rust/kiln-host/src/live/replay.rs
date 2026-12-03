@@ -80,6 +80,7 @@ const NAMES: &[(&str, &str)] = &[
     ("enable_disable_cb", "extras.tmc:TMCCommandHelper._handle_stepper_enable.<locals>.enable_disable_cb"),
     ("_do_periodic_check", "extras.tmc:TMCErrorCheck._do_periodic_check"),
     ("work_handler", "extras.virtual_sdcard:VirtualSD.work_handler"),
+    ("log_debug_data", "extras.virtual_sdcard:VirtualSD._handle_analyze_shutdown.<locals>.log_debug_data"),
     ("invoke_shutdown", "klippy:Printer.invoke_async_shutdown.<locals>.<lambda>"),
     // stage 7: Kiln's extras (kiln-host's timers take the Python method's
     // name; the object in brackets where klippy's has a `name`: the IFS's
@@ -123,6 +124,10 @@ const NAMES: &[(&str, &str)] = &[
     ("pcb_callback", "extras.pcb_fan_watch:PCBFanWatch.callback"),
     // stage 12: the optional modules' timers
     ("controller_callback", "extras.controller_fan:ControllerFan.callback"),
+    // stage 15: buttons.py's callbacks (gcode_button)
+    ("_buttons_state_lambda", "extras.buttons:MCU_buttons.handle_buttons_state.<locals>.<lambda>"),
+    ("_adc_call_button_lambda", "extras.buttons:MCU_ADC_buttons.call_button.<locals>.<lambda>"),
+    ("_debounce_event", "extras.buttons:DebounceButton._debounce_event"),
     ("_sample_pi_temperature", "extras.temperature_host:Temperature_HOST._sample_pi_temperature"),
     ("_temperature_update_event", "extras.temperature_combined:PrinterSensorCombined._temperature_update_event"),
 ];
@@ -1080,7 +1085,12 @@ pub fn main(a: Args) -> i32 {
                 .map(|(_, f)| f.clone())
                 .unwrap_or_else(|| fail(&format!("live replay: no dictionary for MCU '{}'", lm.name)));
             let mut dpath = format!("{dicts}/{file}");
-            if !std::path::Path::new(&dpath).exists()
+            if file.contains('/') {
+                // stage 17: a board Kiln doesn't ship, relative to the
+                // scenario's dir (tools/edge-oracle/dicts)
+                let dir = std::path::Path::new(&a.scenario).parent().map(|d| d.to_string_lossy().to_string()).unwrap_or_default();
+                dpath = format!("{}/{file}", if dir.is_empty() { "." } else { &dir });
+            } else if !std::path::Path::new(&dpath).exists()
                 && let Some(d) = &a.ifs_dicts
             {
                 dpath = format!("{d}/{file}");

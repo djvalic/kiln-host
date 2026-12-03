@@ -155,6 +155,268 @@ pub fn read_host(path: &str) -> (String, String, Option<Json>) {
     (host.to_string(), reason, Some(rec))
 }
 
+// ---- the config section check (Kiln v1.2.0-rc5, 6a746fd5) ----
+
+/// ad5x_plugins.py HOST_ERR_FILE: kiln-host's error output of its last
+/// start (S61klipper's watcher)
+pub const HOST_ERR_FILE: &str = "/run/ad5x/kiln-host.err";
+/// ad5x_plugins.py UNPORTED_KEYS
+pub const UNPORTED_KEYS: [&str; 3] = ["modules", "sensor_types", "heater_sensor_types"];
+/// ad5x_plugins.py CONFIG_FILES_MAX
+const CONFIG_FILES_MAX: usize = 256;
+/// ad5x_plugins.py AUTOSAVE_MARKER
+const AUTOSAVE_MARKER: &str = "#*# <---------------------- SAVE_CONFIG";
+
+/// record_unported's table: the sorted names of each of UNPORTED_KEYS
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Unported {
+    pub modules: Vec<String>,
+    pub sensor_types: Vec<String>,
+    pub heater_sensor_types: Vec<String>,
+}
+
+/// ad5x_plugins.py record_unported: a well-formed --unported table
+/// (format 1: a list of names under each of UNPORTED_KEYS); None otherwise
+#[optimize(size)]
+pub fn record_unported(table: Option<&Json>) -> Option<Unported> {
+    let o = table?.as_object()?;
+    // table.get('format', 1) != 1 (True and 1.0 equal 1 in Python)
+    if let Some(f) = o.get("format") {
+        let one = match f {
+            Json::Number(n) => n.as_f64() == Some(1.0),
+            Json::Bool(b) => *b,
+            _ => false,
+        };
+        if !one {
+            return None;
+        }
+    }
+    let mut lists: Vec<Vec<String>> = Vec::new();
+    for key in UNPORTED_KEYS {
+        let names = o.get(key)?.as_array()?;
+        let mut out = Vec::new();
+        for n in names {
+            // isinstance(n, str) and n and len(n) <= 64 and no isspace()
+            let n = n.as_str()?;
+            if n.is_empty() || n.chars().count() > 64 || n.chars().any(kiln_py::is_space) {
+                return None;
+            }
+            out.push(n.to_string());
+        }
+        // sorted(set(names))
+        out.sort();
+        out.dedup();
+        lists.push(out);
+    }
+    let heater_sensor_types = lists.pop().unwrap();
+    let sensor_types = lists.pop().unwrap();
+    let modules = lists.pop().unwrap();
+    Some(Unported { modules, sensor_types, heater_sensor_types })
+}
+
+/// One section of read_config_sections: where its header first is and
+/// its sensor_type option (value, file, line), the only one the check reads
+#[derive(Clone, Debug, PartialEq)]
+pub struct CfgSection {
+    pub at: (String, usize),
+    pub sensor_type: Option<(String, String, usize)>,
+}
+
+/// ad5x_plugins.py CONFIG_HEADER_RE `^\[(?P<header>.+)\]` (greedy: to
+/// the last ']' with at least one character before it)
+#[optimize(size)]
+fn config_header(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix('[')?;
+    let j = rest.rfind(']')?;
+    if j == 0 { None } else { Some(&rest[..j]) }
+}
+
+/// ad5x_plugins.py CONFIG_OPTION_RE
+/// `^(?P<key>[^:=\s][^:=]*?)\s*[:=]\s*(?P<value>.*)$`: (key, value)
+#[optimize(size)]
+fn config_option(line: &str) -> Option<(&str, &str)> {
+    let first = line.chars().next()?;
+    if first == ':' || first == '=' || kiln_py::is_space(first) {
+        return None;
+    }
+    // the first ':' or '=' ends the key (the key can't hold either)
+    let sep = line.find([':', '='])?;
+    let key = line[..sep].trim_end_matches(kiln_py::is_space);
+    let value = line[sep + 1..].trim_start_matches(kiln_py::is_space);
+    Some((key, value))
+}
+
+/// ad5x_plugins.py _config_lines: one config file's lines (text) into
+/// sections, following includes; first: text's first line number
+#[optimize(size)]
+fn config_lines(path: &str, text: &str, sections: &mut OrderedMap<CfgSection>, seen: &mut Vec<String>, autosave: bool, first: usize) {
+    let mut cur: Option<String> = None;
+    for (i, raw) in text.split('\n').enumerate() {
+        let lineno = first + i;
+        let mut raw = raw;
+        if autosave {
+            let Some(r) = raw.strip_prefix("#*#") else { continue };
+            raw = kiln_py::strip(r);
+        }
+        let line = raw.split('#').next().unwrap_or("");
+        if kiln_py::strip(line).is_empty() || kiln_py::text::lstrip(line).starts_with(';') {
+            continue;
+        }
+        if let Some(header) = config_header(line) {
+            let header = kiln_py::strip(header);
+            if header.is_empty() {
+                cur = None;
+                continue;
+            }
+            if let Some(spec) = header.strip_prefix("include ") {
+                cur = None;
+                let spec = pyos::join(&pyos::dirname(path), kiln_py::strip(spec));
+                let mut files = pyos::glob(&spec);
+                files.sort();
+                for f in files {
+                    config_file(&f, sections, seen);
+                }
+                continue;
+            }
+            if sections.get(header).is_none() {
+                sections.insert(header, CfgSection { at: (path.to_string(), lineno), sensor_type: None });
+            }
+            cur = Some(header.to_string());
+            continue;
+        }
+        let Some(name) = &cur else { continue };
+        if line.chars().next().is_some_and(kiln_py::is_space) {
+            continue;
+        }
+        if let Some((key, value)) = config_option(line) {
+            // re.split(r"\s;", value, 1)[0].strip()
+            let mut end = value.len();
+            let mut prev_space = false;
+            for (j, c) in value.char_indices() {
+                if c == ';' && prev_space {
+                    end = j - value[..j].chars().next_back().map_or(0, char::len_utf8);
+                    break;
+                }
+                prev_space = kiln_py::is_space(c);
+            }
+            let value = kiln_py::strip(&value[..end]);
+            if kiln_py::strip(key).to_lowercase() == "sensor_type" {
+                sections.get_mut(name).unwrap().sensor_type = Some((value.to_string(), path.to_string(), lineno));
+            }
+        }
+    }
+}
+
+/// ad5x_plugins.py _config_file
+#[optimize(size)]
+fn config_file(path: &str, sections: &mut OrderedMap<CfgSection>, seen: &mut Vec<String>) {
+    let real = realpath(path);
+    if seen.contains(&real) || seen.len() >= CONFIG_FILES_MAX {
+        return;
+    }
+    seen.push(real);
+    let Ok(text) = read_regular(path, READ_LIMIT) else { return };
+    config_lines(path, &text, sections, seen, false, 1);
+}
+
+/// ad5x_plugins.py read_config_sections: the sections Klipper would read
+/// from config_file and its includes, then from each of extra_files not
+/// read already, in Klipper's order (a section read again keeps its place)
+#[optimize(size)]
+pub fn read_config_sections(config_file_: &str, extra_files: &[String]) -> OrderedMap<CfgSection> {
+    let mut sections = OrderedMap::new();
+    let mut seen = Vec::new();
+    config_file(config_file_, &mut sections, &mut seen);
+    let text = read_regular(config_file_, READ_LIMIT).unwrap_or_default();
+    if let Some(at) = text.find(AUTOSAVE_MARKER) {
+        let (before, after) = (&text[..at], &text[at + AUTOSAVE_MARKER.len()..]);
+        let first = before.matches('\n').count() + 1;
+        config_lines(config_file_, after, &mut sections, &mut seen, true, first);
+    }
+    for f in extra_files {
+        config_file(f, &mut sections, &mut seen);
+    }
+    sections
+}
+
+/// ad5x_plugins.py _config_place: (plugin name or None, the file as the
+/// reason shows it, with :line)
+#[optimize(size)]
+fn config_place(path: &str, line: usize, plugin_dirs: &[(String, String)], config_dir: &str) -> (Option<String>, String) {
+    let real = realpath(path);
+    for (name, d) in plugin_dirs {
+        let d = realpath(d);
+        if inside(&real, &d) {
+            return (Some(name.clone()), format!("plugins/{name}/{}:{line}", pyos::relpath(&real, &d)));
+        }
+    }
+    let cdir = realpath(config_dir);
+    if inside(&real, &cdir) {
+        return (None, format!("{}:{line}", pyos::relpath(&real, &cdir)));
+    }
+    (None, format!("{path}:{line}"))
+}
+
+/// ad5x_plugins.py HEATER_SECTION_RE `^(extruder\d*|heater_bed|heater_generic)$`
+#[optimize(size)]
+fn heater_section(m: &str) -> bool {
+    let m = m.strip_suffix('\n').unwrap_or(m);
+    m == "heater_bed" || m == "heater_generic" || m.strip_prefix("extruder").is_some_and(|d| d.chars().all(kiln_py::text::is_re_digit))
+}
+
+/// ad5x_plugins.py section_problems: (plugin or None, why) for each
+/// section kiln-host would refuse (table: --unported)
+#[optimize(size)]
+pub fn section_problems(sections: &OrderedMap<CfgSection>, table: &Unported, plugin_dirs: &[(String, String)], config_dir: &str) -> Vec<(Option<String>, String)> {
+    let mut out = Vec::new();
+    for (name, sect) in sections.iter() {
+        let module = kiln_py::split(name).first().copied().unwrap_or("");
+        if table.modules.iter().any(|m| m == module) {
+            let (plugin, place) = config_place(&sect.at.0, sect.at.1, plugin_dirs, config_dir);
+            out.push((plugin, format!("[{name}] ({place}) is not ported to kiln-host yet")));
+            continue;
+        }
+        let Some((value, path, line)) = &sect.sensor_type else { continue };
+        let what = if table.sensor_types.contains(value) {
+            format!("sensor type {value}")
+        } else if table.heater_sensor_types.contains(value) && heater_section(module) {
+            format!("a heater's sensor of type {value}")
+        } else {
+            continue;
+        };
+        let (plugin, place) = config_place(path, *line, plugin_dirs, config_dir);
+        out.push((plugin, format!("[{name}] ({place}): {what} is not ported to kiln-host yet")));
+    }
+    out
+}
+
+/// ad5x_plugins.py problem_text: "PLUGIN: why" (or why), the first
+/// `limit`, then how many more
+#[optimize(size)]
+pub fn problem_text(problems: &[(Option<String>, String)], limit: usize) -> String {
+    let mut parts: Vec<String> = problems.iter().take(limit).map(|(p, why)| match p {
+        Some(p) if !p.is_empty() => format!("{p}: {why}"),
+        _ => why.clone(),
+    }).collect();
+    if problems.len() > limit {
+        parts.push(format!("and {} more", problems.len() - limit));
+    }
+    parts.join("; ")
+}
+
+/// ad5x_plugins.py host_warning_text: Klipper's warning when the switch
+/// is on but Python klippy runs; after a fallback it points at kiln-host's
+/// own output
+#[optimize(size)]
+pub fn host_warning_text(reason: &str, fallback: bool) -> String {
+    let dot = if reason.ends_with('.') { "" } else { "." };
+    let mut text = format!("kiln-host is switched on, but this printer runs on Python klippy: {reason}{dot} Printing works as usual.");
+    if fallback {
+        text.push_str(&format!(" Details: {HOST_ERR_FILE}"));
+    }
+    text
+}
+
 // ad5x_plugins.py read_bytes: a regular file's bytes, at most `limit`
 #[optimize(size)]
 fn read_bytes(path: &str, limit: usize) -> std::result::Result<Vec<u8>, String> {
@@ -288,7 +550,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
 
 /// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
 /// version when the paired klippy's ad5x_plugins.py can't be read
-pub const PLUGIN_API_VERSION: &str = "1.12";
+pub const PLUGIN_API_VERSION: &str = "1.14";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
 const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/mcu-flashing.md)";
 const MODULE_DIRS_MAX: usize = 8;
@@ -781,10 +1043,15 @@ pub struct CatalogEntry {
     pub author: String,
     pub commit: String,
     pub community: bool,
+    /// where the repository was before it moved or was renamed
+    /// (UPDATE_PLUGIN moves a pinned install's origin from one of them to
+    /// url); not in printer.ad5x_plugins
+    pub old_urls: Vec<String>,
 }
 
 /// ad5x_plugins.py read_catalog: name -> entry of the valid entries
-/// (https git URLs; file:// for tests; commit, when given, 40 hex digits)
+/// (https git URLs; file:// for tests; commit, when given, 40 hex digits;
+/// old_urls: only the https/file:// ones)
 #[optimize(size)]
 pub fn read_catalog(path: &str) -> OrderedMap<CatalogEntry> {
     let mut out = OrderedMap::new();
@@ -821,10 +1088,23 @@ pub fn read_catalog(path: &str) -> OrderedMap<CatalogEntry> {
                 author: field("author", ""),
                 commit: commit.to_string(),
                 community: !url.starts_with(OFFICIAL_URL_PREFIX),
+                old_urls: old_urls(p.get("old_urls")),
             },
         );
     }
     out
+}
+
+/// ad5x_plugins.py old_urls: a catalog entry's old_urls, the https
+/// (file:// for tests) URLs of a list, anything else left out
+#[optimize(size)]
+pub fn old_urls(value: Option<&Json>) -> Vec<String> {
+    let Some(list) = value.and_then(Json::as_array) else { return Vec::new() };
+    list.iter()
+        .filter_map(Json::as_str)
+        .filter(|u| (u.starts_with("https://") || u.starts_with("file://")) && !u.contains('\n'))
+        .map(str::to_string)
+        .collect()
 }
 
 /// ad5x_plugins.py is_official
@@ -1339,7 +1619,8 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     // _start_host (stage 8 H1)
     if host_record.is_some() {
         if host == "klippy" && !host_reason.is_empty() {
-            cx.warn(&format!("kiln-host is switched on, but Klipper runs on Python klippy: {host_reason}"));
+            let fallback = host_record.as_ref().and_then(|r| r.get("fallback")).is_some_and(json_truthy);
+            cx.warn(&host_warning_text(&host_reason, fallback));
         } else {
             cx.p.log(Level::Info, &format!("ad5x_plugins: Klipper host {host} (S61klipper's choice)"));
         }
@@ -1474,11 +1755,15 @@ fn load_extras(cx: &mut Ctx, config: &ConfigWrapper, active: &[String], found: &
                 // a native port only runs the file version it follows
                 let path = &wanted_files.iter().find(|(k, _)| k == m).unwrap().1;
                 if let Err(why) = native_check(m, path) {
-                    return Err(Error::not_ported(&format!("plugin {name}'s module extras/{m} ({why})")));
+                    // (located at the plugin's file, not [ad5x_plugins])
+                    return Err(Error::not_ported(&format!("its module extras/{m} ({why})")).locate(&format!("plugin {name}"), Some(path)));
                 }
                 modules.push((m.clone(), md))
             }
-            None => return Err(Error::not_ported(&format!("plugin {name}'s module extras/{m}"))),
+            None => {
+                let path = &wanted_files.iter().find(|(k, _)| k == m).unwrap().1;
+                return Err(Error::not_ported(&format!("its module extras/{m}")).locate(&format!("plugin {name}"), Some(path)));
+            }
         }
     }
     if modules.is_empty() && lazy.is_empty() {
@@ -1495,7 +1780,7 @@ fn load_extras(cx: &mut Ctx, config: &ConfigWrapper, active: &[String], found: &
         }
         // AD5XPlugins._load_object (via _module)
         let Some(md) = md else {
-            return Err(Error::not_ported(&format!("plugin module {first} (module_dirs)")));
+            return Err(Error::not_ported(&format!("plugin module {first} (module_dirs)")).locate(&sname, config.origin(&sname).as_deref()));
         };
         if cx.p.lookup_object_opt(&sname).is_some() {
             cx.p.load_object(config, &sname)?;
@@ -1601,6 +1886,25 @@ mod tests {
         assert_eq!(include_name("[include plugin.cfg]"), None);
         assert_eq!(include_name("#[include /a/b/plugin.cfg]"), None);
         assert_eq!(include_name("[include/a/b/plugin.cfg]"), None);
+    }
+
+    // ad5x_plugins.py old_urls (test_ad5x_plugins.py "read_catalog:
+    // old_urls not https/file:// left out"): only https/file:// strings
+    // of a list, without a newline; anything else is []
+    #[test]
+    #[optimize(size)]
+    fn catalog_old_urls_as_python() {
+        let v: Json = serde_json::from_str(r#"["https://a/b.git", "http://a/c", "git@a:b", 5, "file:///x", "https://a/d\n.git", null, ["https://a/e"]]"#).unwrap();
+        assert_eq!(old_urls(Some(&v)), ["https://a/b.git", "file:///x"]);
+        let v: Json = serde_json::from_str(r#""https://a/b.git""#).unwrap();
+        assert!(old_urls(Some(&v)).is_empty());
+        assert!(old_urls(None).is_empty());
+        let d = tmpdir("oldurls");
+        let cat = format!("{d}/cat.json");
+        std::fs::write(&cat, r#"{"plugins": [{"name": "m", "url": "https://x/new.git", "old_urls": ["https://x/old.git", "ssh://x/o.git"]}, {"name": "n", "url": "https://x/n.git", "old_urls": {"a": 1}}]}"#).unwrap();
+        let c = read_catalog(&cat);
+        assert_eq!(c.get("m").unwrap().old_urls, ["https://x/old.git"]);
+        assert!(c.get("n").unwrap().old_urls.is_empty());
     }
 
     #[test]
@@ -1896,5 +2200,67 @@ mod tests {
     fn lines() {
         assert_eq!(splitlines("a\r\nb\rc\n"), vec!["a", "b", "c"]);
         assert_eq!(effective_lines("# x\n\n a \n;y\n"), vec!["a"]);
+    }
+
+    /// Kiln v1.2.0-rc5's section check (6a746fd5) as CPython runs it:
+    /// record_unported, read_config_sections, section_problems,
+    /// problem_text, host_warning_text (tools/edge-oracle/kiln/
+    /// p_sections_cases.py over set 8's h1-sections plugins and
+    /// kiln/fs/p-sections)
+    #[test]
+    #[optimize(size)]
+    fn config_sections_as_cpython() {
+        let root = realpath(&format!("{}/../..", env!("CARGO_MANIFEST_DIR")));
+        let at = |s: &str| s.replace("@ROOT@", &root);
+        let un = |j: &Json| record_unported(Some(j)).expect("a table");
+        let strs = |j: &Json| -> Vec<String> { j.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect() };
+        let cases = crate::pyjson::loads(include_str!("kiln_plugins_sections_cases.json")).unwrap();
+        let cases = cases.as_array().unwrap();
+        assert_eq!(cases.len(), 38);
+        for c in cases {
+            match c["kind"].as_str().unwrap() {
+                "unported" => {
+                    let t = c["table"].as_str().unwrap();
+                    let got = record_unported(Some(&crate::pyjson::loads(t).unwrap()));
+                    let want = match &c["want"] {
+                        Json::Null => None,
+                        w => Some(Unported { modules: strs(&w["modules"]), sensor_types: strs(&w["sensor_types"]), heater_sensor_types: strs(&w["heater_sensor_types"]) }),
+                    };
+                    assert_eq!(got, want, "record_unported({t})");
+                }
+                "sections" => {
+                    let cfg = at(c["config"].as_str().unwrap());
+                    let extra: Vec<String> = strs(&c["extra"]).iter().map(|e| at(e)).collect();
+                    let dirs: Vec<(String, String)> = c["plugin_dirs"].as_array().unwrap().iter().map(|d| (d[0].as_str().unwrap().to_string(), at(d[1].as_str().unwrap()))).collect();
+                    let cdir = at(c["config_dir"].as_str().unwrap());
+                    let sections = read_config_sections(&cfg, &extra);
+                    let got: Vec<(String, (String, usize), Option<(String, String, usize)>)> = sections.iter().map(|(n, s)| (n.clone(), s.at.clone(), s.sensor_type.clone())).collect();
+                    let want: Vec<(String, (String, usize), Option<(String, String, usize)>)> = c["sections"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|s| {
+                            let st = match &s[2] {
+                                Json::Null => None,
+                                v => Some((v[0].as_str().unwrap().to_string(), at(v[1].as_str().unwrap()), v[2].as_u64().unwrap() as usize)),
+                            };
+                            (s[0].as_str().unwrap().to_string(), (at(s[1][0].as_str().unwrap()), s[1][1].as_u64().unwrap() as usize), st)
+                        })
+                        .collect();
+                    assert_eq!(got, want, "read_config_sections({cfg})");
+                    let probs = section_problems(&sections, &un(&c["table"]), &dirs, &cdir);
+                    let want: Vec<(Option<String>, String)> = c["problems"].as_array().unwrap().iter().map(|p| (p[0].as_str().map(String::from), at(p[1].as_str().unwrap()))).collect();
+                    assert_eq!(probs, want, "section_problems({cfg})");
+                    for (limit, t) in [0, 1, 3, 10].into_iter().zip(strs(&c["text"])) {
+                        assert_eq!(problem_text(&probs, limit), at(&t), "problem_text({cfg}, {limit})");
+                    }
+                }
+                "warning" => {
+                    let got = host_warning_text(c["reason"].as_str().unwrap(), c["fallback"].as_bool().unwrap());
+                    assert_eq!(got, c["want"].as_str().unwrap());
+                }
+                k => panic!("kind {k}"),
+            }
+        }
     }
 }

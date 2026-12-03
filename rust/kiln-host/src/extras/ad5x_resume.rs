@@ -27,6 +27,7 @@ use kiln_config::configfile::ConfigWrapper;
 use kiln_config::modules::kiln::Plain;
 use kiln_config::printer::{Object, Printer};
 use kiln_motion::gcode::{Check, GCodeCommand};
+use kiln_config::pyos::relpath;
 use kiln_motion::py;
 use kiln_reactor::{Timer, NEVER, NOW};
 use kiln_serial::log;
@@ -202,51 +203,6 @@ fn as_str(v: &PyVal) -> R<&str> {
 fn basename(v: &PyVal) -> R<String> {
     let s = as_str(v)?;
     Ok(s.rsplit('/').next().unwrap_or("").to_string())
-}
-
-/// posixpath.normpath
-#[optimize(size)]
-fn normpath(p: &str) -> String {
-    if p.is_empty() {
-        return ".".into();
-    }
-    let initial = if p.starts_with("//") && !p.starts_with("///") { 2 } else if p.starts_with('/') { 1 } else { 0 };
-    let mut out: Vec<&str> = Vec::new();
-    for c in p.split('/') {
-        if c.is_empty() || c == "." {
-            continue;
-        }
-        if c != ".." || (initial == 0 && out.is_empty()) || out.last() == Some(&"..") {
-            out.push(c);
-        } else if !out.is_empty() {
-            out.pop();
-        }
-    }
-    let s = format!("{}{}", "/".repeat(initial), out.join("/"));
-    if s.is_empty() { ".".into() } else { s }
-}
-
-/// posixpath.abspath
-#[optimize(size)]
-fn abspath(p: &str) -> String {
-    if p.starts_with('/') {
-        return normpath(p);
-    }
-    let cwd = std::env::current_dir().map(|c| c.to_string_lossy().into_owned()).unwrap_or_else(|_| "/".into());
-    normpath(&format!("{cwd}/{p}"))
-}
-
-/// os.path.relpath(path, start)
-#[optimize(size)]
-pub fn relpath(path: &str, start: &str) -> String {
-    let a = abspath(start);
-    let b = abspath(path);
-    let sl: Vec<&str> = a.split('/').filter(|x| !x.is_empty()).collect();
-    let pl: Vec<&str> = b.split('/').filter(|x| !x.is_empty()).collect();
-    let i = sl.iter().zip(&pl).take_while(|(x, y)| x == y).count();
-    let mut rel: Vec<&str> = vec![".."; sl.len() - i];
-    rel.extend(&pl[i..]);
-    if rel.is_empty() { ".".into() } else { rel.join("/") }
 }
 
 /// The form a Python exception takes as a command's error
@@ -808,9 +764,15 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
     let ho = seq(ho)?;
     let ho = unpack(&PyVal::List(ho.iter().take(3).cloned().collect()), 3)?.to_vec();
     let (ox, oy, oz) = (&ho[0], &ho[1], &ho[2]);
-    let maxz = idx(getk(st, "axis_maximum")?, 2)?;
+    let mut maxz = idx(getk(st, "axis_maximum")?, 2)?.clone();
+    // The lower of the saved and this config's top of Z (Kiln v1.1.1):
+    // min(maxz, toolhead's axis_maximum[2]), the config's when it is less
+    let th_z = h.mh.th.kin.axes_max()[2];
+    if maxz.num_for_cmp().is_some_and(|m| th_z < m) {
+        maxz = PyVal::Float(th_z);
+    }
     // max(0., min(self.lift, maxz - tz - 1.))
-    let room = num(&PyVal::Float(num(maxz, "-")? - num(tz, "-")?), "-")? - 1.;
+    let room = num(&PyVal::Float(num(&maxz, "-")? - num(tz, "-")?), "-")? - 1.;
     let lift = py::max2(0., py::min2(lift_cfg, room));
     let zero = PyVal::Float(0.);
     let heaters = getk(st, "heaters")?;
@@ -831,7 +793,9 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
     let none = PyVal::None;
     let mesh = get_or(st, "mesh", &none)?;
     out.push(if truthy(mesh) { "_KILN_RESUME_MESH" } else { "BED_MESH_CLEAR" }.into());
-    out.push(format!("SET_GCODE_OFFSET X={} Y={} Z={}", f(ox)?, f(oy)?, f(oz)?));
+    // Klipper's own (ad5x.cfg's wrapper renames it): the print's live
+    // offset back, not saved as the print Z offset (Kiln rc5)
+    out.push(format!("_SET_GCODE_OFFSET X={} Y={} Z={}", f(ox)?, f(oy)?, f(oz)?));
     let v = getk(st, "velocity")?;
     let mut lim = format!("SET_VELOCITY_LIMIT VELOCITY={} ACCEL={} SQUARE_CORNER_VELOCITY={}", f(idx(v, 0)?)?, f(idx(v, 1)?)?, f(idx(v, 2)?)?);
     let v3 = idx(v, 3)?;
@@ -1053,14 +1017,15 @@ fn rebuild_mesh(mesh: &PyVal) -> Result<super::bed_mesh::ZMesh, CommandError> {
     Ok(zm)
 }
 
-// load_config's backoff (_KILN_RESUME_Y_BACKOFF)
+// load_config's backoff (_KILN_RESUME_Y_BACKOFF): mainline Klipper's
+// endstop name is the axis ("y"), not "stepper_y" (Kiln v1.1.1)
 #[optimize(size)]
 fn cmd_backoff(h: &mut Host) -> CResult {
     let pressed = h
         .pkg_m1
         .query_endstops
         .as_ref()
-        .and_then(|q| q.last_state.iter().rev().find(|(n, _)| n == "stepper_y").map(|(_, v)| *v != 0))
+        .and_then(|q| q.last_state.iter().rev().find(|(n, _)| n == "y").map(|(_, v)| *v != 0))
         .unwrap_or(false);
     if pressed {
         h.run_script_from_command("G91\nG1 Y-20 F600\nG90")?;
@@ -1097,7 +1062,7 @@ mod tests {
             assert_eq!(relpath(p, s), want, "relpath({p:?}, {s:?})");
         }
         for (p, want) in [("", "."), ("/", "/"), ("//", "//"), ("///a//b/", "/a/b"), ("a/../../b", "../b"), ("/../a", "/a"), ("./", "."), ("a/./b/.", "a/b")] {
-            assert_eq!(normpath(p), want, "normpath({p:?})");
+            assert_eq!(kiln_config::pyos::normpath(p), want, "normpath({p:?})");
         }
         assert_eq!(basename(&PyVal::str("/a/b/c.gcode")).unwrap(), "c.gcode");
         assert_eq!(basename(&PyVal::Int(5)).unwrap_err().text(), "TypeError: expected str, bytes or os.PathLike object, not int");

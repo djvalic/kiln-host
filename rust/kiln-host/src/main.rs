@@ -159,6 +159,32 @@ impl Opts {
     }
 }
 
+/// `kiln-host --unported`: the klippy modules whose sections kiln-host
+/// refuses at load (a module of klippy's extras with a load_config or
+/// load_config_prefix and no port), and the sensor types it refuses
+/// (anywhere, or as a heater's sensor). One JSON line, lists sorted.
+/// Refusals that depend on more than a section's module or sensor type
+/// (e.g. homing_heaters with a heater_generic) are not in it: kiln-host
+/// still refuses those at load (exit 3).
+fn unported_json() -> String {
+    let r = extras::registry();
+    let mut modules: Vec<&str> = r
+        .python
+        .values()
+        .filter(|m| (m.load_config || m.load_config_prefix) && !r.modules.contains_key(m.name))
+        .map(|m| m.name)
+        .collect();
+    modules.sort();
+    use kiln_config::modules::heaters as h;
+    serde_json::json!({
+        "format": 1,
+        "modules": modules,
+        "sensor_types": h::unported_sensor_types(),
+        "heater_sensor_types": h::UNPORTED_HEATER_SENSOR_TYPES,
+    })
+    .to_string()
+}
+
 /// klippy.py main()'s optparse options (`-x VALUE`, `--long VALUE`,
 /// `--long=VALUE`, `-xVALUE`) and kiln-host's
 fn parse_args(args: impl Iterator<Item = String>) -> Opts {
@@ -199,6 +225,12 @@ fn parse_args(args: impl Iterator<Item = String>) -> Opts {
             // stage 8 H1: the native ports (module -> plugin, sha256 of
             // the file the port follows, version), for the Python CLI's
             // host choice before Klipper starts (ad5x_plugins.py host)
+            // stage 17: what kiln-host refuses at load, for Kiln's check
+            // before it starts kiln-host (ad5x_plugins.py)
+            "--unported" => {
+                println!("{}", unported_json());
+                std::process::exit(0);
+            }
             "--native-ports" => {
                 println!("{}", kiln_config::modules::kiln_plugins::native_ports_json());
                 std::process::exit(0);

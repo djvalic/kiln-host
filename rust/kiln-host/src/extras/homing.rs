@@ -496,7 +496,7 @@ impl Host {
         let axes_d: Vec<f64> = homepos.iter().zip(&startpos).map(|(hp, sp)| hp - sp).collect();
         let move_d = py::sum(&axes_d[..3].iter().map(|d| d * d).collect::<Vec<_>>()).sqrt();
         if move_d == 0. {
-            return Err(internal("ZeroDivisionError: float division by zero"));
+            return Err(internal("ZeroDivisionError: division by zero"));
         }
         let retract_r = py::min2(1., hi.retract_dist / move_d);
         let retractpos: Vec<f64> = homepos.iter().zip(&axes_d).map(|(hp, ad)| hp - ad * retract_r).collect();
@@ -534,10 +534,29 @@ impl Host {
         hs.trigger_mcu_pos = hmove.stepper_positions.iter().map(|sp| (sp.stepper_name.clone(), sp.trig_pos.unwrap())).collect();
         hs.adjust_pos = Vec::new();
         self.send_event("homing:home_rails_end", &[]).map_err(|e| cerr(e.msg))?;
-        // (any(self.adjust_pos.values()): set by home_rails_end handlers,
-        // none of them ported: endstop_phase)
+        // its handlers: endstop_phase's (stage 15), in their order
+        self.endstop_phase_home_rails_end(hs, rails)?;
         if hs.adjust_pos.iter().any(|(_, v)| py::truthy(*v)) {
-            return Err(cerr("kiln-host: homing offsets (adjust_pos) are not ported"));
+            // Apply any homing offsets
+            let homepos = self.mh.th.get_position();
+            let kin_spos = {
+                let w = self.w.borrow();
+                let mut rail_pos = [0.; 3];
+                for (i, r) in self.rails.iter().enumerate().take(3) {
+                    let s = w.stepper_by_name(&r.name).expect("a rail's stepper has its name");
+                    let adj = hs.adjust_pos.iter().find(|(n, _)| *n == w.steppers[s].name).map(|(_, v)| *v).unwrap_or(0.);
+                    rail_pos[i] = w.steppers[s].get_commanded_position() + adj;
+                }
+                rail_pos
+            };
+            let newpos = self.mh.th.kin.calc_position(kin_spos);
+            let mut homepos = homepos;
+            for axis in 0..3 {
+                if forcepos[axis].is_some() {
+                    homepos[axis] = newpos[axis];
+                }
+            }
+            self.th_set_position(&homepos, "")?;
         }
         Ok(())
     }

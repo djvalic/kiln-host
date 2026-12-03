@@ -23,6 +23,7 @@ use kiln_motion::py;
 use kiln_motion::CommandError;
 
 use super::adc_temperature::AdcSensor;
+use super::spi_temperature::{SpiSensor, Target};
 use super::pkg_h::{self, SensorRef, State, Trace};
 use crate::gcode::{cerr, internal, CResult};
 use crate::load;
@@ -214,12 +215,28 @@ impl super::pid_calibrate::TuneHeater for TuneIo<'_> {
     }
 }
 
+/// A heater's sensor: an ADC sensor, or (stage 17) an SPI chip of
+/// spi_temperature
+pub enum HeaterSensor {
+    Adc(AdcSensor),
+    Spi(Rc<SpiSensor>),
+}
+
+impl HeaterSensor {
+    pub fn adc(&self) -> Option<&AdcSensor> {
+        match self {
+            HeaterSensor::Adc(a) => Some(a),
+            HeaterSensor::Spi(_) => None,
+        }
+    }
+}
+
 /// heaters.Heater
 pub struct Heater {
     /// config.get_name()
     pub name: String,
     pub short_name: String,
-    pub sensor: AdcSensor,
+    pub sensor: HeaterSensor,
     pub min_temp: f64,
     pub max_temp: f64,
     pub min_extrude_temp: f64,
@@ -238,7 +255,7 @@ pub struct Heater {
 impl Heater {
     // heaters.Heater.__init__ (the runtime part; the config reads are the
     // shape's)
-    fn new(c: &HeaterConfig, sensor: AdcSensor, mcu_pwm: Rc<McuPwm>, is_fileoutput: bool) -> Heater {
+    fn new(c: &HeaterConfig, sensor: HeaterSensor, mcu_pwm: Rc<McuPwm>, is_fileoutput: bool) -> Heater {
         let control = match c.control {
             ControlConfig::Watermark { max_delta } => Control::BangBang(ControlBangBang { heater_max_power: c.max_power, max_delta, heating: false }),
             ControlConfig::Pid { kp, ki, kd } => Control::Pid(ControlPID::new(kp, ki, kd, c.max_power, c.smooth_time)),
@@ -404,6 +421,14 @@ fn limit(p: &Printer, msg: String) {
 // (adc_temperature.PrinterADCtoTemperature) or MCU_pwm (Heater), made and
 // registered as the MCU's config callback where the Python constructs them
 fn hook_setup_pin(p: &mut Printer, pin_type: &str, pin: &Object) -> Result<Option<Object>> {
+    // multi_pin: a heater pin over several MCU pins (its pins were set up
+    // inside the multi_pin's setup_pin, here in their order)
+    if pin_type != "adc" && pin.downcast_ref::<kiln_config::modules::optional::MultiPin>().is_some() {
+        let Some((pins, _)) = super::output_pin::mcu_pins(p, pin, "heater_pin")? else { return Ok(None) };
+        let pwm = McuPwm::multi(&pins);
+        super::output_pin::register_gens(p, pwm.gens());
+        return Ok(Some(pwm));
+    }
     let Some(mp) = pin.downcast_ref::<McuPin>() else {
         // a pin on a chip that is not an MCU: the heater hook reports it
         return Ok(None);
@@ -429,15 +454,23 @@ fn hook_setup_pin(p: &mut Printer, pin_type: &str, pin: &Object) -> Result<Optio
 // register_sensor's TEMPERATURE_WAIT, the shutdown handler, the
 // extruder's M104/M109
 fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) -> Result<()> {
-    let Some(sensor) = AdcSensor::of(&c.sensor) else {
-        limit(p, format!("temperature sensor type '{}' (heater {})", c.sensor.sensor_type, c.name));
-        return Ok(());
+    let spi = c.sensor.runtime.clone().and_then(|o| o.downcast::<SpiSensor>().ok());
+    let sensor = match (spi, AdcSensor::of(&c.sensor)) {
+        (Some(s), _) => HeaterSensor::Spi(s),
+        (None, Some(a)) => HeaterSensor::Adc(a),
+        (None, None) => {
+            limit(p, format!("temperature sensor type '{}' (heater {})", c.sensor.sensor_type, c.name));
+            return Ok(());
+        }
     };
     let Some(mcu_pwm) = c.runtime.clone().and_then(|o| o.downcast::<McuPwm>().ok()) else {
         limit(p, format!("heater_pin '{}' not on an MCU (heater {})", c.heater_pin, c.name));
         return Ok(());
     };
-    sensor.setup_minmax(&c.sensor, c.min_temp, c.max_temp)?;
+    match &sensor {
+        HeaterSensor::Adc(a) => a.setup_minmax(&c.sensor, c.min_temp, c.max_temp)?,
+        HeaterSensor::Spi(s) => s.setup_minmax(c.min_temp, c.max_temp)?,
+    }
     mcu_pwm.setup_cycle_time(c.pwm_cycle_time, false);
     mcu_pwm.setup_max_duration(MAX_HEAT_TIME);
     let fileoutput = p.start_args.contains_key("debugoutput");
@@ -447,8 +480,14 @@ fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) ->
         st.heaters.len() - 1
     });
     // sensor.setup_callback(self.temperature_callback)
-    let adc = with_state(p, |st| st.heaters[i].sensor.mcu_adc.clone());
-    adc.setup_adc_callback(Rc::new(move |cx, samples| {
+    let adc = with_state(p, |st| match &st.heaters[i].sensor {
+        HeaterSensor::Adc(a) => Some(a.mcu_adc.clone()),
+        HeaterSensor::Spi(s) => {
+            s.target.set(Some(Target::Sensor(SensorRef::Heater(i))));
+            None
+        }
+    });
+    if let Some(adc) = adc { adc.setup_adc_callback(Rc::new(move |cx, samples| {
         pkg_h::state_of(cx).sensor_callback(SensorRef::Heater(i), samples);
         // PrinterExtruder.check_move reads heater.can_extrude (stage 7 S:
         // the motion extruder's flag had no writer, so cold extrusion was
@@ -456,7 +495,7 @@ fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) ->
         if let Some(h) = cx.downcast_mut::<Host>() {
             h.sync_can_extrude(i);
         }
-    }));
+    })); }
     p.gcode.set_mux_handler("SET_HEATER_TEMPERATURE", &CPyVal::Str(c.short_name.clone()), Cmd::Ported("SET_HEATER_TEMPERATURE"))?;
     p.gcode.set_mux_handler("TEMPERATURE_WAIT", &CPyVal::Str(config.get_name().to_string()), Cmd::Ported("TEMPERATURE_WAIT"))?;
     pkg_h::on_state(p, "klippy:shutdown", move |_, st, _| {
@@ -479,7 +518,7 @@ fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) ->
 pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("heaters").load_config.unwrap())(p, config)?;
     if let Some(ph) = o.downcast_ref::<sheaters::Heaters>() {
-        ph.borrow_mut().hooks = Some(Hooks { setup_pin: hook_setup_pin, heater: hook_heater });
+        ph.borrow_mut().hooks = Some(Hooks { setup_pin: hook_setup_pin, heater: hook_heater, spi_sensor: super::spi_temperature::hook_spi_sensor });
     }
     let fileoutput = p.start_args.contains_key("debugoutput");
     with_state(p, |st| st.fileoutput = fileoutput);
@@ -660,6 +699,10 @@ impl Host {
         }
         let sensor = if let Some(i) = self.pkg_h.heater_index(&sensor_name) {
             SensorRef::Heater(i)
+        } else if let Some(i) = self.pkg_h.heater_by_name(&sensor_name) {
+            // printer.lookup_object(sensor_name): a heater's object
+            // ("heater_generic chamber", stage 17)
+            SensorRef::Heater(i)
         } else if let Some(i) = self.pkg_h.sensors.iter().position(|s| s.full_name == sensor_name) {
             SensorRef::Generic(i)
         } else {
@@ -786,7 +829,7 @@ mod tests {
             mcu_cal: std::cell::Cell::new((0., 0.)),
             minmax: std::cell::Cell::new((0., 0.)),
         };
-        Heater::new(&c, sensor, McuPwm::new(1, "PA8", false), true)
+        Heater::new(&c, HeaterSensor::Adc(sensor), McuPwm::new(1, "PA8", false), true)
     }
 
     // texts as CPython formats them ('%.1f', '%.0f', '%.3f': half-even on

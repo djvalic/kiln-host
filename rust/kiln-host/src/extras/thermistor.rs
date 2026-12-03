@@ -43,7 +43,7 @@ pub fn calc_temp(pullup: f64, inline_resistor: f64, c1: f64, c2: f64, c3: f64, a
     let ln_r = py_log(r - inline_resistor)?;
     let inv_t = c1 + c2 * ln_r + c3 * py_pow(ln_r, 3.0);
     if inv_t == 0.0 {
-        return Err("ZeroDivisionError: float division by zero".into());
+        return Err("ZeroDivisionError: division by zero".into());
     }
     Ok(1.0 / inv_t + KELVIN_TO_CELSIUS)
 }

@@ -76,6 +76,9 @@ const DEFAULTSECT: &str = "DEFAULT";
 pub struct RawConfigParser {
     sections: OrderedMap<OrderedMap<Val>>,
     defaults: OrderedMap<Val>,
+    /// kiln-config only (stage 17, refusal texts): where each section's
+    /// first header is, "FILE:LINE" and the files that included it
+    pub origins: Vec<(String, String)>,
 }
 
 /// configparser `_Line`: the raw line, and `clean` (stripped, comments off)
@@ -154,6 +157,12 @@ struct ReadState {
 }
 
 impl RawConfigParser {
+    /// Where section `name`'s first header is: "FILE:LINE (included from
+    /// FILE:LINE, ...)" (None: no header read from a file, e.g. a default)
+    pub fn origin(&self, name: &str) -> Option<&str> {
+        self.origins.iter().find(|(s, _)| s == name).map(|(_, o)| o.as_str())
+    }
+
     pub fn new() -> RawConfigParser {
         RawConfigParser::default()
     }

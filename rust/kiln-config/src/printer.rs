@@ -71,12 +71,16 @@ pub struct Registry {
 }
 
 impl Registry {
+    // (not inlined: every module's registration would carry its own copy
+    // of the HashMap insert; the registry is built once at startup)
+    #[inline(never)]
     pub fn register(&mut self, name: &str, m: Module) {
         self.modules.insert(name.to_string(), m);
     }
 
     /// A runtime module in place of the config shape of the same name
     /// (the shape stays callable: `shape`)
+    #[inline(never)]
     pub fn override_module(&mut self, name: &str, m: Module) {
         match self.modules.insert(name.to_string(), m) {
             Some(old) => {
@@ -140,6 +144,8 @@ pub const NO_STATUS: &[&str] = &[
     "thermistor", "query_adc", "homing", "homing_override", "verify_heater", "pid_calibrate", "delayed_gcode",
     "pcb_fan_watch", "lis2dw", "resonance_tester", "input_shaper", "gcode_arcs", "respond", "statistics",
     "tuning_tower", "garbage_collection", "edge_trace", "bus",
+    // stage 15
+    "multi_pin", "axis_twist_compensation",
     // the oracle's test modules without get_status (kiln/edge_u1.py,
     // edge_p.py, edge_v.py; stage 8 F: objects/list in set 8 f-owner-ui)
     "edge_u1", "edge_p", "edge_v",
@@ -156,8 +162,14 @@ pub fn has_no_status(name: &str) -> bool {
     }
     let mut words = name.split(' ');
     let first = words.next().unwrap_or("");
-    if NO_STATUS_MODULE_ONLY.contains(&first) && words.next().is_some() {
+    let named = words.next().is_some();
+    if NO_STATUS_MODULE_ONLY.contains(&first) && named {
         return false;
+    }
+    // stage 15: endstop_phase's sections (EndstopPhase) have no status,
+    // its module object (EndstopPhases) has
+    if first == "endstop_phase" {
+        return named;
     }
     NO_STATUS.contains(&first)
 }
@@ -344,6 +356,8 @@ impl Printer {
         }
         self.shared.trace.borrow_mut().ctx.push(section.to_string());
         let r = self.load_module(config, section, has_default);
+        // a refusal names the innermost section and where it is
+        let r = r.map_err(|e| e.locate(section, config.origin(section).as_deref()));
         self.shared.trace.borrow_mut().ctx.pop();
         match &r {
             Err(e) => self.shared.trace.borrow_mut().set(i, "err", json!(e.msg)),
@@ -379,7 +393,7 @@ impl Printer {
                             self.objects.insert(section, obj.clone());
                             return Ok(Some(obj));
                         }
-                        return Err(Error::not_ported(&format!("klippy module '{module_name}' (section '{section}')")));
+                        return Err(Error::not_ported(&format!("klippy module '{module_name}'")));
                     }
                     None
                 }

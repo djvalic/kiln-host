@@ -33,6 +33,12 @@ pub struct State {
     pub skew: Option<Rc<RefCell<Skew>>>,
     /// stage 12: bed_screws.BedScrews
     pub bed_screws: Option<super::bed_screws::BedScrews>,
+    /// stage 15: axis_twist_compensation.AxisTwistCompensation
+    pub axis_twist: Option<super::axis_twist_compensation::AxisTwist>,
+    /// stage 15: endstop_phase.EndstopPhase sections and EndstopPhases
+    pub endstop_phase: Option<super::endstop_phase::EndstopPhases>,
+    /// stage 15: buttons.PrinterButtons and the gcode_buttons
+    pub buttons: Option<super::buttons::Buttons>,
     /// the steppers of the homing move being started or ended (its
     /// endstops' get_steppers(), names), for homing_heaters' check
     pub hmove_steppers: Vec<String>,
@@ -125,7 +131,7 @@ fn calc_skew_factor(ac: f64, bd: f64, ad: f64) -> Result<f64, CommandError> {
     let side = s2.sqrt() / 2.;
     let den = 2. * side * ad;
     if den == 0. {
-        return Err(crate::gcode::internal("ZeroDivisionError: float division by zero"));
+        return Err(crate::gcode::internal("ZeroDivisionError: division by zero"));
     }
     let c = (ac * ac - side * side - ad * ad) / den;
     if !(-1.0..=1.0).contains(&c) {
@@ -248,6 +254,16 @@ impl Host {
         let hh = self.opt.homing_heaters.as_mut().unwrap();
         if hh.disable_heaters.is_none() {
             hh.disable_heaters = Some(all_heaters);
+        }
+        // the homing moves look each name up with lookup_heater (short
+        // names): a heater_generic's object name ("heater_generic
+        // chamber", in the default list) raises klippy's "Unknown heater"
+        // at the first homing move (stage 17: not ported, refused here)
+        let names = hh.disable_heaters.clone().unwrap_or_default();
+        for n in names {
+            if self.pkg_h.heater_index(&n).is_none() {
+                return Err(crate::load::not_ported(format!("homing_heaters with heater '{n}' (klippy's Unknown heater error at homing)")));
+            }
         }
         Ok(())
     }
@@ -451,7 +467,21 @@ impl Host {
             "CALC_MEASURED_SKEW" => self.cmd_calc_measured_skew(gcmd),
             "SET_SKEW" => self.cmd_set_skew(gcmd),
             "SKEW_PROFILE" => self.cmd_skew_profile(gcmd),
-            _ => return self.bed_screws_command(name, gcmd),
+            _ => {
+                if let Some(r) = self.bed_screws_command(name, gcmd) {
+                    return Some(r);
+                }
+                if let Some(r) = self.axis_twist_command(name, gcmd) {
+                    return Some(r);
+                }
+                if let Some(r) = self.endstop_phase_command(name, gcmd) {
+                    return Some(r);
+                }
+                if name == "QUERY_BUTTON" {
+                    return Some(self.cmd_query_button(gcmd));
+                }
+                return None;
+            }
         })
     }
 
@@ -463,6 +493,7 @@ impl Host {
                 crate::pyval::PyVal::Str(self.opt.skew.as_ref().unwrap().borrow().current_profile_name.clone()),
             )])),
             "bed_screws" => self.bed_screws_status(),
+            "endstop_phase" => self.endstop_phase_status(name),
             _ => None,
         }
     }

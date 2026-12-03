@@ -119,7 +119,7 @@ pub struct ClockSyncRegression {
 
 /// A ZeroDivisionError of Python float maths
 fn zero_division() -> CommandError {
-    internal("ZeroDivisionError: float division by zero")
+    internal("ZeroDivisionError: division by zero")
 }
 
 impl ClockSyncRegression {

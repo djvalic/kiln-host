@@ -220,7 +220,7 @@ fn tmc_tstep_helper(config: &ConfigWrapper, velocity: f64) -> Result<Option<f64>
     let sconfig = config.getsection(&stepper_name_of(config));
     let (rd, spr) = parse_step_distance(&sconfig, None, false)?;
     if spr == 0.0 {
-        return Err(Error::internal("ZeroDivisionError", "float division by zero"));
+        return Err(Error::internal("ZeroDivisionError", "division by zero"));
     }
     Ok(Some(rd / spr))
 }

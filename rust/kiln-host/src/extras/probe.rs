@@ -12,8 +12,8 @@
 //!
 //! PROBE_CALIBRATE and ProbePointsHelper's manual probing are stage 7
 //! U2's (manual_probe.rs). Not ported: probe:z_virtual_endstop homing
-//! (M1's "not ported" error), probe:update_results handlers
-//! (axis_twist_compensation).
+//! (M1's "not ported" error). probe:update_results' handler is
+//! axis_twist_compensation's (stage 15).
 
 use kiln_config::configfile::ConfigWrapper;
 use kiln_config::modules::probe as sprobe;
@@ -394,7 +394,9 @@ impl Host {
             }
             Err(e) => return Err(e),
         };
-        // probe:update_results: no handler (axis_twist_compensation is not ported)
+        // Allow axis_twist_compensation to update results
+        // (probe:update_results; [probe] is not a nozzle probe)
+        let epos = self.axis_twist_update(epos)?;
         // Report results
         if gcmd.command != "G28" {
             self.respond_info(

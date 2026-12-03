@@ -69,6 +69,13 @@ pub struct ForceMove {
     pub steppers: Vec<usize>,
 }
 
+/// Which ExtruderStepper: the extruder's or an [extruder_stepper NAME]'s
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum EsKey {
+    Main,
+    Extra(usize),
+}
+
 /// extruder.py `ExtruderStepper`
 pub struct ExtruderStepper {
     pub stepper: usize,
@@ -165,6 +172,8 @@ pub struct Host {
     pub manual: Vec<ManualStepper>,
     pub force_move: Option<ForceMove>,
     pub extruder: Option<ExtruderStepper>,
+    /// stage 15: [extruder_stepper NAME]'s ExtruderSteppers
+    pub extruder_steppers: Vec<ExtruderStepper>,
     pub shaper: Option<InputShaper>,
     pub n_errors: u64,
     pub n_unknown: u64,
@@ -430,6 +439,7 @@ impl Host {
             manual: b.manual,
             force_move: b.force_move,
             extruder: b.extruder,
+            extruder_steppers: b.extruder_steppers,
             shaper: b.shaper,
             n_errors: 0,
             n_unknown: 0,
@@ -1157,9 +1167,37 @@ impl Host {
 
     // extruder.py ExtruderStepper
 
-    /// ExtruderStepper._set_pressure_advance
+    /// The ExtruderStepper of an extruder or [extruder_stepper NAME] by
+    /// its name (the mux value)
+    pub fn es_key(&self, name: &str) -> Option<EsKey> {
+        if self.extruder.as_ref().is_some_and(|e| e.name == name) {
+            return Some(EsKey::Main);
+        }
+        self.extruder_steppers.iter().position(|e| e.name == name).map(EsKey::Extra)
+    }
+
+    pub fn es(&self, k: EsKey) -> &ExtruderStepper {
+        match k {
+            EsKey::Main => self.extruder.as_ref().unwrap(),
+            EsKey::Extra(i) => &self.extruder_steppers[i],
+        }
+    }
+
+    pub fn es_mut(&mut self, k: EsKey) -> &mut ExtruderStepper {
+        match k {
+            EsKey::Main => self.extruder.as_mut().unwrap(),
+            EsKey::Extra(i) => &mut self.extruder_steppers[i],
+        }
+    }
+
+    /// ExtruderStepper._set_pressure_advance of the extruder's stepper
     pub fn set_pressure_advance(&mut self, pressure_advance: f64, smooth_time: f64) -> CResult {
-        let es = self.extruder.as_ref().unwrap();
+        self.set_pressure_advance_of(EsKey::Main, pressure_advance, smooth_time)
+    }
+
+    /// ExtruderStepper._set_pressure_advance
+    pub fn set_pressure_advance_of(&mut self, k: EsKey, pressure_advance: f64, smooth_time: f64) -> CResult {
+        let es = self.es(k);
         let mut old_smooth_time = es.smooth_time;
         if !py::truthy(es.pressure_advance) {
             old_smooth_time = 0.;
@@ -1184,7 +1222,7 @@ impl Host {
             };
             self.mh.th.register_lookahead_callback(id);
         }
-        let es = self.extruder.as_mut().unwrap();
+        let es = self.es_mut(k);
         es.pressure_advance = pressure_advance;
         es.smooth_time = smooth_time;
         Ok(())
@@ -1192,24 +1230,26 @@ impl Host {
 
     // extruder.ExtruderStepper.cmd_SYNC_EXTRUDER_MOTION
     fn cmd_sync_extruder_motion(&mut self, gcmd: &GCodeCommand, name: &str) -> CResult {
+        let k = self.es_key(name).ok_or_else(|| cerr(format!("kiln-host: no extruder stepper '{name}'")))?;
         let ename = gcmd.get("MOTION_QUEUE", None)?.unwrap();
-        self.extruder_sync_to(&ename)?;
+        self.extruder_sync_to(k, &ename)?;
         self.respond_info(&format!("Extruder '{name}' now syncing with '{ename}'"), true);
         Ok(())
     }
 
     // extruder.ExtruderStepper.sync_to_extruder(extruder_name)
-    fn extruder_sync_to(&mut self, extruder_name: &str) -> CResult {
+    pub fn extruder_sync_to(&mut self, k: EsKey, extruder_name: &str) -> CResult {
         toolhead::flush_step_generation(self)?;
-        let s = self.extruder.as_ref().unwrap().stepper;
+        let s = self.es(k).stepper;
         if extruder_name.is_empty() {
             self.w.borrow_mut().steppers[s].set_trapq(None);
-            self.extruder.as_mut().unwrap().motion_queue = None;
+            self.es_mut(k).motion_queue = None;
             self.mh.th.check_step_generation_scan_windows();
             return Ok(());
         }
         // lookup_object(name) must be a PrinterExtruder: kiln-host's one
-        if extruder_name != self.extruder.as_ref().unwrap().name {
+        // ("extruder", the toolhead's)
+        if extruder_name != "extruder" || self.mh.th.get_extruder().trapq().is_none() {
             return Err(cerr(format!("'{extruder_name}' is not a valid extruder.")));
         }
         let last_position = {
@@ -1224,7 +1264,7 @@ impl Host {
             st.set_position([last_position, 0., 0.]);
             st.set_trapq(Some(tq));
         }
-        self.extruder.as_mut().unwrap().motion_queue = Some(extruder_name.to_string());
+        self.es_mut(k).motion_queue = Some(extruder_name.to_string());
         self.mh.th.check_step_generation_scan_windows();
         Ok(())
     }
@@ -1232,7 +1272,8 @@ impl Host {
     // extruder.ExtruderStepper.cmd_SET_E_ROTATION_DISTANCE (the extruder's
     // name: the mux value, as its one registration)
     fn cmd_set_e_rotation_distance(&mut self, gcmd: &GCodeCommand, name: &str) -> CResult {
-        let s = self.extruder.as_ref().unwrap().stepper;
+        let k = self.es_key(name).ok_or_else(|| cerr(format!("kiln-host: no extruder stepper '{name}'")))?;
+        let s = self.es(k).stepper;
         let mut rotation_dist = match gcmd.get_float("DISTANCE", Some(None), Check::NONE)? {
             Some(mut rotation_dist) => {
                 if rotation_dist == 0. {
@@ -1273,6 +1314,10 @@ impl Host {
 
     /// cmd_default_SET_PRESSURE_ADVANCE / cmd_SET_PRESSURE_ADVANCE
     fn cmd_set_pressure_advance(&mut self, gcmd: &GCodeCommand) -> CResult {
+        let k = match self.mux_value.as_deref() {
+            None => EsKey::Main,
+            Some(n) => self.es_key(n).ok_or_else(|| cerr(format!("kiln-host: no extruder stepper '{n}'")))?,
+        };
         if self.mux_value.is_none() {
             // cmd_default_SET_PRESSURE_ADVANCE: the extruder stepper must
             // move on the toolhead extruder's trapq
@@ -1284,7 +1329,7 @@ impl Host {
                 return Err(cerr("Unable to infer active extruder stepper"));
             }
         }
-        let es = self.extruder.as_ref().unwrap();
+        let es = self.es(k);
         let pressure_advance =
             gcmd.get_float("ADVANCE", Some(Some(es.pressure_advance)), Check::minval(0.))?.unwrap();
         let smooth_time = gcmd
@@ -1294,14 +1339,14 @@ impl Host {
                 Check { minval: Some(Num::F(0.)), maxval: Some(Num::F(0.200)), ..Check::NONE },
             )?
             .unwrap();
-        self.set_pressure_advance(pressure_advance, smooth_time)?;
+        self.set_pressure_advance_of(k, pressure_advance, smooth_time)?;
         let msg = format!(
             "pressure_advance: {}\npressure_advance_smooth_time: {}",
             py::fmt_f(pressure_advance, 6),
             py::fmt_f(smooth_time, 6)
         );
         // printer.set_rollover_info(name, "%s: %s" % (name, msg)): logged
-        log::info(&format!("extruder: {msg}"));
+        log::info(&format!("{}: {msg}", self.es(k).name));
         self.respond_info(&msg, false);
         Ok(())
     }

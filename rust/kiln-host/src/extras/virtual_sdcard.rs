@@ -12,6 +12,9 @@
 //! read(8192) one readinto of 8192 bytes per chunk until 8192 characters
 //! or end of file.
 //!
+//! On a shutdown (klippy:analyze_shutdown) the work loop stops and a
+//! callback logs the file around the current line, as klippy.
+//!
 //! Stubbed for stage 5: `on_error_gcode` is a template; only plain text
 //! is run (Kiln's is TURN_OFF_HEATERS, a heaters command with nothing to
 //! do in these runs).
@@ -121,11 +124,8 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         work_timer: None,
         on_error_gcode: c.on_error_gcode.script.clone(),
     });
-    // _handle_analyze_shutdown
     load::on(p, "klippy:analyze_shutdown", |h, _| {
-        if h.vsd.as_ref().is_some_and(|v| v.is_active()) {
-            log::error("kiln-host: virtual_sdcard's shutdown dump is not ported");
-        }
+        h.sd_handle_analyze_shutdown();
         Ok(())
     });
     Ok(Rc::new(c))
@@ -237,22 +237,40 @@ impl Host {
 
     /// TextIOWrapper.read(8192)
     fn sd_read(&mut self) -> Result<String, String> {
+        self.sd_read_n(8192)
+    }
+
+    /// TextIOWrapper.read(size): one readinto of 8192 bytes per chunk
+    /// until size characters or end of file
+    fn sd_read_n(&mut self, size: usize) -> Result<String, String> {
         const SIZE: usize = 8192;
         let mut result: Vec<char> = Vec::new();
         {
-            let f = self.vsd().current_file.as_mut().unwrap();
-            let n = SIZE.min(f.decoded.len());
+            let Some(f) = self.vsd().current_file.as_mut() else {
+                return Err("ValueError".into());
+            };
+            let n = size.min(f.decoded.len());
             result.extend(f.decoded.drain(..n));
         }
         let mut eof = false;
-        while result.len() < SIZE && !eof {
-            // _read_chunk: buffer.read1(8192) -> one raw readinto
+        while result.len() < size && !eof {
+            // _read_chunk: buffer.read1(8192) -> one raw readinto (made
+            // when submitted, the result after the wait)
+            let chunk = {
+                let Some(f) = self.vsd().current_file.as_mut() else {
+                    return Err("ValueError".into());
+                };
+                let n = SIZE.min(f.data.len() - f.raw_pos);
+                let chunk = f.data[f.raw_pos..f.raw_pos + n].to_vec();
+                f.raw_pos += n;
+                chunk
+            };
             self.executor_wait();
-            let f = self.vsd().current_file.as_mut().unwrap();
-            let n = SIZE.min(f.data.len() - f.raw_pos);
-            let chunk = f.data[f.raw_pos..f.raw_pos + n].to_vec();
-            f.raw_pos += n;
-            eof = n == 0;
+            let Some(f) = self.vsd().current_file.as_mut() else {
+                // closed meanwhile (ValueError)
+                return Err("ValueError".into());
+            };
+            eof = chunk.is_empty();
             let mut bytes = std::mem::take(&mut f.carry);
             bytes.extend(chunk);
             let (text, rest) = match std::str::from_utf8(&bytes) {
@@ -270,7 +288,7 @@ impl Host {
             }
             f.carry = rest;
             f.decoded.extend(text.chars());
-            let want = SIZE - result.len();
+            let want = size - result.len();
             let n = want.min(f.decoded.len());
             result.extend(f.decoded.drain(..n));
         }
@@ -280,10 +298,11 @@ impl Host {
     /// TextIOWrapper.seek(pos): flush, seekable, seek
     fn sd_seek(&mut self, pos: i128) {
         self.executor_calls(3);
-        let f = self.vsd().current_file.as_mut().unwrap();
-        f.raw_pos = (pos.max(0) as usize).min(f.data.len());
-        f.decoded.clear();
-        f.carry.clear();
+        if let Some(f) = self.vsd().current_file.as_mut() {
+            f.raw_pos = (pos.max(0) as usize).min(f.data.len());
+            f.decoded.clear();
+            f.carry.clear();
+        }
     }
 
     /// current_file.close(): flush, flush, close
@@ -432,6 +451,54 @@ impl Host {
     }
 
     // ---- virtual_sdcard.py ----
+
+    /// _handle_analyze_shutdown(msg, details): stop the work loop and log
+    /// the file around the current line from a reactor callback
+    fn sd_handle_analyze_shutdown(&mut self) {
+        if self.vsd.as_ref().is_none_or(|v| v.work_timer.is_none()) {
+            return;
+        }
+        let file_position = self.vsd().file_position;
+        self.vsd().must_pause_work = true;
+        self.reactor.register_callback("log_debug_data", move |h: &mut Host, _| h.sd_log_debug_data(file_position), NOW);
+    }
+
+    /// _handle_analyze_shutdown's log_debug_data(eventtime)
+    fn sd_log_debug_data(&mut self, file_position: i128) {
+        // klippy keeps the file object: closed, its seek raises. The
+        // work loop may be waiting for a read of the same file (CPython
+        // 3.14's BufferedReader doesn't refuse the second greenlet): the
+        // two share its position, as here.
+        let closed = || log::exception("virtual_sdcard shutdown read", "ValueError", "I/O operation on closed file.");
+        if self.vsd().current_file.is_none() {
+            closed();
+            return;
+        }
+        let readpos = (file_position - 1024).max(0);
+        let readcount = (file_position - readpos) as usize;
+        self.sd_seek(readpos);
+        if self.vsd().current_file.is_none() {
+            closed();
+            return;
+        }
+        let data: Vec<char> = match self.sd_read_n(readcount + 128) {
+            Ok(d) => d.chars().collect(),
+            Err(_) => {
+                // (a UnicodeDecodeError: logged without its text, as the
+                // work loop's "virtual_sdcard read")
+                log::error("virtual_sdcard shutdown read");
+                return;
+            }
+        };
+        let k = readcount.min(data.len());
+        let before: String = data[..k].iter().collect();
+        let after: String = data[k..].iter().collect();
+        log::info(&format!(
+            "Virtual sdcard ({readpos}): {}\nUpcoming ({file_position}): {}",
+            kiln_py::repr_str(&before),
+            kiln_py::repr_str(&after)
+        ));
+    }
 
     fn set_work_timer(&mut self, t: Option<kiln_reactor::Timer<Host>>) {
         self.vsd().work_timer = t;

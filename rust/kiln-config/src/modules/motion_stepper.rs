@@ -146,7 +146,7 @@ fn parse_gear_ratio(config: &ConfigWrapper, note_valid: bool) -> Result<f64> {
         let g1 = it.first().and_then(PyVal::as_f64).unwrap_or(0.0);
         let g2 = it.get(1).and_then(PyVal::as_f64).unwrap_or(0.0);
         if g2 == 0.0 {
-            return Err(Error::internal("ZeroDivisionError", "float division by zero"));
+            return Err(Error::internal("ZeroDivisionError", "division by zero"));
         }
         result *= g1 / g2;
     }
@@ -186,7 +186,8 @@ pub fn printer_stepper(p: &mut Printer, config: &ConfigWrapper, units_in_radians
     let dir = p.lookup_pin(&dir_pin, true, false, None)?;
     let (rotation_dist, steps_per_rotation) = parse_step_distance(config, Some(units_in_radians), true)?;
     let step_pulse_duration = config.getfloat("step_pulse_duration").none().minval(0.0).maxval(0.001).of()?;
-    // MCU_stepper.__init__
+    // MCU_stepper.__init__ (mcu.create_oid() on the step pin's chip)
+    crate::pins::multi_pin_attr(&step, "create_oid")?;
     if dir.chip_name != step.chip_name {
         return Err(Error::config("Stepper dir pin must be on same mcu as step pin"));
     }

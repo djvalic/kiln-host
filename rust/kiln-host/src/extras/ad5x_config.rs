@@ -53,10 +53,10 @@ pub fn skipped_message(cmd: &str, mesh_owner: Option<&str>) -> String {
         let mut msg = String::from("BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). ");
         match mesh_owner.filter(|o| !o.is_empty()) {
             Some(o) => msg.push_str(&format!(
-                "This BED_MESH_CALIBRATE comes from {o}: remove that include (Kiln's PRINT_START meshes the print area itself) rather than setting variable_mesh_every_print: 0, as with it no full mesh saves the centre Z, so the stock Z check compares against an old one or stops with \"no saved centre Z\". "
+                "This BED_MESH_CALIBRATE comes from {o}: remove that include (Kiln's PRINT_START meshes the print area itself) rather than KILN_Z_MODE MODE=stock or MODE=auto, as with it no full mesh saves the centre Z, so the centre check compares against an old one, stops with \"no saved centre Z\" or (auto) meshes every print. "
             )),
             None => msg.push_str(
-                "To have the slicer's mesh instead, set variable_mesh_every_print: 0 under [gcode_macro PRINT_START] in local.cfg, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the centre Z, and the stock Z check stops with \"no saved centre Z\" (or uses an old one). ",
+                "To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the centre Z, and the stock Z check stops with \"no saved centre Z\" (or uses an old one). ",
             ),
         }
         return msg + "BED_MESH_CALIBRATE FORCE=1 meshes anyway.";
@@ -453,7 +453,7 @@ pub fn override_warnings(h: &mut Host) -> Vec<String> {
         let where_ = origin(h, "gcode_macro bed_mesh_calibrate", "Adaptive_Meshing.cfg");
         cfg(h).mesh_owner = Some(where_.clone());
         out.push(format!(
-            "BED_MESH_CALIBRATE is replaced by {where_} (issue #73). Kiln OS already meshes the print area at every PRINT_START; with this macro that mesh (and every other one: console, screen, setup wizard) runs without Kiln's strain gauge tare before probing, and a full mesh no longer saves the centre Z that the stock Z check needs (so don't turn mesh_every_print off while it is included). A BED_MESH_CALIBRATE from the slicer after PRINT_START's mesh is skipped during the print. Remove that include (or the section) to get Kiln's macro back."
+            "BED_MESH_CALIBRATE is replaced by {where_} (issue #73). Kiln OS already meshes the print area at every PRINT_START; with this macro that mesh (and every other one: console, screen, setup wizard) runs without Kiln's strain gauge tare before probing, and a full mesh no longer saves the centre Z that the stock and auto Z checks need (so keep KILN_Z_MODE at mesh while it is included). A BED_MESH_CALIBRATE from the slicer after PRINT_START's mesh is skipped during the print. Remove that include (or the section) to get Kiln's macro back."
         ));
     }
     let sec = settings.get("gcode_macro line_purge");

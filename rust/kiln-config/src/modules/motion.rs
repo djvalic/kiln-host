@@ -309,12 +309,180 @@ fn cartesian_kinematics(p: &mut Printer, config: &ConfigWrapper, th: &(f64, f64)
     max_z_limits(config, th, rails)
 }
 
+/// generic_cartesian.VALID_AXES
+const VALID_AXES: [&str; 3] = ["x", "y", "z"];
+
+// kinematics/kinematic_stepper.parse_carriages_string(carriages_str,
+// printer_carriages, parse_error): the coefficients and the carriages
+// referenced (indexes into `names`, whose axes are `axes`)
+pub fn parse_carriages_string(carriages_str: &str, names: &[String], axes: &[usize]) -> Result<([f64; 3], Vec<usize>)> {
+    let b = carriages_str.as_bytes();
+    let mut nxt = 0usize;
+    let mut coeffs = [0.0f64; 3];
+    let mut ref_carriages = Vec::new();
+    while nxt < carriages_str.len() {
+        // pat.search(carriages_str, nxt+1): the next '+' or '-'
+        let end = (nxt + 1..b.len()).find(|&k| b[k] == b'+' || b[k] == b'-').unwrap_or(b.len());
+        let term = crate::py::strip(&carriages_str[nxt..end]).to_string();
+        let mut term_lst: Vec<String> = term.split('*').map(str::to_string).collect();
+        if term_lst.len() != 1 && term_lst.len() != 2 {
+            return Err(Error::config(format!("Invalid term '{term}' in '{carriages_str}'")));
+        }
+        let coeff;
+        if term_lst.len() == 2 {
+            coeff = crate::py::parse_float(&term_lst[0]).map_err(|_| Error::config(format!("Invalid float '{}'", term_lst[0])))?;
+        } else {
+            coeff = if term_lst[0].starts_with('-') { -1. } else { 1. };
+            if term_lst[0].starts_with('-') || term_lst[0].starts_with('+') {
+                term_lst[0] = term_lst[0][1..].to_string();
+            }
+        }
+        let c = term_lst.last().unwrap();
+        let Some(k) = names.iter().position(|n| n == c) else {
+            return Err(Error::config(format!("Invalid '{c}' carriage referenced in '{carriages_str}'")));
+        };
+        let j = axes[k];
+        if coeffs[j] != 0. {
+            return Err(Error::config(format!("Axis '{}' was referenced multiple times by carriages in '{carriages_str}'", VALID_AXES[j])));
+        }
+        coeffs[j] = coeff;
+        ref_carriages.push(k);
+        nxt = end;
+    }
+    Ok((coeffs, ref_carriages))
+}
+
+// mathutil.gaussian_solve(a, [[]] * len(a)): whether it is None (a pivot
+// below 1e-10); the right-hand sides are empty
+fn gaussian_singular(a: &[Vec<f64>]) -> bool {
+    let mut m: Vec<Vec<f64>> = a.to_vec();
+    let rows_m = m.len();
+    for i in (0..rows_m).rev() {
+        // Find a pivot and swap the corresponding rows
+        let abs_col: Vec<f64> = m[..i + 1].iter().map(|m_j| m_j[i].abs()).collect();
+        let mx = kiln_motion::py::max_of(&abs_col);
+        let j = abs_col.iter().position(|&v| v == mx).unwrap_or(0);
+        if i != j {
+            m.swap(i, j);
+        }
+        // Scale the i-th row (and drop last column)
+        let m_i = m[i].clone();
+        if m_i[i].abs() < 1e-10 {
+            return true;
+        }
+        let recipr = 1. / m_i[i];
+        let m_i: Vec<f64> = m_i[..i].iter().map(|v| v * recipr).collect();
+        m[i] = m_i.clone();
+        // Zero-out the last column in rows prior to i, and remove last column
+        for j in 0..i {
+            let c = m[j][i];
+            m[j] = m[j].iter().zip(&m_i).map(|(m_j_k, m_i_k)| m_j_k - c * m_i_k).collect();
+        }
+    }
+    false
+}
+
+// kinematics/generic_cartesian.GenericCartesianKinematics.__init__ (its
+// config: carriages, kinematic steppers and the checks; no
+// dual_carriage or extra_carriage, which need a second carriage or
+// endstop the AD5X has not)
+fn generic_cartesian_kinematics(p: &mut Printer, config: &ConfigWrapper, th: &(f64, f64)) -> Result<Kinematics> {
+    // _load_kinematics
+    let mut rails: Vec<PrinterRail> = Vec::new();
+    let mut axes: Vec<usize> = Vec::new();
+    for mcconfig in config.get_prefix_sections("carriage ") {
+        // MainCarriage.__init__
+        let rail = PrinterRail::new(p, &mcconfig, true, None, false)?;
+        let carriage_name = rail.get_name(true);
+        let choices = || crate::configfile::Choices::List(VALID_AXES.iter().map(|&a| a.into()).collect());
+        let axis_name = if VALID_AXES.contains(&carriage_name.as_str()) {
+            mcconfig.getchoice("axis", choices()).d(carriage_name.as_str()).s()?
+        } else {
+            mcconfig.getchoice("axis", choices()).s()?
+        };
+        axes.push(VALID_AXES.iter().position(|&a| a == axis_name).unwrap_or(0));
+        rails.push(rail);
+    }
+    for (axis, axis_name) in VALID_AXES.iter().enumerate() {
+        let dups: Vec<String> = rails.iter().zip(&axes).filter(|(_, a)| **a == axis).map(|(r, _)| r.get_name(true)).collect();
+        if dups.len() > 1 {
+            return Err(Error::config(format!("Axis '{axis_name}' is set for multiple primary carriages ({})", dups.join(", "))));
+        } else if dups.is_empty() {
+            return Err(Error::config(format!("No carriage defined for axis '{axis_name}'")));
+        }
+    }
+    if !config.get_prefix_sections("dual_carriage ").is_empty() {
+        return Err(Error::not_ported("generic_cartesian dual_carriage (idex_modes)"));
+    }
+    let names: Vec<String> = rails.iter().map(|r| r.get_name(true)).collect();
+    for (k, name) in names.iter().enumerate() {
+        if names[..k].contains(name) {
+            return Err(Error::config(format!("Redefinition of carriage {name}")));
+        }
+    }
+    if !config.get_prefix_sections("extra_carriage ").is_empty() {
+        return Err(Error::not_ported("generic_cartesian extra_carriage"));
+    }
+    // _load_steppers: KinematicStepper of each [stepper NAME]
+    let mut kin_coeffs: Vec<[f64; 3]> = Vec::new();
+    let mut referenced = vec![false; names.len()];
+    for c in config.get_prefix_sections("stepper ") {
+        let stepper = printer_stepper(p, &c, false)?;
+        let cs = c.get("carriages").s()?;
+        let (coeffs, carriages) = parse_carriages_string(&cs, &names, &axes)?;
+        if coeffs.iter().all(|&v| v == 0.) {
+            return Err(Error::config(format!("'{}' must provide a valid 'carriages' configuration", stepper.get_name(false))));
+        }
+        // Add stepper to the carriages it references
+        for &k in &carriages {
+            rails[k].add_stepper(p, stepper.clone(), None, None)?;
+            referenced[k] = true;
+        }
+        kin_coeffs.push(coeffs);
+    }
+    // _check_carriages_references
+    let unref: Vec<&str> = names.iter().zip(&referenced).filter(|(_, r)| !**r).map(|(n, _)| n.as_str()).collect();
+    if !unref.is_empty() {
+        return Err(Error::config(format!("Carriage(s) {} must be referenced by some stepper(s)", unref.join(", "))));
+    }
+    // _check_multi_mcu_homing: a carriage's one endstop and its steppers
+    for r in &rails {
+        let mut mcus: Vec<&str> = Vec::new();
+        for s in &r.steppers {
+            if !mcus.contains(&s.mcu.as_str()) {
+                mcus.push(&s.mcu);
+            }
+        }
+        if mcus.len() > 1 {
+            return Err(Error::config(format!("Multi-mcu homing not supported on multi-mcu shared carriage {}", r.endstops[0].1)));
+        }
+    }
+    // _check_kinematics: mtm = transp(matr) * matr must be solvable
+    let mut mtm = vec![vec![0.0f64; 3]; 3];
+    for (i, row) in mtm.iter_mut().enumerate() {
+        for (j, v) in row.iter_mut().enumerate() {
+            let prods: Vec<f64> = kin_coeffs.iter().map(|c| c[i] * c[j]).collect();
+            *v = kiln_motion::py::sum(&prods);
+        }
+    }
+    if gaussian_singular(&mtm) {
+        return Err(Error::config(
+            "Verify configured stepper(s) and their 'carriages' specifications, the current configuration does not allow independent movements of all printer axes.",
+        ));
+    }
+    let k = max_z_limits(config, th, rails)?;
+    p.lookup_object("gcode")?;
+    p.register_command("SET_STEPPER_CARRIAGES")?;
+    Ok(k)
+}
+
 // toolhead.ToolHead.__init__: the kinematics part
 fn load_kinematics(p: &mut Printer, config: &ConfigWrapper, kin_name: &str, th: &(f64, f64)) -> Result<Kinematics> {
     let r = match kin_name {
         "corexy" => core_kinematics(p, config, th, (0, 1)),
         "corexz" => core_kinematics(p, config, th, (0, 2)),
         "cartesian" => cartesian_kinematics(p, config, th),
+        "generic_cartesian" => generic_cartesian_kinematics(p, config, th),
         "none" => Ok(Kinematics { rails: Vec::new(), max_z_velocity: 0.0, max_z_accel: 0.0 }),
         k if KLIPPY_KINEMATICS.contains(&k) && !["extruder", "idex_modes", "kinematic_stepper"].contains(&k) => {
             Err(Error::not_ported(&format!("kinematics '{k}'")))
@@ -350,7 +518,7 @@ pub struct ExtruderStepper {
 }
 
 // kinematics/extruder.ExtruderStepper.__init__
-fn extruder_stepper_new(p: &mut Printer, config: &ConfigWrapper) -> Result<ExtruderStepper> {
+pub fn extruder_stepper_new(p: &mut Printer, config: &ConfigWrapper) -> Result<ExtruderStepper> {
     let name = config.get_name().split(crate::py::isspace).filter(|s| !s.is_empty()).last().unwrap_or("").to_string();
     let pressure_advance = config.getfloat("pressure_advance").d(0.0).minval(0.0).f()?;
     let pressure_advance_smooth_time = config.getfloat("pressure_advance_smooth_time").d(0.040).above(0.0).maxval(0.200).f()?;
@@ -476,4 +644,39 @@ pub fn toolhead_add_steps(
         p.load_object(config, m)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod generic_cartesian_tests {
+    use super::*;
+
+    // values from the pinned klippy's kinematic_stepper.parse_carriages_string
+    #[test]
+    fn carriages_strings() {
+        let names: Vec<String> = ["x", "y", "z"].iter().map(|s| s.to_string()).collect();
+        let axes = [0, 1, 2];
+        let ok = |s: &str| parse_carriages_string(s, &names, &axes).unwrap();
+        let err = |s: &str| parse_carriages_string(s, &names, &axes).unwrap_err().msg;
+        assert_eq!(ok("x+y"), ([1., 1., 0.], vec![0, 1]));
+        assert_eq!(ok("x-y"), ([1., -1., 0.], vec![0, 1]));
+        assert_eq!(ok("-0.5*x+2*y"), ([-0.5, 2., 0.], vec![0, 1]));
+        assert_eq!(ok("z"), ([0., 0., 1.], vec![2]));
+        assert_eq!(ok(""), ([0., 0., 0.], vec![]));
+        assert_eq!(err("x-2*x"), "Axis 'x' was referenced multiple times by carriages in 'x-2*x'");
+        assert_eq!(err("x + y"), "Invalid ' y' carriage referenced in 'x + y'");
+        assert_eq!(err("x+q"), "Invalid 'q' carriage referenced in 'x+q'");
+        assert_eq!(err("2*3*x"), "Invalid term '2*3*x' in '2*3*x'");
+        assert_eq!(err("x-abc*y"), "Invalid float '-abc'");
+    }
+
+    // mathutil.gaussian_solve(transp(m) * m, [[]] * 3) is None
+    #[test]
+    fn singular() {
+        let mtm = |rows: &[[f64; 3]]| -> Vec<Vec<f64>> {
+            (0..3).map(|i| (0..3).map(|j| rows.iter().map(|r| r[i] * r[j]).sum()).collect()).collect()
+        };
+        assert!(!gaussian_singular(&mtm(&[[1., 1., 0.], [1., -1., 0.], [0., 0., 1.]])));
+        assert!(gaussian_singular(&mtm(&[[2., 2., 0.], [1., 1., 0.], [0., 0., 1.]])));
+        assert!(gaussian_singular(&mtm(&[[1., 0., 0.], [0., 1., 0.]])));
+    }
 }

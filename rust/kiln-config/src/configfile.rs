@@ -679,6 +679,11 @@ impl ConfigWrapper {
         ConfigWrapper { section: section.to_string(), ..self.clone() }
     }
 
+    /// Where a section's header is (kiln-config only, refusal texts)
+    pub fn origin(&self, section: &str) -> Option<String> {
+        self.fileconfig.origin(section).map(str::to_string)
+    }
+
     /// ConfigWrapper.has_section
     pub fn has_section(&self, section: &str) -> bool {
         let v = self.fileconfig.has_section(section);
@@ -781,7 +786,7 @@ pub fn build_fileconfig(data: &str, filename: &str) -> Result<RawConfigParser> {
 }
 
 // ConfigFileReader._resolve_include
-fn resolve_include(source_filename: &str, include_spec: &str, fc: &mut RawConfigParser, visited: &mut Vec<String>) -> Result<Vec<String>> {
+fn resolve_include(source_filename: &str, include_spec: &str, fc: &mut RawConfigParser, visited: &mut Vec<String>, chain: &mut Vec<String>) -> Result<Vec<String>> {
     let dirname = pyos::dirname(source_filename);
     let include_spec = py::strip(include_spec);
     let include_glob = pyos::join(&dirname, include_spec);
@@ -792,20 +797,22 @@ fn resolve_include(source_filename: &str, include_spec: &str, fc: &mut RawConfig
     include_filenames.sort();
     for f in &include_filenames {
         let data = read_config_file(f)?;
-        parse_config(&data, f, fc, visited)?;
+        parse_config(&data, f, fc, visited, chain)?;
     }
     Ok(include_filenames)
 }
 
 // ConfigFileReader._parse_config
-fn parse_config(data: &str, filename: &str, fc: &mut RawConfigParser, visited: &mut Vec<String>) -> Result<()> {
+// (chain: the include lines that led here, innermost last: kiln-config's
+// section origins)
+fn parse_config(data: &str, filename: &str, fc: &mut RawConfigParser, visited: &mut Vec<String>, chain: &mut Vec<String>) -> Result<()> {
     let path = pyos::abspath(filename);
     if visited.contains(&path) {
         return Err(Error::config(format!("Recursive include of config file '{filename}'")));
     }
     visited.push(path.clone());
     let mut buf: Vec<&str> = Vec::new();
-    for line in data.split('\n') {
+    for (lineno, line) in data.split('\n').enumerate() {
         let line = match line.find('#') {
             Some(p) => &line[..p],
             None => line,
@@ -822,8 +829,21 @@ fn parse_config(data: &str, filename: &str, fc: &mut RawConfigParser, visited: &
             append_fileconfig(fc, &buf.join("\n"), filename)?;
             buf.clear();
             let spec = py::strip(spec).to_string();
-            resolve_include(filename, &spec, fc, visited)?;
+            chain.push(format!("{filename}:{}", lineno + 1));
+            let r = resolve_include(filename, &spec, fc, visited, chain);
+            chain.pop();
+            r?;
         } else {
+            if let Some(h) = header
+                && fc.origin(h).is_none()
+            {
+                let mut o = format!("{filename}:{}", lineno + 1);
+                if !chain.is_empty() {
+                    let from: Vec<&str> = chain.iter().rev().map(String::as_str).collect();
+                    o = format!("{o} (included from {})", from.join(", "));
+                }
+                fc.origins.push((h.to_string(), o));
+            }
             buf.push(line);
         }
     }
@@ -835,7 +855,7 @@ fn parse_config(data: &str, filename: &str, fc: &mut RawConfigParser, visited: &
 /// ConfigFileReader.build_fileconfig_with_includes
 pub fn build_fileconfig_with_includes(data: &str, filename: &str) -> Result<RawConfigParser> {
     let mut fc = RawConfigParser::new();
-    parse_config(data, filename, &mut fc, &mut Vec::new())?;
+    parse_config(data, filename, &mut fc, &mut Vec::new(), &mut Vec::new())?;
     Ok(fc)
 }
 

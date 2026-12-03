@@ -27,6 +27,10 @@ pub struct Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// The end of every refusal's text (the owner's rule, 2026-12-02: no
+/// hardware judgement, one text for anything kiln-host can't run yet)
+pub const NOT_PORTED: &str = "is not ported to kiln-host yet";
+
 impl Error {
     pub fn config(msg: impl Into<String>) -> Error {
         Error { kind: ErrorKind::Config, msg: msg.into() }
@@ -41,7 +45,24 @@ impl Error {
         Error { kind: ErrorKind::Internal(pytype.into()), msg: msg.into() }
     }
     pub fn not_ported(what: &str) -> Error {
-        Error { kind: ErrorKind::NotPorted, msg: format!("kiln-config: {what} is not ported yet") }
+        Error { kind: ErrorKind::NotPorted, msg: format!("kiln-config: {what} {NOT_PORTED}") }
+    }
+    /// A refusal with the section it came from (stage 17): "kiln-host:
+    /// [SECTION] (FILE:LINE (included from FILE:LINE, ...)): WHAT is not
+    /// ported to kiln-host yet", one line (S61klipper keeps the last line
+    /// of kiln-host's stderr). Set once, by the innermost section loading;
+    /// other errors are returned as they are.
+    pub fn locate(self, section: &str, origin: Option<&str>) -> Error {
+        if self.kind != ErrorKind::NotPorted || self.msg.starts_with("kiln-host: [") {
+            return self;
+        }
+        let what = self.msg.strip_prefix("kiln-config: ").or_else(|| self.msg.strip_prefix("kiln-host: ")).unwrap_or(&self.msg);
+        let what = what.strip_suffix(&format!(" {NOT_PORTED}")).unwrap_or(what);
+        let loc = match origin {
+            Some(o) => format!("[{section}] ({o})"),
+            None => format!("[{section}]"),
+        };
+        Error { kind: ErrorKind::NotPorted, msg: format!("kiln-host: {loc}: {what} {NOT_PORTED}") }
     }
     /// klippy.py `_connect`: the first line of the state message
     pub fn state_text(&self) -> String {

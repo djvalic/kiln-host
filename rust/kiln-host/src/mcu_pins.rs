@@ -103,11 +103,21 @@ impl McuCommand {
         McuCommand { msgformat, cq: CommandQueue::alloc(), mf: OnceCell::new() }
     }
 
+    /// A command on a queue another command shares (`cq=cmd_queue`)
+    pub fn with_cq(msgformat: &'static str, cq: CommandQueue) -> McuCommand {
+        McuCommand { msgformat, cq, mf: OnceCell::new() }
+    }
+
     /// `mcu.lookup_command(msgformat, cq=...)` (msgproto's error text)
     pub fn lookup(&self, mcu: &Mcu) -> Result<(), String> {
         let mf = mcu.serial.get_msgparser().lookup_command(self.msgformat).map_err(|e| e.0)?;
         let _ = self.mf.set(mf);
         Ok(())
+    }
+
+    /// The dictionary's format (after `lookup`)
+    pub fn format(&self) -> Option<Arc<MessageFormat>> {
+        self.mf.get().cloned()
     }
 
     /// The command's bytes (`self._cmd.encode(data)`)
@@ -145,9 +155,31 @@ pub struct McuDigitalOut {
     pub oid: Cell<Option<u32>>,
     pub last_clock: Cell<i64>,
     pub set_cmd: McuCommand,
+    /// stage 15: multi_pin.PrinterMultiPin: the pins after this one (each
+    /// setup_* and set_digital goes to every pin in order)
+    pub extra: std::cell::RefCell<Vec<Rc<McuDigitalOut>>>,
+    /// the board (connect): an extra pin's sends go to its own MCU
+    pub board: OnceCell<Arc<Mcu>>,
 }
 
 impl McuDigitalOut {
+    /// multi_pin.PrinterMultiPin over digital_out pins (mcu, pin, invert)
+    pub fn multi(pins: &[(usize, String, bool)]) -> Rc<McuDigitalOut> {
+        let head = McuDigitalOut::new(pins[0].0, &pins[0].1, pins[0].2);
+        for (m, pin, inv) in &pins[1..] {
+            head.extra.borrow_mut().push(McuDigitalOut::new(*m, pin, *inv));
+        }
+        head
+    }
+
+    /// The config callbacks this object stands for (multi_pin: every pin),
+    /// by MCU index, in setup_pin order
+    pub fn gens(self: &Rc<Self>) -> Vec<(usize, Rc<dyn McuObject>)> {
+        let mut v: Vec<(usize, Rc<dyn McuObject>)> = vec![(self.mcu, self.clone())];
+        v.extend(self.extra.borrow().iter().map(|e| (e.mcu, e.clone() as Rc<dyn McuObject>)));
+        v
+    }
+
     /// `MCU_digital_out.__init__(mcu, pin_params)`
     pub fn new(mcu: usize, pin: &str, invert: bool) -> Rc<McuDigitalOut> {
         Rc::new(McuDigitalOut {
@@ -160,18 +192,22 @@ impl McuDigitalOut {
             oid: Cell::new(None),
             last_clock: Cell::new(0),
             set_cmd: McuCommand::new("queue_digital_out oid=%c clock=%u on_ticks=%u"),
+            extra: std::cell::RefCell::new(Vec::new()),
+            board: OnceCell::new(),
         })
     }
 
     /// `setup_max_duration(max_duration)`
     pub fn setup_max_duration(&self, max_duration: f64) {
         self.max_duration.set(max_duration);
+        self.extra.borrow().iter().for_each(|e| e.setup_max_duration(max_duration));
     }
 
     /// `setup_start_value(start_value, shutdown_value)`
     pub fn setup_start_value(&self, start_value: bool, shutdown_value: bool) {
         self.start_value.set(start_value ^ self.invert);
         self.shutdown_value.set(shutdown_value ^ self.invert);
+        self.extra.borrow().iter().for_each(|e| e.setup_start_value(start_value, shutdown_value));
     }
 
     /// `_build_config`
@@ -202,6 +238,14 @@ impl McuDigitalOut {
         let oid = self.oid.get().expect("digital_out: no oid (MCU not configured)");
         io.send(&self.set_cmd, &[oid as i64, clock, (value ^ self.invert) as i64], self.last_clock.get() as u64, clock as u64);
         self.last_clock.set(clock);
+        // multi_pin: the other pins, each on its board
+        for e in self.extra.borrow().iter() {
+            let eio: &dyn McuIo = match e.board.get() {
+                Some(m) => &**m,
+                None => io,
+            };
+            e.set_digital(eio, print_time, value)?;
+        }
         Ok(())
     }
 }
@@ -214,6 +258,7 @@ impl McuObject for McuDigitalOut {
         self.oid.set(Some(oid));
     }
     fn connect(&self, mcu: &Arc<Mcu>) -> Result<(), String> {
+        let _ = self.board.set(mcu.clone());
         self.set_cmd.lookup(mcu)
     }
 }
@@ -239,9 +284,34 @@ pub struct McuPwm {
     /// the MCU's CLOCK_FREQ (seconds_to_clock), from `_build_config`
     pub mcu_freq: Cell<f64>,
     pub set_cmd: OnceCell<McuCommand>,
+    /// stage 15: multi_pin.PrinterMultiPin: the pins after this one (each
+    /// setup_* and set_pwm goes to every pin in order) and that this
+    /// object is one (next_aligned_print_time returns print_time)
+    pub extra: std::cell::RefCell<Vec<Rc<McuPwm>>>,
+    pub multi: Cell<bool>,
+    /// the board (connect): an extra pin's sends go to its own MCU
+    pub board: OnceCell<Arc<Mcu>>,
 }
 
 impl McuPwm {
+    /// multi_pin.PrinterMultiPin over pwm pins (mcu, pin, invert)
+    pub fn multi(pins: &[(usize, String, bool)]) -> Rc<McuPwm> {
+        let head = McuPwm::new(pins[0].0, &pins[0].1, pins[0].2);
+        for (m, pin, inv) in &pins[1..] {
+            head.extra.borrow_mut().push(McuPwm::new(*m, pin, *inv));
+        }
+        head.multi.set(true);
+        head
+    }
+
+    /// The config callbacks this object stands for (multi_pin: every pin),
+    /// by MCU index, in setup_pin order
+    pub fn gens(self: &Rc<Self>) -> Vec<(usize, Rc<dyn McuObject>)> {
+        let mut v: Vec<(usize, Rc<dyn McuObject>)> = vec![(self.mcu, self.clone())];
+        v.extend(self.extra.borrow().iter().map(|e| (e.mcu, e.clone() as Rc<dyn McuObject>)));
+        v
+    }
+
     /// `MCU_pwm.__init__(mcu, pin_params)`
     pub fn new(mcu: usize, pin: &str, invert: bool) -> Rc<McuPwm> {
         let inv = if invert { 1. } else { 0. };
@@ -260,22 +330,32 @@ impl McuPwm {
             pwm_max: Cell::new(0.),
             mcu_freq: Cell::new(0.),
             set_cmd: OnceCell::new(),
+            extra: std::cell::RefCell::new(Vec::new()),
+            multi: Cell::new(false),
+            board: OnceCell::new(),
         })
     }
 
     /// `setup_max_duration(max_duration)`
     pub fn setup_max_duration(&self, max_duration: f64) {
         self.max_duration.set(max_duration);
+        self.extra.borrow().iter().for_each(|e| e.setup_max_duration(max_duration));
     }
 
     /// `setup_cycle_time(cycle_time, hardware_pwm=False)`
     pub fn setup_cycle_time(&self, cycle_time: f64, hardware_pwm: bool) {
         self.cycle_time.set(cycle_time);
         self.hardware_pwm.set(hardware_pwm);
+        self.extra.borrow().iter().for_each(|e| e.setup_cycle_time(cycle_time, hardware_pwm));
     }
 
     /// `setup_start_value(start_value, shutdown_value)`
-    pub fn setup_start_value(&self, mut start_value: f64, mut shutdown_value: f64) {
+    pub fn setup_start_value(&self, start_value: f64, shutdown_value: f64) {
+        self.extra.borrow().iter().for_each(|e| e.setup_start_value(start_value, shutdown_value));
+        self.setup_start_value_one(start_value, shutdown_value);
+    }
+
+    fn setup_start_value_one(&self, mut start_value: f64, mut shutdown_value: f64) {
         if self.invert {
             start_value = 1. - start_value;
             shutdown_value = 1. - shutdown_value;
@@ -346,6 +426,10 @@ impl McuPwm {
 
     /// `next_aligned_print_time(print_time, allow_early=0.)`
     pub fn next_aligned_print_time(&self, io: &dyn McuIo, print_time: f64, allow_early: f64) -> Result<f64, CommandError> {
+        // multi_pin.PrinterMultiPin.next_aligned_print_time
+        if self.multi.get() {
+            return Ok(print_time);
+        }
         // Filter cases where there is no need to sync anything
         if self.hardware_pwm.get() {
             return Ok(print_time);
@@ -360,15 +444,15 @@ impl McuPwm {
         let req_clock = clock_of(io, req_ptime)?;
         let last_clock = self.last_clock.get();
         if cycle_ticks == 0 {
-            return Err(crate::gcode::internal("integer division or modulo by zero"));
+            return Err(crate::gcode::internal("ZeroDivisionError: division by zero"));
         }
         let pulses = (req_clock - last_clock + cycle_ticks - 1).div_euclid(cycle_ticks);
         let next_clock = last_clock + pulses * cycle_ticks;
         Ok(io.clock_to_print_time(next_clock as f64))
     }
 
-    /// `set_pwm(print_time, value)`
-    pub fn set_pwm(&self, io: &dyn McuIo, print_time: f64, mut value: f64) -> Result<(), CommandError> {
+    // MCU_pwm.set_pwm(print_time, value) of one pin
+    fn set_pwm_one(&self, io: &dyn McuIo, print_time: f64, mut value: f64) -> Result<(), CommandError> {
         if self.invert {
             value = 1. - value;
         }
@@ -381,6 +465,20 @@ impl McuPwm {
         self.last_value.set(value);
         Ok(())
     }
+
+    /// `set_pwm(print_time, value)`; multi_pin: every pin in order, each
+    /// on its board
+    pub fn set_pwm(&self, io: &dyn McuIo, print_time: f64, value: f64) -> Result<(), CommandError> {
+        self.set_pwm_one(io, print_time, value)?;
+        for e in self.extra.borrow().iter() {
+            let eio: &dyn McuIo = match e.board.get() {
+                Some(m) => &**m,
+                None => io,
+            };
+            e.set_pwm_one(eio, print_time, value)?;
+        }
+        Ok(())
+    }
 }
 
 impl McuObject for McuPwm {
@@ -391,6 +489,7 @@ impl McuObject for McuPwm {
         self.oid.set(Some(oid));
     }
     fn connect(&self, mcu: &Arc<Mcu>) -> Result<(), String> {
+        let _ = self.board.set(mcu.clone());
         match self.set_cmd.get() {
             Some(c) => c.lookup(mcu),
             None => Ok(()),

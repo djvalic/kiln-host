@@ -69,7 +69,7 @@ fn ad5x_limits_loaded() {
     assert_eq!(h.th.square_corner_velocity, 25.);
     assert_eq!(h.th.mcr_pseudo_accel, 5000.);
     assert_eq!(h.th.kin.axes_min(), [-20., -20., -10.]);
-    assert_eq!(h.th.kin.axes_max(), [225., 232., 230.]);
+    assert_eq!(h.th.kin.axes_max(), [225., 232., 220.]);
     assert_eq!(h.th.kin.homed_axes(), "xyz");
 }
 

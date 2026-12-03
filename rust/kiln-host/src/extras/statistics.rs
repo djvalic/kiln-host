@@ -145,6 +145,8 @@ fn handle_ready(h: &mut Host) {
                 h.pkg_l.live.as_ref().and_then(|l| l.mcus.iter().position(|m| m.name == short)).map(Src::Mcu)
             }
             "heater_bed" | "extruder" => h.pkg_h.heater_by_name(&name).map(Src::Heater),
+            // stage 17: a heater_generic's Heater
+            n if n.starts_with("heater_generic ") => h.pkg_h.heater_by_name(n).map(Src::Heater),
             n if n.starts_with("temperature_sensor ") => h.pkg_h.sensors.iter().position(|s| s.full_name == n).map(Src::Sensor),
             _ => None,
         };

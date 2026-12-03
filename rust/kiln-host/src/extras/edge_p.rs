@@ -1,7 +1,9 @@
 //! The oracle's test module tools/edge-oracle/kiln/edge_p.py (stage 7 P):
 //! EDGE_P WAIT=1 (ad5x_plugins' jobs and update.sh runs to their end),
 //! ANSWER=TEXT (root's answer to the request), BACK=DIR (a clone one
-//! commit back), SHOW=PATH (a file's lines). The batch clock is not wall time: before each pause the
+//! commit back), SHOW=PATH (a file's lines), ORIGIN=DIR URL=URL (the
+//! clone's origin set to URL), LOCK=PATH / UNLOCK=PATH (an empty file made
+//! / removed). The batch clock is not wall time: before each pause the
 //! running git process is waited for (wall time), as klippy's poll timer
 //! would see it end in wall time.
 
@@ -56,6 +58,25 @@ pub fn cmd_edge_p(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         }
         let rev = git(&["rev-parse", "--short", "HEAD"]).map_err(|e| cerr(e.to_string()))?;
         h.respond_info(&format!("edge_p: {d} back at {}", kiln_py::strip(&String::from_utf8_lossy(&rev.stdout))), true);
+        return Ok(());
+    }
+    if let Some(d) = gcmd.get("ORIGIN", Some("\0"))?.filter(|s| s != "\0") {
+        let url = gcmd.get("URL", None)?.unwrap_or_default();
+        match std::process::Command::new("git").args(["-C", &d, "remote", "set-url", "origin", &url]).status() {
+            Ok(st) if st.success() => {}
+            _ => return Err(cerr(format!("EDGE_P: git remote set-url in {d} failed"))),
+        }
+        h.respond_info(&format!("edge_p: {d} origin {url}"), true);
+        return Ok(());
+    }
+    if let Some(path) = gcmd.get("LOCK", Some("\0"))?.filter(|s| s != "\0") {
+        std::fs::OpenOptions::new().write(true).create_new(true).open(&path).map_err(|e| cerr(e.to_string()))?;
+        h.respond_info(&format!("edge_p: {path} locked"), true);
+        return Ok(());
+    }
+    if let Some(path) = gcmd.get("UNLOCK", Some("\0"))?.filter(|s| s != "\0") {
+        std::fs::remove_file(&path).map_err(|e| cerr(e.to_string()))?;
+        h.respond_info(&format!("edge_p: {path} unlocked"), true);
         return Ok(());
     }
     if let Some(answer) = gcmd.get("ANSWER", Some("\0"))?.filter(|s| s != "\0") {

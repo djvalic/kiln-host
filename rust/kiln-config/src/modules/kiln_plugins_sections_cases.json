@@ -1,0 +1,1724 @@
+[
+ {
+  "kind": "unported",
+  "table": "{\"format\": 1, \"modules\": [\"ad5206\", \"adc_scaled\", \"ads1x1x\", \"adxl345\", \"angle\", \"bltouch\", \"bmi160\", \"canbus_ids\", \"canbus_stats\", \"dac084S085\", \"delta_calibrate\", \"display\", \"dotstar\", \"filament_motion_sensor\", \"filament_switch_sensor\", \"hall_filament_width_sensor\", \"icm20948\", \"lis3dh\", \"load_cell\", \"load_cell_probe\", \"mcp4018\", \"mcp4451\", \"mcp4728\", \"mpu9250\", \"neopixel\", \"palette2\", \"pca9533\", \"pca9632\", \"probe_eddy_current\", \"quad_gantry_level\", \"replicape\", \"safe_z_home\", \"samd_sercom\", \"servo\", \"smart_effector\", \"static_pwm_clock\", \"sx1509\", \"temperature_probe\", \"tmc2130\", \"tmc2208\", \"tmc2240\", \"tmc2660\", \"tmc5160\", \"tmc5262\", \"tsl1401cl_filament_width_sensor\", \"z_thermal_adjust\", \"z_tilt\"], \"sensor_types\": [\"AHT10\", \"AHT1X\", \"AHT2X\", \"AHT3X\", \"BME280\", \"DS18B20\", \"HTU21D\", \"LM75\", \"SHT21\", \"SHT3X\", \"SI7013\", \"SI7020\", \"SI7021\"], \"heater_sensor_types\": [\"temperature_combined\", \"temperature_host\"]}",
+  "want": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "ad5206",
+    "adc_scaled",
+    "ads1x1x",
+    "adxl345",
+    "angle",
+    "bltouch",
+    "bmi160",
+    "canbus_ids",
+    "canbus_stats",
+    "dac084S085",
+    "delta_calibrate",
+    "display",
+    "dotstar",
+    "filament_motion_sensor",
+    "filament_switch_sensor",
+    "hall_filament_width_sensor",
+    "icm20948",
+    "lis3dh",
+    "load_cell",
+    "load_cell_probe",
+    "mcp4018",
+    "mcp4451",
+    "mcp4728",
+    "mpu9250",
+    "neopixel",
+    "palette2",
+    "pca9533",
+    "pca9632",
+    "probe_eddy_current",
+    "quad_gantry_level",
+    "replicape",
+    "safe_z_home",
+    "samd_sercom",
+    "servo",
+    "smart_effector",
+    "static_pwm_clock",
+    "sx1509",
+    "temperature_probe",
+    "tmc2130",
+    "tmc2208",
+    "tmc2240",
+    "tmc2660",
+    "tmc5160",
+    "tmc5262",
+    "tsl1401cl_filament_width_sensor",
+    "z_thermal_adjust",
+    "z_tilt"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "AHT1X",
+    "AHT2X",
+    "AHT3X",
+    "BME280",
+    "DS18B20",
+    "HTU21D",
+    "LM75",
+    "SHT21",
+    "SHT3X",
+    "SI7013",
+    "SI7020",
+    "SI7021"
+   ]
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": {
+   "heater_sensor_types": [],
+   "modules": [],
+   "sensor_types": []
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"format\": 2, \"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"format\": 1.0, \"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": {
+   "heater_sensor_types": [],
+   "modules": [],
+   "sensor_types": []
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"format\": true, \"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": {
+   "heater_sensor_types": [],
+   "modules": [],
+   "sensor_types": []
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"format\": false, \"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"format\": \"1\", \"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"format\": null, \"modules\": [], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [], \"sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": \"z_tilt\", \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"b\", \"a\", \"b\", \"\\u00e9\", \"Z\"], \"sensor_types\": [\"x\"], \"heater_sensor_types\": [\"y\"], \"more\": 1}",
+  "want": {
+   "heater_sensor_types": [
+    "y"
+   ],
+   "modules": [
+    "Z",
+    "a",
+    "b",
+    "\u00e9"
+   ],
+   "sensor_types": [
+    "x"
+   ]
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"a b\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"a\\u00a0b\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"a\\u001cb\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"a\\u200bb\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": {
+   "heater_sensor_types": [],
+   "modules": [
+    "a\u200bb"
+   ],
+   "sensor_types": []
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": {
+   "heater_sensor_types": [],
+   "modules": [
+    "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+   ],
+   "sensor_types": []
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": {
+   "heater_sensor_types": [],
+   "modules": [
+    "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+   ],
+   "sensor_types": []
+  }
+ },
+ {
+  "kind": "unported",
+  "table": "{\"modules\": [5], \"sensor_types\": [], \"heater_sensor_types\": []}",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "[]",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "\"x\"",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "null",
+  "want": null
+ },
+ {
+  "kind": "unported",
+  "table": "{}",
+  "want": null
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [
+   [
+    "chamber",
+    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber"
+   ]
+  ],
+  "problems": [
+   [
+    "chamber",
+    "[heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[z_tilt] (plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[temperature_sensor late] (plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[quad_gantry_level] (plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "gcode_macro CHAMBER_HELLO",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     2
+    ],
+    null
+   ],
+   [
+    "heater_generic chamber",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     6
+    ],
+    [
+     "AHT10",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     4
+    ]
+   ],
+   [
+    "temperature_sensor box",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     10
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     11
+    ]
+   ],
+   [
+    "temperature_sensor air",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     1
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     2
+    ]
+   ],
+   [
+    "angle x",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "z_tilt",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     14
+    ],
+    null
+   ],
+   [
+    "temperature_sensor late",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     17
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     19
+    ]
+   ],
+   [
+    "quad_gantry_level",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     24
+    ],
+    null
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "ad5206",
+    "adc_scaled",
+    "ads1x1x",
+    "adxl345",
+    "angle",
+    "bltouch",
+    "bmi160",
+    "canbus_ids",
+    "canbus_stats",
+    "dac084S085",
+    "delta_calibrate",
+    "display",
+    "dotstar",
+    "filament_motion_sensor",
+    "filament_switch_sensor",
+    "hall_filament_width_sensor",
+    "icm20948",
+    "lis3dh",
+    "load_cell",
+    "load_cell_probe",
+    "mcp4018",
+    "mcp4451",
+    "mcp4728",
+    "mpu9250",
+    "neopixel",
+    "palette2",
+    "pca9533",
+    "pca9632",
+    "probe_eddy_current",
+    "quad_gantry_level",
+    "replicape",
+    "safe_z_home",
+    "samd_sercom",
+    "servo",
+    "smart_effector",
+    "static_pwm_clock",
+    "sx1509",
+    "temperature_probe",
+    "tmc2130",
+    "tmc2208",
+    "tmc2240",
+    "tmc2660",
+    "tmc5160",
+    "tmc5262",
+    "tsl1401cl_filament_width_sensor",
+    "z_thermal_adjust",
+    "z_tilt"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "AHT1X",
+    "AHT2X",
+    "AHT3X",
+    "BME280",
+    "DS18B20",
+    "HTU21D",
+    "LM75",
+    "SHT21",
+    "SHT3X",
+    "SI7013",
+    "SI7020",
+    "SI7021"
+   ]
+  },
+  "text": [
+   "and 6 more",
+   "chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
+   "chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
+   "chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; chamber: [z_tilt] (plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet; chamber: [temperature_sensor late] (plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; chamber: [quad_gantry_level] (plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [],
+  "problems": [
+   [
+    null,
+    "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor box] (plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[angle x] (chamber-b.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[z_tilt] (plugin.cfg:14) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor late] (plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[quad_gantry_level] (plugin.cfg:24) is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "gcode_macro CHAMBER_HELLO",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     2
+    ],
+    null
+   ],
+   [
+    "heater_generic chamber",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     6
+    ],
+    [
+     "AHT10",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     4
+    ]
+   ],
+   [
+    "temperature_sensor box",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     10
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     11
+    ]
+   ],
+   [
+    "temperature_sensor air",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     1
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     2
+    ]
+   ],
+   [
+    "angle x",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "z_tilt",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     14
+    ],
+    null
+   ],
+   [
+    "temperature_sensor late",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     17
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     19
+    ]
+   ],
+   [
+    "quad_gantry_level",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     24
+    ],
+    null
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "ad5206",
+    "adc_scaled",
+    "ads1x1x",
+    "adxl345",
+    "angle",
+    "bltouch",
+    "bmi160",
+    "canbus_ids",
+    "canbus_stats",
+    "dac084S085",
+    "delta_calibrate",
+    "display",
+    "dotstar",
+    "filament_motion_sensor",
+    "filament_switch_sensor",
+    "hall_filament_width_sensor",
+    "icm20948",
+    "lis3dh",
+    "load_cell",
+    "load_cell_probe",
+    "mcp4018",
+    "mcp4451",
+    "mcp4728",
+    "mpu9250",
+    "neopixel",
+    "palette2",
+    "pca9533",
+    "pca9632",
+    "probe_eddy_current",
+    "quad_gantry_level",
+    "replicape",
+    "safe_z_home",
+    "samd_sercom",
+    "servo",
+    "smart_effector",
+    "static_pwm_clock",
+    "sx1509",
+    "temperature_probe",
+    "tmc2130",
+    "tmc2208",
+    "tmc2240",
+    "tmc2660",
+    "tmc5160",
+    "tmc5262",
+    "tsl1401cl_filament_width_sensor",
+    "z_thermal_adjust",
+    "z_tilt"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "AHT1X",
+    "AHT2X",
+    "AHT3X",
+    "BME280",
+    "DS18B20",
+    "HTU21D",
+    "LM75",
+    "SHT21",
+    "SHT3X",
+    "SI7013",
+    "SI7020",
+    "SI7021"
+   ]
+  },
+  "text": [
+   "and 6 more",
+   "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
+   "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
+   "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; [z_tilt] (plugin.cfg:14) is not ported to kiln-host yet; [temperature_sensor late] (plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; [quad_gantry_level] (plugin.cfg:24) is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [],
+  "problems": [
+   [
+    null,
+    "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor box] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[angle x] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[z_tilt] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor late] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[quad_gantry_level] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "gcode_macro CHAMBER_HELLO",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     2
+    ],
+    null
+   ],
+   [
+    "heater_generic chamber",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     6
+    ],
+    [
+     "AHT10",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     4
+    ]
+   ],
+   [
+    "temperature_sensor box",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     10
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     11
+    ]
+   ],
+   [
+    "temperature_sensor air",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     1
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     2
+    ]
+   ],
+   [
+    "angle x",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "z_tilt",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     14
+    ],
+    null
+   ],
+   [
+    "temperature_sensor late",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     17
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     19
+    ]
+   ],
+   [
+    "quad_gantry_level",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     24
+    ],
+    null
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "angle",
+    "z_tilt",
+    "quad_gantry_level"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "BME280",
+    "SHT3X"
+   ]
+  },
+  "text": [
+   "and 6 more",
+   "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
+   "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
+   "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; [z_tilt] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet; [temperature_sensor late] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; [quad_gantry_level] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [
+   [
+    "digits",
+    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits"
+   ]
+  ],
+  "problems": [
+   [
+    "digits",
+    "[extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "extruder_x",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     2
+    ],
+    [
+     "temperature_host",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     3
+    ]
+   ],
+   [
+    "extruder\u0663",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     4
+    ],
+    [
+     "temperature_host",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     5
+    ]
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "ad5206",
+    "adc_scaled",
+    "ads1x1x",
+    "adxl345",
+    "angle",
+    "bltouch",
+    "bmi160",
+    "canbus_ids",
+    "canbus_stats",
+    "dac084S085",
+    "delta_calibrate",
+    "display",
+    "dotstar",
+    "filament_motion_sensor",
+    "filament_switch_sensor",
+    "hall_filament_width_sensor",
+    "icm20948",
+    "lis3dh",
+    "load_cell",
+    "load_cell_probe",
+    "mcp4018",
+    "mcp4451",
+    "mcp4728",
+    "mpu9250",
+    "neopixel",
+    "palette2",
+    "pca9533",
+    "pca9632",
+    "probe_eddy_current",
+    "quad_gantry_level",
+    "replicape",
+    "safe_z_home",
+    "samd_sercom",
+    "servo",
+    "smart_effector",
+    "static_pwm_clock",
+    "sx1509",
+    "temperature_probe",
+    "tmc2130",
+    "tmc2208",
+    "tmc2240",
+    "tmc2660",
+    "tmc5160",
+    "tmc5262",
+    "tsl1401cl_filament_width_sensor",
+    "z_thermal_adjust",
+    "z_tilt"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "AHT1X",
+    "AHT2X",
+    "AHT3X",
+    "BME280",
+    "DS18B20",
+    "HTU21D",
+    "LM75",
+    "SHT21",
+    "SHT3X",
+    "SI7013",
+    "SI7020",
+    "SI7021"
+   ]
+  },
+  "text": [
+   "and 1 more",
+   "digits: [extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet",
+   "digits: [extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet",
+   "digits: [extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [
+   [
+    "fine",
+    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine"
+   ]
+  ],
+  "problems": [],
+  "sections": [
+   [
+    "temperature_sensor air2",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
+     2
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
+     3
+    ]
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "ad5206",
+    "adc_scaled",
+    "ads1x1x",
+    "adxl345",
+    "angle",
+    "bltouch",
+    "bmi160",
+    "canbus_ids",
+    "canbus_stats",
+    "dac084S085",
+    "delta_calibrate",
+    "display",
+    "dotstar",
+    "filament_motion_sensor",
+    "filament_switch_sensor",
+    "hall_filament_width_sensor",
+    "icm20948",
+    "lis3dh",
+    "load_cell",
+    "load_cell_probe",
+    "mcp4018",
+    "mcp4451",
+    "mcp4728",
+    "mpu9250",
+    "neopixel",
+    "palette2",
+    "pca9533",
+    "pca9632",
+    "probe_eddy_current",
+    "quad_gantry_level",
+    "replicape",
+    "safe_z_home",
+    "samd_sercom",
+    "servo",
+    "smart_effector",
+    "static_pwm_clock",
+    "sx1509",
+    "temperature_probe",
+    "tmc2130",
+    "tmc2208",
+    "tmc2240",
+    "tmc2660",
+    "tmc5160",
+    "tmc5262",
+    "tsl1401cl_filament_width_sensor",
+    "z_thermal_adjust",
+    "z_tilt"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "AHT1X",
+    "AHT2X",
+    "AHT3X",
+    "BME280",
+    "DS18B20",
+    "HTU21D",
+    "LM75",
+    "SHT21",
+    "SHT3X",
+    "SI7013",
+    "SI7020",
+    "SI7021"
+   ]
+  },
+  "text": [
+   "",
+   "",
+   "",
+   ""
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "extra": [
+   "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+   "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+   "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg"
+  ],
+  "kind": "sections",
+  "plugin_dirs": [
+   [
+    "chamber",
+    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber"
+   ],
+   [
+    "digits",
+    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits"
+   ]
+  ],
+  "problems": [
+   [
+    null,
+    "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[angle y] (sub/b.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[extruder] (printer.cfg:20): sensor type AHT10 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[extruder1] (printer.cfg:11): a heater's sensor of type temperature_combined is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[z_tilt] (printer.cfg:14) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[angle late] (printer.cfg:22) is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    "chamber",
+    "[temperature_sensor late] (plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    "digits",
+    "[extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "temperature_sensor sub",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     1
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     2
+    ]
+   ],
+   [
+    "quad_gantry_level",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "temperature_sensor box",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     2
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     11
+    ]
+   ],
+   [
+    "temperature_sensor semi",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     4
+    ],
+    [
+     "SHT3X;old",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     5
+    ]
+   ],
+   [
+    "temperature_sensor tab",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     6
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     7
+    ]
+   ],
+   [
+    "angle y",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     1
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     3
+    ]
+   ],
+   [
+    "printer",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     4
+    ],
+    null
+   ],
+   [
+    "extruder",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     6
+    ],
+    [
+     "AHT10",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     20
+    ]
+   ],
+   [
+    "heater_bed",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     8
+    ],
+    [
+     "Generic 3950",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     9
+    ]
+   ],
+   [
+    "extruder1",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     10
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     11
+    ]
+   ],
+   [
+    "temperature_sensor x",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     12
+    ],
+    [
+     "temperature_host",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     13
+    ]
+   ],
+   [
+    "z_tilt",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     14
+    ],
+    null
+   ],
+   [
+    "angle late",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     22
+    ],
+    null
+   ],
+   [
+    "gcode_macro CHAMBER_HELLO",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     2
+    ],
+    null
+   ],
+   [
+    "heater_generic chamber",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     6
+    ],
+    [
+     "AHT10",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     4
+    ]
+   ],
+   [
+    "temperature_sensor air",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     1
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     2
+    ]
+   ],
+   [
+    "angle x",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "temperature_sensor late",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     17
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     19
+    ]
+   ],
+   [
+    "extruder_x",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     2
+    ],
+    [
+     "temperature_host",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     3
+    ]
+   ],
+   [
+    "extruder\u0663",
+    [
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     4
+    ],
+    [
+     "temperature_host",
+     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     5
+    ]
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "ad5206",
+    "adc_scaled",
+    "ads1x1x",
+    "adxl345",
+    "angle",
+    "bltouch",
+    "bmi160",
+    "canbus_ids",
+    "canbus_stats",
+    "dac084S085",
+    "delta_calibrate",
+    "display",
+    "dotstar",
+    "filament_motion_sensor",
+    "filament_switch_sensor",
+    "hall_filament_width_sensor",
+    "icm20948",
+    "lis3dh",
+    "load_cell",
+    "load_cell_probe",
+    "mcp4018",
+    "mcp4451",
+    "mcp4728",
+    "mpu9250",
+    "neopixel",
+    "palette2",
+    "pca9533",
+    "pca9632",
+    "probe_eddy_current",
+    "quad_gantry_level",
+    "replicape",
+    "safe_z_home",
+    "samd_sercom",
+    "servo",
+    "smart_effector",
+    "static_pwm_clock",
+    "sx1509",
+    "temperature_probe",
+    "tmc2130",
+    "tmc2208",
+    "tmc2240",
+    "tmc2660",
+    "tmc5160",
+    "tmc5262",
+    "tsl1401cl_filament_width_sensor",
+    "z_thermal_adjust",
+    "z_tilt"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "AHT1X",
+    "AHT2X",
+    "AHT3X",
+    "BME280",
+    "DS18B20",
+    "HTU21D",
+    "LM75",
+    "SHT21",
+    "SHT3X",
+    "SI7013",
+    "SI7020",
+    "SI7021"
+   ]
+  },
+  "text": [
+   "and 13 more",
+   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; and 12 more",
+   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; [quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; and 10 more",
+   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; [quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet; [angle y] (sub/b.cfg:1) is not ported to kiln-host yet; [extruder] (printer.cfg:20): sensor type AHT10 is not ported to kiln-host yet; [extruder1] (printer.cfg:11): a heater's sensor of type temperature_combined is not ported to kiln-host yet; [z_tilt] (printer.cfg:14) is not ported to kiln-host yet; [angle late] (printer.cfg:22) is not ported to kiln-host yet; chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 3 more"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [],
+  "problems": [
+   [
+    null,
+    "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor box] (local.cfg:3): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[angle y] (sub/b.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[extruder] (printer.cfg:20): sensor type AHT10 is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[extruder1] (printer.cfg:11): a heater's sensor of type temperature_combined is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[z_tilt] (printer.cfg:14) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[angle late] (printer.cfg:22) is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "temperature_sensor sub",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     1
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     2
+    ]
+   ],
+   [
+    "quad_gantry_level",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "temperature_sensor box",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     2
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     3
+    ]
+   ],
+   [
+    "temperature_sensor semi",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     4
+    ],
+    [
+     "SHT3X;old",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     5
+    ]
+   ],
+   [
+    "temperature_sensor tab",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     6
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     7
+    ]
+   ],
+   [
+    "angle y",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     1
+    ],
+    [
+     "BME280",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     3
+    ]
+   ],
+   [
+    "printer",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     4
+    ],
+    null
+   ],
+   [
+    "extruder",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     6
+    ],
+    [
+     "AHT10",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     20
+    ]
+   ],
+   [
+    "heater_bed",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     8
+    ],
+    [
+     "Generic 3950",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     9
+    ]
+   ],
+   [
+    "extruder1",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     10
+    ],
+    [
+     "temperature_combined",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     11
+    ]
+   ],
+   [
+    "temperature_sensor x",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     12
+    ],
+    [
+     "temperature_host",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     13
+    ]
+   ],
+   [
+    "z_tilt",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     14
+    ],
+    null
+   ],
+   [
+    "angle late",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     22
+    ],
+    null
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "angle",
+    "z_tilt",
+    "quad_gantry_level"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "BME280",
+    "SHT3X"
+   ]
+  },
+  "text": [
+   "and 9 more",
+   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; and 8 more",
+   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; [quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; [temperature_sensor box] (local.cfg:3): sensor type SHT3X is not ported to kiln-host yet; and 6 more",
+   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; [quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; [temperature_sensor box] (local.cfg:3): sensor type SHT3X is not ported to kiln-host yet; [temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet; [angle y] (sub/b.cfg:1) is not ported to kiln-host yet; [extruder] (printer.cfg:20): sensor type AHT10 is not ported to kiln-host yet; [extruder1] (printer.cfg:11): a heater's sensor of type temperature_combined is not ported to kiln-host yet; [z_tilt] (printer.cfg:14) is not ported to kiln-host yet; [angle late] (printer.cfg:22) is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/missing.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "extra": [
+   "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg"
+  ],
+  "kind": "sections",
+  "plugin_dirs": [],
+  "problems": [
+   [
+    null,
+    "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor box] (local.cfg:3): sensor type SHT3X is not ported to kiln-host yet"
+   ],
+   [
+    null,
+    "[temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "quad_gantry_level",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     1
+    ],
+    null
+   ],
+   [
+    "temperature_sensor box",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     2
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     3
+    ]
+   ],
+   [
+    "temperature_sensor semi",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     4
+    ],
+    [
+     "SHT3X;old",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     5
+    ]
+   ],
+   [
+    "temperature_sensor tab",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     6
+    ],
+    [
+     "SHT3X",
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     7
+    ]
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "angle",
+    "z_tilt",
+    "quad_gantry_level"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "BME280",
+    "SHT3X"
+   ]
+  },
+  "text": [
+   "and 3 more",
+   "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; and 2 more",
+   "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; [temperature_sensor box] (local.cfg:3): sensor type SHT3X is not ported to kiln-host yet; [temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet",
+   "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; [temperature_sensor box] (local.cfg:3): sensor type SHT3X is not ported to kiln-host yet; [temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/loop.cfg",
+  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "extra": [],
+  "kind": "sections",
+  "plugin_dirs": [],
+  "problems": [
+   [
+    null,
+    "[angle loop] (loop.cfg:2) is not ported to kiln-host yet"
+   ]
+  ],
+  "sections": [
+   [
+    "angle loop",
+    [
+     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/loop.cfg",
+     2
+    ],
+    null
+   ]
+  ],
+  "table": {
+   "heater_sensor_types": [
+    "temperature_combined",
+    "temperature_host"
+   ],
+   "modules": [
+    "angle",
+    "z_tilt",
+    "quad_gantry_level"
+   ],
+   "sensor_types": [
+    "AHT10",
+    "BME280",
+    "SHT3X"
+   ]
+  },
+  "text": [
+   "and 1 more",
+   "[angle loop] (loop.cfg:2) is not ported to kiln-host yet",
+   "[angle loop] (loop.cfg:2) is not ported to kiln-host yet",
+   "[angle loop] (loop.cfg:2) is not ported to kiln-host yet"
+  ]
+ },
+ {
+  "fallback": false,
+  "kind": "warning",
+  "reason": "x",
+  "want": "kiln-host is switched on, but this printer runs on Python klippy: x. Printing works as usual."
+ },
+ {
+  "fallback": false,
+  "kind": "warning",
+  "reason": "x.",
+  "want": "kiln-host is switched on, but this printer runs on Python klippy: x. Printing works as usual."
+ },
+ {
+  "fallback": true,
+  "kind": "warning",
+  "reason": "x.",
+  "want": "kiln-host is switched on, but this printer runs on Python klippy: x. Printing works as usual. Details: /run/ad5x/kiln-host.err"
+ },
+ {
+  "fallback": false,
+  "kind": "warning",
+  "reason": "",
+  "want": "kiln-host is switched on, but this printer runs on Python klippy: . Printing works as usual."
+ },
+ {
+  "fallback": true,
+  "kind": "warning",
+  "reason": "a; b",
+  "want": "kiln-host is switched on, but this printer runs on Python klippy: a; b. Printing works as usual. Details: /run/ad5x/kiln-host.err"
+ }
+]

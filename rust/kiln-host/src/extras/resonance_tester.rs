@@ -124,7 +124,7 @@ impl TestAxis {
         let sq: Vec<f64> = vib_dir.iter().map(|d| d * d).collect();
         let s = py::sum(&sq).sqrt();
         if s == 0. {
-            return Err(internal("ZeroDivisionError: float division by zero"));
+            return Err(internal("ZeroDivisionError: division by zero"));
         }
         Ok(TestAxis { name, vib_dir: [vib_dir[0] / s, vib_dir[1] / s, vib_dir[2] / s] })
     }

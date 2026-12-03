@@ -70,6 +70,18 @@ pub fn abspath(p: &str) -> String {
     }
 }
 
+/// os.path.relpath(path, start)
+pub fn relpath(path: &str, start: &str) -> String {
+    let a = abspath(start);
+    let b = abspath(path);
+    let sl: Vec<&str> = a.split('/').filter(|x| !x.is_empty()).collect();
+    let pl: Vec<&str> = b.split('/').filter(|x| !x.is_empty()).collect();
+    let i = sl.iter().zip(&pl).take_while(|(x, y)| x == y).count();
+    let mut rel: Vec<&str> = vec![".."; sl.len() - i];
+    rel.extend(&pl[i..]);
+    if rel.is_empty() { ".".into() } else { rel.join("/") }
+}
+
 /// glob.has_magic
 pub fn has_magic(s: &str) -> bool {
     s.contains(['*', '?', '['])

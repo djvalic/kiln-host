@@ -113,6 +113,7 @@ pub fn fan_new(p: &mut Printer, config: &ConfigWrapper, default_shutdown_speed: 
         tachometer_poll_interval = config.getfloat("tachometer_poll_interval").d(0.0015).above(0.).f()?;
         // pulse_counter.MCU_counter.__init__
         let pp = p.lookup_pin(t, false, true, None)?;
+        crate::pins::multi_pin_attr(&pp, "create_oid")?;
         connect_checks::register_config_callback(&*pp.chip, Callback::Cmd(format!("config_counter pin={}", pp.pin)));
     }
     Ok(Fan {

@@ -13,7 +13,7 @@ use kiln_motion::gcode::{Check, GCodeCommand};
 use kiln_motion::py;
 use kiln_motion::CommandError;
 
-use super::output_pin::{self, mcu_pin};
+use super::output_pin;
 use super::pkg_o::{self, Action, Obj, Owner};
 use crate::gcode::CResult;
 use crate::load;
@@ -52,18 +52,23 @@ pub fn fan_new_marked(p: &mut Printer, c: &FanConfig, what: &str, mut marks: Opt
         Some(m) => load::register_gen_at(p, mcu, m, obj),
         None => load::register_gen(p, mcu, obj),
     };
-    let Some((mcu, pin, invert)) = mcu_pin(p, &c.mcu_fan, what)? else { return Ok(None) };
-    let mcu_fan = McuPwm::new(mcu, &pin, invert);
+    let Some((pins, multi)) = output_pin::mcu_pins(p, &c.mcu_fan, what)? else { return Ok(None) };
+    let mcu = pins[0].0;
+    let mcu_fan = output_pin::new_pwm(&pins, multi);
     mcu_fan.setup_max_duration(0.);
     mcu_fan.setup_cycle_time(c.cycle_time, c.hardware_pwm);
     mcu_fan.setup_start_value(0., c.shutdown_power);
-    reg(p, mcu, mcu_fan.clone());
+    for (m, g) in mcu_fan.gens() {
+        reg(p, m, g);
+    }
     let mut enable_pin = None;
     if let Some(e) = &c.mcu_enable {
-        let Some((emcu, epin, einvert)) = mcu_pin(p, e, what)? else { return Ok(None) };
-        let en = McuDigitalOut::new(emcu, &epin, einvert);
+        let Some((epins, emulti)) = output_pin::mcu_pins(p, e, what)? else { return Ok(None) };
+        let en = if emulti { McuDigitalOut::multi(&epins) } else { McuDigitalOut::new(epins[0].0, &epins[0].1, epins[0].2) };
         en.setup_max_duration(0.);
-        reg(p, emcu, en.clone());
+        for (m, g) in en.gens() {
+            reg(p, m, g);
+        }
         enable_pin = Some(en);
     }
     let rt = pkg_o::rt(p);

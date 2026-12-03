@@ -44,6 +44,8 @@ pub enum SensorKind {
     Host(HostSensor),
     /// temperature_combined.PrinterSensorCombined
     Combined(CombinedSensor),
+    /// spi_temperature's chips (stage 17)
+    Spi(Rc<super::spi_temperature::SpiSensor>),
 }
 
 impl SensorKind {
@@ -113,6 +115,17 @@ pub fn attach(
         let kind = r?;
         let i = push(p, name, config, min_temp, max_temp, kind, fan);
         sensors::after_load(p, i);
+        return Ok(Some(i));
+    }
+    // stage 17: an spi_temperature chip (setup_minmax, setup_callback)
+    if let Some(s) = cfg.runtime.clone().and_then(|o| o.downcast::<super::spi_temperature::SpiSensor>().ok()) {
+        s.setup_minmax(min_temp, max_temp)?;
+        let i = push(p, name, config, min_temp, max_temp, SensorKind::Spi(s.clone()), fan);
+        use super::spi_temperature::Target;
+        s.target.set(Some(match fan {
+            Some(_) => Target::Fan(i),
+            None => Target::Sensor(SensorRef::Generic(i)),
+        }));
         return Ok(Some(i));
     }
     let Some(sensor) = AdcSensor::of(cfg) else {

@@ -42,6 +42,8 @@ pub enum Finalize {
     ProbeCalibrate(ProbeResult, (f64, f64, f64)),
     /// ProbePointsHelper._manual_probe_finalize (pkg_u2's points)
     Points,
+    /// stage 15: axis_twist_compensation's Calibrater callback (is_end)
+    AxisTwist(bool),
 }
 
 /// manual_probe.ManualProbeHelper
@@ -310,6 +312,7 @@ impl Host {
             Finalize::ZEndstop => self.mp_z_endstop_finalize(mpresult),
             Finalize::ProbeCalibrate(ppos, offsets) => self.mp_probe_calibrate_finalize(mpresult, ppos, offsets),
             Finalize::Points => self.mp_points_finalize(mpresult),
+            Finalize::AxisTwist(is_end) => self.at_manual_probe_callback(mpresult, is_end),
         }
     }
 

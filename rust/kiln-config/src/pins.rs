@@ -17,6 +17,10 @@ pub trait PinChip {
     fn as_mcu(&self) -> Option<&crate::modules::core::Mcu> {
         None
     }
+    /// the chip as multi_pin's PrinterMultiPin (its object registry)
+    fn as_multi_pin(&self) -> Option<&crate::modules::optional::MultiPinChip> {
+        None
+    }
 }
 
 /// The pin_params dict.
@@ -41,6 +45,16 @@ impl PinParams {
         json!({"chip_name": self.chip_name, "pin": self.pin, "invert": self.invert,
                "pullup": self.pullup, "share_type": self.share_type})
     }
+}
+
+/// A module that calls an MCU method on a pin's chip (`pin_params['chip']`)
+/// gets an AttributeError when the chip is multi_pin's PrinterMultiPin
+/// (stage 15: it has only the output pin methods)
+pub fn multi_pin_attr(pp: &PinParams, attr: &str) -> Result<()> {
+    if pp.chip_name == "multi_pin" {
+        return Err(Error::internal("AttributeError", format!("'PrinterMultiPin' object has no attribute '{attr}'")));
+    }
+    Ok(())
 }
 
 /// pins.PinResolver
@@ -147,7 +161,7 @@ fn strip(s: &str) -> &str {
 }
 
 impl PrinterPins {
-    fn chip(&self, name: &str) -> Option<Rc<dyn PinChip>> {
+    pub fn chip(&self, name: &str) -> Option<Rc<dyn PinChip>> {
         self.chips.iter().find(|(n, _)| n == name).map(|(_, c)| c.clone())
     }
 

@@ -107,7 +107,8 @@ impl Rt {
 
     /// GCodeRequestQueue.send_async_request(value, print_time); `print_time`
     /// None: estimated_print_time(monotonic() + min_schedule_time), given
-    /// as `est` of that systime
+    /// as `est` of that systime. Not in batch mode, Kiln patch 0003's
+    /// clamp: not before estimated_print_time(monotonic()) + 0.1
     pub fn send_async_request(&mut self, q: usize, value: f64, print_time: Option<f64>, est: &dyn Fn(f64) -> f64, systime: f64) -> Result<(), String> {
         let min_sched_time = MIN_SCHEDULE_TIME;
         let print_time = match print_time {
@@ -115,7 +116,14 @@ impl Rt {
             None => est(systime + min_sched_time),
         };
         loop {
-            let next_time = py::max2(print_time, self.queues[q].next_min_flush_time);
+            let mut next_time = py::max2(print_time, self.queues[q].next_min_flush_time);
+            if !self.is_fileoutput {
+                // Kiln OS: the same for the requests sent at once
+                // (heater_fan, temperature_fan, controller_fan; Klipper
+                // PR #7447); no reactor (unit tests): the caller's systime
+                let now = self.reactor.as_ref().map(|r| r.monotonic()).unwrap_or(systime);
+                next_time = py::max2(next_time, min_sched_time + est(now));
+            }
             // Invoke callback for the request
             let mut action = None;
             let owner = self.queues[q].owner;
@@ -226,6 +234,42 @@ pub fn mcu_pin(p: &Printer, o: &Object, what: &str) -> kiln_config::Result<Optio
     Ok(Some((load::mcu_index(p, &mp.mcu)?, mp.pin.clone(), mp.invert != 0)))
 }
 
+/// The MCU pins of a setup_pin object: one MCU pin, or a multi_pin's
+/// pins (multi true); None (a limit recorded) when one is on a chip that
+/// is not an MCU
+pub fn mcu_pins(p: &Printer, o: &Object, what: &str) -> kiln_config::Result<Option<(Vec<(usize, String, bool)>, bool)>> {
+    if let Some(m) = o.downcast_ref::<kiln_config::modules::optional::MultiPin>() {
+        let mut l = Vec::new();
+        for po in m.mcu_pins() {
+            let Some(x) = mcu_pin(p, &po, what)? else { return Ok(None) };
+            l.push(x);
+        }
+        if l.is_empty() {
+            load::build(p).borrow_mut().limits.push(format!("{what} on a multi_pin without pins"));
+            return Ok(None);
+        }
+        return Ok(Some((l, true)));
+    }
+    Ok(mcu_pin(p, o, what)?.map(|x| (vec![x], false)))
+}
+
+/// A pwm pin: MCU_pwm, or multi_pin's PrinterMultiPin over MCU_pwm pins
+pub fn new_pwm(pins: &[(usize, String, bool)], multi: bool) -> Rc<McuPwm> {
+    if multi {
+        McuPwm::multi(pins)
+    } else {
+        McuPwm::new(pins[0].0, &pins[0].1, pins[0].2)
+    }
+}
+
+/// `register_gen` of every config callback of a pin object (multi_pin:
+/// each of its pins)
+pub fn register_gens(p: &Printer, gens: Vec<(usize, Rc<dyn crate::mcu::McuObject>)>) {
+    for (m, g) in gens {
+        load::register_gen(p, m, g);
+    }
+}
+
 /// output_pin's MCU pin
 pub enum PinOut {
     Digital(Rc<McuDigitalOut>),
@@ -268,22 +312,23 @@ impl OutputPin {
 // output_pin.load_config_prefix (PrinterOutputPin.__init__)
 pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
     let c = heaters_fan::output_pin_config(p, config)?;
-    let Some((mcu, pin, invert)) = mcu_pin(p, &c.mcu_pin, config.get_name())? else {
+    let Some((pins, multi)) = mcu_pins(p, &c.mcu_pin, config.get_name())? else {
         return Ok(Rc::new(c));
     };
+    let mcu = pins[0].0;
     // ppins.setup_pin('pwm' or 'digital_out', ...) and its setup calls
     let mcu_pin = if c.is_pwm {
-        let o = McuPwm::new(mcu, &pin, invert);
+        let o = new_pwm(&pins, multi);
         o.setup_cycle_time(c.cycle_time, c.hardware_pwm);
         o.setup_max_duration(0.);
         o.setup_start_value(c.last_value, c.shutdown_value);
-        load::register_gen(p, mcu, o.clone());
+        register_gens(p, o.gens());
         PinOut::Pwm(o)
     } else {
-        let o = McuDigitalOut::new(mcu, &pin, invert);
+        let o = if multi { McuDigitalOut::multi(&pins) } else { McuDigitalOut::new(mcu, &pins[0].1, pins[0].2) };
         o.setup_max_duration(0.);
         o.setup_start_value(py::truthy(c.last_value), py::truthy(c.shutdown_value));
-        load::register_gen(p, mcu, o.clone());
+        register_gens(p, o.gens());
         PinOut::Digital(o)
     };
     let rt = pkg_o::rt(p);

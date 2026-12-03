@@ -66,6 +66,9 @@ pub enum Callback {
     Spi { bus: Option<String>, sw_pins: Option<Vec<String>> },
     /// bus.MCU_I2C.build_config
     I2c { bus: Option<String>, sw_pins: Option<Vec<String>> },
+    /// buttons.MCU_buttons.build_config: its pins (setup_buttons adds to
+    /// them after the callback is registered), each a buttons_add
+    Buttons(Rc<RefCell<Vec<String>>>),
 }
 
 /// mcu.MCUConfigHelper's _config_cmds (those added at config time) and
@@ -96,8 +99,16 @@ fn mcu_pin(o: &Object) -> Option<&McuPin> {
     o.downcast_ref::<McuPin>()
 }
 
+/// multi_pin.PrinterMultiPin's pins (its setup_* calls go to each)
+fn multi(o: &Object) -> Option<Vec<Object>> {
+    o.downcast_ref::<crate::modules::optional::MultiPin>().map(|m| m.mcu_pins())
+}
+
 /// mcu_pin.setup_max_duration(max_duration) (other chips' pins: ignored)
 pub fn setup_max_duration(o: &Object, max_duration: f64) {
+    if let Some(l) = multi(o) {
+        return l.iter().for_each(|o| setup_max_duration(o, max_duration));
+    }
     if let Some(pin) = mcu_pin(o) {
         pin.setup.borrow_mut().max_duration = max_duration;
     }
@@ -105,6 +116,9 @@ pub fn setup_max_duration(o: &Object, max_duration: f64) {
 
 /// MCU_pwm.setup_cycle_time(cycle_time, hardware_pwm)
 pub fn setup_cycle_time(o: &Object, cycle_time: f64, hardware_pwm: bool) {
+    if let Some(l) = multi(o) {
+        return l.iter().for_each(|o| setup_cycle_time(o, cycle_time, hardware_pwm));
+    }
     if let Some(pin) = mcu_pin(o) {
         let mut s = pin.setup.borrow_mut();
         s.cycle_time = cycle_time;
@@ -120,6 +134,9 @@ fn clamp01(v: f64) -> f64 {
 
 /// MCU_digital_out.setup_start_value / MCU_pwm.setup_start_value
 pub fn setup_start_value(o: &Object, start_value: f64, shutdown_value: f64) {
+    if let Some(l) = multi(o) {
+        return l.iter().for_each(|o| setup_start_value(o, start_value, shutdown_value));
+    }
     let Some(pin) = mcu_pin(o) else { return };
     let mut s = pin.setup.borrow_mut();
     if pin.pin_type == "digital_out" {
@@ -394,6 +411,35 @@ fn pin_build_config(pin: &McuPin, dict: &MessageParser, freq: f64) -> Result<Opt
             }
             Ok(Some(format!("config_digital_out pin={}", pin.pin)))
         }
+        // pwm_tool.MCU_queued_pwm._build_config (config_error texts)
+        "pwm_tool" => {
+            if s.max_duration != 0. && s.start_value != s.shutdown_value {
+                return Err(Error::config("Pin with max duration must have start value equal to shutdown value"));
+            }
+            if seconds_to_clock(s.cycle_time, freq) > MAX_SCHEDULE_TICKS {
+                return Err(Error::config("PWM pin cycle time too large"));
+            }
+            if seconds_to_clock(s.max_duration, freq) > MAX_SCHEDULE_TICKS {
+                return Err(Error::config("PWM pin max duration too large"));
+            }
+            if s.hardware_pwm {
+                return Ok(Some(format!("config_pwm_out pin={}", pin.pin)));
+            }
+            if s.shutdown_value != 0. && s.shutdown_value != 1. {
+                return Err(Error::config("shutdown value must be 0.0 or 1.0 on soft pwm"));
+            }
+            Ok(Some(format!("config_digital_out pin={}", pin.pin)))
+        }
+        // pwm_cycle_time.MCU_pwm_cycle._build_config (config_error texts)
+        "pwm_cycle" => {
+            if s.shutdown_value != 0. && s.shutdown_value != 1. {
+                return Err(Error::config("shutdown value must be 0.0 or 1.0 on soft pwm"));
+            }
+            if seconds_to_clock(s.cycle_time, freq) > MAX_SCHEDULE_TICKS {
+                return Err(Error::config("PWM pin cycle time too large"));
+            }
+            Ok(Some(format!("config_digital_out pin={}", pin.pin)))
+        }
         "adc" => {
             if s.sample_count == 0 {
                 return Ok(None);
@@ -419,6 +465,7 @@ fn mcu_connect(p: &mut Printer, m: &Mcu, dict: &MessageParser) -> Result<()> {
         match cb {
             Callback::Pin(pin) => cmds.extend(pin_build_config(pin, dict, freq)?),
             Callback::Cmd(c) => cmds.push(c.clone()),
+            Callback::Buttons(pins) => cmds.extend(pins.borrow().iter().map(|pin| format!("buttons_add pin={pin}"))),
             Callback::Spi { bus, sw_pins } => match sw_pins {
                 None => {
                     let b = resolve_bus_name(p, m, dict, "spi_bus", bus.as_deref())?;

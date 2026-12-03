@@ -160,7 +160,7 @@ impl State {
     /// callback's.
     pub fn sensor_callback(&mut self, s: SensorRef, samples: &[(f64, f64)]) {
         let r = match s {
-            SensorRef::Heater(i) => self.heaters[i].sensor.adc_callback(samples).and_then(|(read_time, temp)| {
+            SensorRef::Heater(i) => self.heaters[i].sensor.adc().ok_or_else(|| "kiln-host: not an ADC sensor".to_string()).and_then(|a| a.adc_callback(samples)).and_then(|(read_time, temp)| {
                 let mcu = self.heaters[i].out.mcu_pwm.mcu;
                 let io = self.ios.get(mcu).cloned().flatten().ok_or("kiln-host: the heater's MCU is not connected")?;
                 let trace = self.trace.clone();
@@ -279,6 +279,17 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
             return None;
         }
         let l = |v: &Vec<String>| PyVal::List(v.iter().map(|s| PyVal::str(s)).collect());
+        // PrinterHeaters.get_status: its lists as they are now (filled
+        // while the config loads; stage 17: a status before klippy:ready,
+        // live-replay l84)
+        if let Ok(ph) = h.printer.lookup::<HeatersConfig>("heaters") {
+            let ph = ph.borrow();
+            return Some(Ok(PyVal::dict(vec![
+                ("available_heaters", l(&ph.available_heaters)),
+                ("available_sensors", l(&ph.available_sensors)),
+                ("available_monitors", l(&ph.available_monitors)),
+            ])));
+        }
         return Some(Ok(PyVal::dict(vec![
             ("available_heaters", l(&st.available_heaters)),
             ("available_sensors", l(&st.available_sensors)),

@@ -902,6 +902,7 @@ pub fn read_axes_map(config: &ConfigWrapper) -> Result<Vec<(usize, f64)>> {
 }
 
 /// bus.MCU_SPI / MCU_I2C as far as the config goes
+#[derive(Clone, Debug)]
 pub struct BusConfig {
     pub chip_name: String,
     pub pin: Option<String>,

@@ -68,6 +68,8 @@ pub struct Build {
     pub manual: Vec<ManualStepper>,
     pub force_move: Option<ForceMove>,
     pub extruder: Option<ExtruderStepper>,
+    /// stage 15: [extruder_stepper NAME]
+    pub extruder_steppers: Vec<ExtruderStepper>,
     pub shaper: Option<InputShaper>,
     pub x: extras::Modules,
     /// what kiln-host does not port in this config: reported after the
@@ -90,7 +92,7 @@ pub fn host_of(cx: &mut dyn Any) -> &mut Host {
 
 /// A kiln-host limit met while loading (not klippy's error): exit 3
 pub fn not_ported(msg: impl Into<String>) -> Error {
-    Error { kind: kiln_config::ErrorKind::NotPorted, msg: format!("kiln-host: {} is not ported", msg.into()) }
+    Error { kind: kiln_config::ErrorKind::NotPorted, msg: format!("kiln-host: {} {}", msg.into(), kiln_config::error::NOT_PORTED) }
 }
 
 /// printer.register_event_handler(event, f) for a runtime handler
@@ -184,6 +186,7 @@ impl Build {
             manual: Vec::new(),
             force_move: None,
             extruder: None,
+            extruder_steppers: Vec::new(),
             shaper: None,
             x: extras::Modules::default(),
             limits: Vec::new(),

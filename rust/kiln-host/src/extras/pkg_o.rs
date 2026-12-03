@@ -65,6 +65,12 @@ pub enum Lookahead {
     Request { q: usize, value: f64 },
     /// led LEDHelper.cmd_SET_LED's lookahead_bgfunc
     Led { led: usize, index: Option<usize>, color: [f64; 4], transmit: bool },
+    /// stage 15: pwm_cycle_time cmd_SET_PIN's
+    /// `lambda print_time: self._set_pin(print_time, value, cycle_time)`
+    PwmCycle { i: usize, value: f64, cycle_time: f64 },
+    /// stage 15: pwm_tool cmd_SET_PIN's
+    /// `lambda print_time: self._set_pin(print_time, value)`
+    PwmTool { i: usize, value: f64 },
 }
 
 /// A status object of the package, by its config name
@@ -76,6 +82,10 @@ pub enum Obj {
     Led(usize),
     /// [temperature_fan NAME]: TemperatureFan.get_status (Rt.temp_fans)
     TempFan(usize),
+    /// stage 15: [pwm_cycle_time NAME] (Rt.pwm_cycles)
+    PwmCycle(usize),
+    /// stage 15: [pwm_tool NAME] (Rt.pwm_tools)
+    PwmTool(usize),
 }
 
 /// The package's runtime objects
@@ -96,6 +106,10 @@ pub struct Rt {
     /// stage 12: [controller_fan NAME], [temperature_fan NAME]
     pub controller_fans: Vec<super::controller_fan::ControllerFan>,
     pub temp_fans: Vec<super::temperature_fan::TemperatureFan>,
+    /// stage 15: [pwm_cycle_time NAME]
+    pub pwm_cycles: Vec<super::pwm_cycle_time::PwmCycle>,
+    /// stage 15: [pwm_tool NAME]
+    pub pwm_tools: Vec<super::pwm_tool::PwmTool>,
     pub printer_fan: Option<usize>,
     pub leds: Vec<led::PwmLed>,
     /// the status objects by name (printer.lookup_object(name))
@@ -153,6 +167,24 @@ impl Rt {
         match cb {
             Lookahead::Request { q, value } => self.queue_request(q, print_time, value),
             Lookahead::Led { led, index, color, transmit } => self.led_bgfunc(led, index, color, transmit, Some(print_time)),
+            Lookahead::PwmCycle { i, value, cycle_time } => {
+                let pc = &mut self.pwm_cycles[i];
+                let io: &dyn McuIo = &*self.mcus[pc.mcu];
+                if let Err(e) = pc.set_pin(io, print_time, value, cycle_time) {
+                    // an exception in a lookahead callback (unreachable:
+                    // CYCLE_TIME's maxval keeps the ticks below 2**31)
+                    self.flush_error = Some(e.0);
+                }
+            }
+            Lookahead::PwmTool { i, value } => {
+                let t = &mut self.pwm_tools[i];
+                let io: &dyn McuIo = &*self.mcus[t.mcu];
+                if let Err(e) = t.set_pin(io, &self.notes, print_time, value) {
+                    // an exception in a lookahead callback (a print time
+                    // Python's int() rejects)
+                    self.flush_error = Some(e.0);
+                }
+            }
         }
         true
     }
@@ -245,6 +277,8 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "SET_LED" => led::cmd_set_led(h, gcmd),
         "SET_LED_TEMPLATE" => led::cmd_set_led_template(h, gcmd),
         "SET_TEMPERATURE_FAN_TARGET" => super::temperature_fan::cmd_set_temperature_fan_target(h, gcmd),
+        "SET_PIN pwm_cycle_time" => super::pwm_cycle_time::cmd_set_pin(h, gcmd),
+        "SET_PIN pwm_tool" => super::pwm_tool::cmd_set_pin(h, gcmd),
         _ => return None,
     })
 }
@@ -268,6 +302,8 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
         Obj::Pin(i) => r.pins[i].get_status(),
         Obj::Fan(i) => r.fans[i].get_status(eventtime),
         Obj::Led(i) => r.leds[i].helper.get_status(),
+        Obj::PwmCycle(i) => r.pwm_cycles[i].get_status(),
+        Obj::PwmTool(i) => r.pwm_tools[i].get_status(),
     }))
 }
 
@@ -400,6 +436,29 @@ mod tests {
         // before next_min_flush_time (1.1)
         rt.send_async_request(q, 0.8, None, &est, 0.).unwrap();
         assert_eq!(sent(&io), ["queue_digital_out oid=8 clock=158400000 on_ticks=576000"]);
+    }
+
+    // send_async_request outside batch mode (Kiln patch 0003, Klipper PR
+    // #7447): a time already past goes out at estimated_print_time(now) +
+    // 0.1; one ahead of that, or any in batch mode, unchanged; a kick
+    // start from a moved time keeps its length
+    #[test]
+    fn fan_async_send_late() {
+        let io = Arc::new(Io { sent: RefCell::new(Vec::new()) });
+        // print time = systime - 100 (systime 110: print time 10)
+        let est = |t: f64| t - 100.;
+        for (live, pt, want) in [(true, 5., 1454400000u64), (true, 12., 1728000000), (false, 5., 720000000)] {
+            let mut rt = Rt { is_fileoutput: !live, ..rt_with(&io) };
+            let q = fan(&mut rt, 0., 1., 0.);
+            rt.send_async_request(q, 1., Some(pt), &est, 110.).unwrap();
+            assert_eq!(sent(&io), [format!("queue_digital_out oid=8 clock={want} on_ticks=1440000")], "live {live} print_time {pt}");
+        }
+        // kick start 0.5 s from 5.: full power at 10.1, the speed at 10.6
+        // (5.5 in batch mode)
+        let mut rt = Rt { is_fileoutput: false, ..rt_with(&io) };
+        let q = fan(&mut rt, 0.5, 1., 0.);
+        rt.send_async_request(q, 0.6, Some(5.), &est, 110.).unwrap();
+        assert_eq!(sent(&io), ["queue_digital_out oid=8 clock=1454400000 on_ticks=1440000", "queue_digital_out oid=8 clock=1526400000 on_ticks=864000"]);
     }
 
     // PrinterOutputPin._set_pin: a value equal to the last one is

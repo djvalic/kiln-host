@@ -19,10 +19,9 @@ use kiln_motion::gcode::{Check, GCodeCommand, Num};
 use kiln_motion::py;
 use kiln_serial::log;
 
-use super::output_pin::{self, mcu_pin};
+use super::output_pin;
 use super::pkg_o::{self, Lookahead, Obj, Rt, MIN_SCHEDULE_TIME};
 use crate::gcode::CResult;
-use crate::load;
 use crate::mcu_pins::McuPwm;
 use crate::printer::Host;
 use crate::pyval::PyVal;
@@ -166,11 +165,11 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_confi
     // Configure pwm pins: setup_pin('pwm', pin_name) for each colour
     let mut pins = Vec::new();
     for (i, o) in &c.mcu_pins {
-        let Some((mcu, pin, invert)) = mcu_pin(p, o, config.get_name())? else { return Ok(Rc::new(c)) };
-        let mcu_pin = McuPwm::new(mcu, &pin, invert);
+        let Some((l, multi)) = output_pin::mcu_pins(p, o, config.get_name())? else { return Ok(Rc::new(c)) };
+        let mcu_pin = output_pin::new_pwm(&l, multi);
         mcu_pin.setup_max_duration(0.);
         mcu_pin.setup_cycle_time(c.cycle_time, c.hardware_pwm);
-        load::register_gen(p, mcu, mcu_pin.clone());
+        output_pin::register_gens(p, mcu_pin.gens());
         pins.push((*i, mcu_pin));
     }
     // Initialize color data

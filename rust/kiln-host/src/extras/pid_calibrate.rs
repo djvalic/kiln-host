@@ -65,7 +65,7 @@ pub struct ControlAutoTune {
 /// Python's `a / b` for floats (ZeroDivisionError)
 fn div(a: f64, b: f64) -> Result<f64, kiln_motion::CommandError> {
     if b == 0. {
-        return Err(internal("ZeroDivisionError: float division by zero"));
+        return Err(internal("ZeroDivisionError: division by zero"));
     }
     Ok(a / b)
 }

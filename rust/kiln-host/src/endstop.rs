@@ -41,7 +41,7 @@ pub const TRSYNC_TIMEOUT: f64 = 0.025;
 pub const TRSYNC_SINGLE_MCU_TIMEOUT: f64 = 0.250;
 
 /// mcu.py's `TRSYNC_TIMEOUT = VALUE` line in a klippy's source: Kiln may
-/// patch it (klipper/patches/trsync-timeout-50ms.patch, 0.050), and
+/// patch it (its Klipper patch 0010, 0.050, since v1.2.0-rc5), and
 /// kiln-host follows the klippy it is paired with. None: no such line, or
 /// not a plain number.
 pub fn parse_trsync_timeout(mcu_py: &str) -> Option<f64> {
@@ -652,7 +652,7 @@ mod tests {
     fn trsync_timeout_from_mcu_py() {
         let pin = "class MCU_trsync:\n    pass\n\nTRSYNC_TIMEOUT = 0.025\nTRSYNC_SINGLE_MCU_TIMEOUT = 0.250\n";
         assert_eq!(parse_trsync_timeout(pin), Some(0.025));
-        let patch = include_str!("../../../data/klipper-patches/trsync-timeout-50ms.patch");
+        let patch = include_str!("../../../data/klipper-patches/0010-mcu-multi-MCU-homing-sync-timeout-50-ms-as-stock.patch");
         let new = patch.lines().find_map(|l| l.strip_prefix("+TRSYNC_TIMEOUT")).expect("the patch's + line");
         let patched = pin.replace("TRSYNC_TIMEOUT = 0.025", &format!("TRSYNC_TIMEOUT{new}"));
         assert_eq!(parse_trsync_timeout(&patched), Some(0.050));

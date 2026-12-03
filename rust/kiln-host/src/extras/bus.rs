@@ -11,7 +11,7 @@
 //! queue. Live mode: spi_transfer is the query (stage 7 accelerometer). MCU_I2C is not ported (an I2C chip's board config is an error
 //! naming it).
 
-use std::cell::{Cell, OnceCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::sync::Arc;
 
 use kiln_config::modules::probe::BusConfig;
@@ -47,6 +47,10 @@ pub struct McuSpi {
     pub oid: Cell<Option<u32>>,
     /// alloc_command_queue()
     pub cq: CommandQueue,
+    /// spi_send(data) calls before build_config: init commands
+    /// ("spi_send oid=%d data=%s", add_config_cmd is_init: stage 17's
+    /// spi_temperature chips)
+    pub init_sends: RefCell<Vec<Vec<u8>>>,
     /// spi_send_cmd (lookup_command at build_config)
     send_cmd: OnceCell<Arc<MessageFormat>>,
     /// spi_transfer_cmd (lookup_query_command at build_config)
@@ -67,6 +71,7 @@ impl McuSpi {
             sw_pins: c.sw_pins.clone(),
             oid: Cell::new(None),
             cq: CommandQueue::alloc(),
+            init_sends: RefCell::new(Vec::new()),
             send_cmd: OnceCell::new(),
             transfer_cmd: OnceCell::new(),
         }
@@ -77,8 +82,7 @@ impl McuSpi {
     }
 
     /// MCU_SPI.spi_send(data, minclock, reqclock) after build_config (the
-    /// init-command path before it is not reached: nothing sends at config
-    /// time)
+    /// path before it is `init_sends`)
     pub fn spi_send(&self, mcu: &Mcu, data: &[u8], minclock: u64, reqclock: u64) {
         let mf = self.send_cmd.get().expect("spi_send: MCU not connected");
         let bytes = mf
@@ -116,6 +120,11 @@ impl McuObject for McuSpi {
             Some(pin) => format!("config_spi oid={{oid}} pin={pin} cs_active_high={}", self.cs_active_high as i64),
         };
         let mut g = GenCmd::early(&format!("spi {}", self.pin.as_deref().unwrap_or("(no cs)")), first);
+        // spi_send before build_config: "%02x" per byte
+        for d in self.init_sends.borrow().iter() {
+            let hex: String = d.iter().map(|b| format!("{b:02x}")).collect();
+            g.init.push(format!("spi_send oid={{oid}} data={hex}"));
+        }
         let late = match &self.sw_pins {
             Some(sw) => {
                 if !mcu.has_command(SPI_SET_SW_BUS) {

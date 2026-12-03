@@ -100,7 +100,7 @@ impl Host {
         if let Some(s) = self.pkg_h.sensors.iter().find(|s| s.full_name == name) {
             return s.sensor.adc().map(|a| a.mcu_adc.clone());
         }
-        self.pkg_h.heaters.iter().find(|ht| ht.name == name).map(|ht| ht.sensor.mcu_adc.clone())
+        self.pkg_h.heaters.iter().find(|ht| ht.name == name).and_then(|ht| ht.sensor.adc()).map(|a| a.mcu_adc.clone())
     }
 
     // AdcFilamentSensor._check

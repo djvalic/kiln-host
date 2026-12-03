@@ -7,9 +7,11 @@
 //! in heaters_fan.rs.
 //!
 //! The sensors' calc_adc/setup math runs as in Python (its warnings and
-//! its ZeroDivisionError / math domain errors); the I2C/SPI sensors
-//! (BME280, HTU21D, SHT3X, AHT1X..3X, LM75, MAX31855..65) register, but
-//! creating one is "not ported" (their bus.py setup is not here yet).
+//! its ZeroDivisionError / math domain errors). spi_temperature's
+//! MAX6675, MAX31855, MAX31856 and MAX31865 are made here (bus.py's
+//! MCU_SPI_from_config, stage 17); the I2C sensors (BME280, HTU21D,
+//! SHT3X, AHT1X..3X, LM75) register, but creating one is "not ported".
+//! heater_generic is setup_heater on its section (stage 17).
 
 use super::core::get_printer_mcu;
 use super::heaters_tables::{RESISTANCE_SENSORS, VOLTAGE_SENSORS};
@@ -25,6 +27,25 @@ use std::rc::Rc;
 
 pub const KELVIN_TO_CELSIUS: f64 = -273.15;
 
+/// The sensor types of the I2C and 1-wire sensor modules (their factory
+/// names): no runtime in kiln-host yet
+const BME280: &[&str] = &["BME280"];
+const DS18B20: &[&str] = &["DS18B20"];
+const HTU21D: &[&str] = &["SI7013", "SI7020", "SI7021", "SHT21", "HTU21D"];
+const SHT3X: &[&str] = &["SHT3X"];
+const AHT10: &[&str] = &["AHT10", "AHT1X", "AHT2X", "AHT3X"];
+const LM75: &[&str] = &["LM75"];
+
+/// `kiln-host --unported`'s sensor types: refused wherever they are used
+pub fn unported_sensor_types() -> Vec<&'static str> {
+    let mut v: Vec<&str> = [BME280, DS18B20, HTU21D, SHT3X, AHT10, LM75].concat();
+    v.sort();
+    v
+}
+
+/// ... and those refused only as a heater's sensor (stage 12, decision 2)
+pub const UNPORTED_HEATER_SENSOR_TYPES: &[&str] = &["temperature_combined", "temperature_host"];
+
 pub fn register(r: &mut Registry) {
     use super::{lc, lcp};
     r.register("heaters", lc(heaters_load_config));
@@ -34,16 +55,21 @@ pub fn register(r: &mut Registry) {
     );
     r.register("thermistor", lcp(thermistor_load_config_prefix));
     r.register("temperature_sensor", lcp(temperature_sensor_load_config_prefix));
-    r.register("bme280", lc(|p, c| register_factories(p, c, &["BME280"], Factory::Bus("BME280"), true)));
-    r.register("ds18b20", lc(|p, c| register_factories(p, c, &["DS18B20"], Factory::Ds18b20, true)));
-    r.register("htu21d", lc(|p, c| register_factories(p, c, &["SI7013", "SI7020", "SI7021", "SHT21", "HTU21D"], Factory::Bus("HTU21D"), false)));
-    r.register("sht3x", lc(|p, c| register_factories(p, c, &["SHT3X"], Factory::Bus("SHT3X"), false)));
+    r.register("bme280", lc(|p, c| register_factories(p, c, BME280, Factory::Bus("BME280"), true)));
+    r.register("ds18b20", lc(|p, c| register_factories(p, c, DS18B20, Factory::Ds18b20, true)));
+    r.register("htu21d", lc(|p, c| register_factories(p, c, HTU21D, Factory::Bus("HTU21D"), false)));
+    r.register("sht3x", lc(|p, c| register_factories(p, c, SHT3X, Factory::Bus("SHT3X"), false)));
     r.register("aht10", lc(aht10_load_config));
-    r.register("lm75", lc(|p, c| register_factories(p, c, &["LM75"], Factory::Bus("LM75"), true)));
-    r.register(
-        "spi_temperature",
-        lc(|p, c| register_factories(p, c, &["MAX6675", "MAX31855", "MAX31856", "MAX31865"], Factory::Bus("spi_temperature"), true)),
-    );
+    r.register("lm75", lc(|p, c| register_factories(p, c, LM75, Factory::Bus("LM75"), true)));
+    r.register("spi_temperature", lc(|p, c| {
+        // spi_temperature.load_config: Sensors' items in dict order
+        p.load_object(c, "heaters")?;
+        for n in ["MAX6675", "MAX31855", "MAX31856", "MAX31865"] {
+            add_sensor_factory(p, n, Factory::Spi(n))?;
+        }
+        Ok(Rc::new(()) as Object)
+    }));
+    r.register("heater_generic", lcp(heater_generic_load_config_prefix));
     r.register("temperature_host", lc(|p, c| register_factories(p, c, &["temperature_host"], Factory::Host, true)));
     r.register("temperature_mcu", lc(|p, c| register_factories(p, c, &["temperature_mcu"], Factory::Mcu, true)));
     r.register("temperature_combined", lc(|p, c| register_factories(p, c, &["temperature_combined"], Factory::Combined, true)));
@@ -126,8 +152,10 @@ pub enum Factory {
     Host,
     Mcu,
     Combined,
-    /// an I2C/SPI sensor class (not ported)
+    /// an I2C sensor class (not ported)
     Bus(&'static str),
+    /// spi_temperature's MAX6675, MAX31855, MAX31856, MAX31865
+    Spi(&'static str),
 }
 
 #[derive(Clone, Debug)]
@@ -151,7 +179,69 @@ pub enum Convert {
     /// temperature_combined: sensor_list, maximum_deviation and the
     /// combination_method's name (min, max, mean)
     Combined { sensor_list: Vec<String>, max_deviation: f64, method: String },
+    /// spi_temperature: the chip and its SPI bus
+    Spi(SpiParams),
     None,
+}
+
+/// spi_temperature.SensorBase and its chip class, as far as the config
+/// goes (kiln-host makes the MCU objects through Hooks::spi_sensor)
+#[derive(Clone, Debug)]
+pub struct SpiParams {
+    /// "MAX6675", "MAX31855", "MAX31856", "MAX31865" (thermocouple_type)
+    pub chip: &'static str,
+    /// MCU_SPI_from_config's spi_mode (0 for MAX6675/MAX31855, else 1)
+    pub spi_mode: i64,
+    pub bus: super::probe::BusConfig,
+    /// the config_cmd sent at init (MAX31856's build_spi_init, MAX31865's
+    /// config_reg: also sent again by handle_fault)
+    pub config_cmd: Option<Vec<u8>>,
+    /// MAX31865: adc_to_resist / rtd_nominal_r
+    pub adc_to_resist_div_nominal: f64,
+}
+
+// Python int(x) of a float (truncation; its exceptions)
+fn py_int(x: f64) -> Result<i64> {
+    if x.is_nan() {
+        return Err(Error::internal("ValueError", "cannot convert float NaN to integer"));
+    }
+    if x.is_infinite() {
+        return Err(Error::internal("OverflowError", "cannot convert float infinity to integer"));
+    }
+    Ok(x.trunc() as i64)
+}
+
+/// spi_temperature's MAX31865_ADC_MAX, CVD_A, CVD_B
+pub const MAX31865_ADC_MAX: i64 = 1 << 15;
+pub const CVD_A: f64 = 3.9083e-3;
+pub const CVD_B: f64 = -5.775e-7;
+
+impl SpiParams {
+    /// The chip's calc_adc(temp): an int, as Python
+    pub fn calc_adc(&self, temp: f64) -> Result<i64> {
+        // (scale, mult, max) of the thermocouple chips
+        let tc = |mult: f64, max: i64, scale: u32| -> Result<i64> {
+            // int((temp / MULT) + 0.5), clamped, shifted
+            let adc = py_int((temp / mult) + 0.5)?;
+            Ok(0.max(max.min(adc)) << scale)
+        };
+        match self.chip {
+            // MAX31856.calc_adc
+            "MAX31856" => tc(0.0078125, 0x3FFFF, 5),
+            // MAX31855.calc_adc
+            "MAX31855" => tc(0.25, 0x1FFF, 18),
+            // MAX6675.calc_adc
+            "MAX6675" => tc(0.25, 0x1FFF, 3),
+            // MAX31865.calc_adc
+            _ => {
+                // min(temp, 1768.3): temp unless 1768.3 < temp (a NaN stays)
+                let temp = if 1768.3 < temp { 1768.3 } else { temp };
+                let r_div_nominal = 1. + CVD_A * temp + CVD_B * temp * temp;
+                let adc = py_int(zdiv(r_div_nominal, self.adc_to_resist_div_nominal)? + 0.5)?;
+                Ok(0.max((MAX31865_ADC_MAX - 1).min(adc)) << 1)
+            }
+        }
+    }
 }
 
 /// A sensor object as heaters and temperature_sensor see it.
@@ -199,6 +289,7 @@ impl Sensor {
                 let r = li.reverse_interpolate(temp)?;
                 zdiv(r, pullup + r)
             }
+            Convert::Spi(sp) => Ok(sp.calc_adc(temp)? as f64),
             Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } => Ok(0.0),
         }
     }
@@ -368,8 +459,73 @@ fn create_sensor(p: &mut Printer, config: &ConfigWrapper, sensor_type: &str, f: 
         Factory::Host => temperature_host(p, config),
         Factory::Combined => temperature_combined(p, config),
         Factory::Ds18b20 => ds18b20(p, config),
+        Factory::Spi(chip) => spi_temperature(p, config, chip),
         Factory::Bus(kind) => Err(Error::not_ported(&format!("temperature sensor type '{sensor_type}' ({kind}, bus.py)"))),
     }
+}
+
+// spi_temperature: the chip class's __init__ and SensorBase.__init__
+fn spi_temperature(p: &mut Printer, config: &ConfigWrapper, chip: &'static str) -> Result<Sensor> {
+    let mut adc_to_resist_div_nominal = 0.;
+    let (config_cmd, spi_mode) = match chip {
+        // MAX31856.build_spi_init (an argument of SensorBase.__init__)
+        "MAX31856" => {
+            let mut cmds = Vec::new();
+            let mut value: u8 = 0x80;
+            if config.getboolean("tc_use_50Hz_filter").d(false).b()? {
+                value |= 0x01;
+            }
+            cmds.push(0x80u8);
+            cmds.push(value);
+            let types: Vec<(PyVal, PyVal)> =
+                [("B", 0), ("E", 1), ("J", 2), ("K", 3), ("N", 4), ("R", 5), ("S", 6), ("T", 7)]
+                    .iter()
+                    .map(|&(k, v)| (PyVal::Str(k.into()), PyVal::Int(v)))
+                    .collect();
+            let mut value = config.getchoice("tc_type", Choices::Dict(types)).d("K").i()? as u8;
+            let averages: Vec<(PyVal, PyVal)> =
+                [(1, 0x00), (2, 0x10), (4, 0x20), (8, 0x30), (16, 0x70)].iter().map(|&(k, v)| (PyVal::Int(k), PyVal::Int(v))).collect();
+            value |= config.getchoice("tc_averaging_count", Choices::Dict(averages)).d(1).i()? as u8;
+            cmds.push(value);
+            cmds.push(0x02 | 0x01);
+            (Some(cmds), 1)
+        }
+        // MAX31865.__init__ (and build_spi_init)
+        "MAX31865" => {
+            let rtd_nominal_r = config.getfloat("rtd_nominal_r").d(100.).above(0.).f()?;
+            let rtd_reference_r = config.getfloat("rtd_reference_r").d(430.).above(0.).f()?;
+            let adc_to_resist = rtd_reference_r / MAX31865_ADC_MAX as f64;
+            adc_to_resist_div_nominal = adc_to_resist / rtd_nominal_r;
+            let mut value: u8 = 0x80 | 0x40 | 0x02;
+            if config.getboolean("rtd_use_50Hz_filter").d(false).b()? {
+                value |= 0x01;
+            }
+            if config.getint("rtd_num_of_wires").d(2).i()? == 3 {
+                value |= 0x10;
+            }
+            (Some(vec![0x80u8, value]), 1)
+        }
+        // MAX31855, MAX6675: spi_mode=0, no config_cmd
+        _ => (None, 0),
+    };
+    // SensorBase.__init__: bus.MCU_SPI_from_config(config, spi_mode,
+    // pin_option="sensor_pin", default_speed=4000000)
+    let bus = super::probe::mcu_spi_from_config(p, config, "sensor_pin", 4000000, None)?;
+    let params = SpiParams { chip, spi_mode, bus, config_cmd, adc_to_resist_div_nominal };
+    let hooks = pheaters(p)?.borrow().hooks;
+    let runtime = match hooks {
+        Some(h) => (h.spi_sensor)(p, config, &params)?,
+        None => None,
+    };
+    let sensor_pin = Some(params.bus.pin.clone().unwrap_or_else(|| "None".into()));
+    Ok(Sensor {
+        name: config.get_name().into(),
+        sensor_type: chip.into(),
+        sensor_pin,
+        report_time_delta: 0.300,
+        convert: Convert::Spi(params),
+        runtime,
+    })
 }
 
 // temperature_mcu.PrinterTemperatureMCU.__init__
@@ -519,6 +675,10 @@ pub struct Hooks {
     /// PrinterHeaters.setup_heater, the heater made and registered
     /// (Heater.__init__ and register_sensor done)
     pub heater: fn(&mut Printer, &ConfigWrapper, &Rc<Heater>) -> Result<()>,
+    /// spi_temperature.SensorBase.__init__ after MCU_SPI_from_config:
+    /// the MCU_SPI with the chip's config_cmd sent, the thermocouple oid
+    /// and its config callback (kept in Sensor.runtime)
+    pub spi_sensor: fn(&mut Printer, &ConfigWrapper, &SpiParams) -> Result<Option<Object>>,
 }
 
 // Hooks::setup_pin, when a host set the hooks
@@ -738,7 +898,7 @@ fn register_factories(p: &mut Printer, config: &ConfigWrapper, names: &[&str], f
 // aht10.load_config
 fn aht10_load_config(p: &mut Printer, _config: &ConfigWrapper) -> Result<Object> {
     p.lookup_object("heaters")?;
-    for n in ["AHT10", "AHT1X", "AHT2X", "AHT3X"] {
+    for n in AHT10 {
         add_sensor_factory(p, n, Factory::Bus("AHT"))?;
     }
     Ok(Rc::new(()))
@@ -864,6 +1024,12 @@ fn heater_bed_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
     p.register_command("M140")?;
     p.register_command("M190")?;
     Ok(heater)
+}
+
+// heater_generic.load_config_prefix
+fn heater_generic_load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    p.load_object(config, "heaters")?;
+    setup_heater(p, config, None)
 }
 
 // pid_calibrate.PIDCalibrate.__init__ (its connect handler registers

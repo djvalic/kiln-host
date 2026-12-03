@@ -32,6 +32,12 @@ pub mod sensors;
 pub mod controller_fan;
 pub mod temperature_fan;
 pub mod bed_screws;
+pub mod pwm_cycle_time;
+pub mod axis_twist_compensation;
+pub mod extruder_stepper;
+pub mod endstop_phase;
+pub mod buttons;
+pub mod pwm_tool;
 pub mod firmware_retraction;
 pub mod gcode_arcs;
 pub mod gcode_macro;
@@ -51,6 +57,7 @@ pub mod pkg_h;
 pub mod temperature_sensor;
 pub mod thermistor;
 pub mod verify_heater;
+pub mod spi_temperature;
 // ---- H end ----
 
 // ---- O ----
@@ -413,6 +420,20 @@ pub fn registry() -> Registry {
     r.override_module("temperature_fan", lcp(temperature_fan::load_config_prefix));
     r.override_module("bed_screws", lc(bed_screws::load_config));
     r.override_module("bed_tilt", lc(bed_screws::bed_tilt_load_config));
+    // stage 15
+    r.override_module("pwm_cycle_time", lcp(pwm_cycle_time::load_config_prefix));
+    r.override_module("axis_twist_compensation", lc(axis_twist_compensation::load_config));
+    r.override_module("extruder_stepper", lcp(extruder_stepper::load_config_prefix));
+    r.override_module("buttons", lc(buttons::buttons_load_config));
+    r.override_module("gcode_button", lcp(buttons::load_config_prefix));
+    r.override_module("pwm_tool", lcp(pwm_tool::load_config_prefix));
+    r.override_module(
+        "endstop_phase",
+        kiln_config::printer::Module {
+            load_config: Some(endstop_phase::load_config),
+            load_config_prefix: Some(endstop_phase::load_config_prefix),
+        },
+    );
     r.override_module("print_stats", lc(virtual_sdcard::print_stats_load_config));
     r.override_module("virtual_sdcard", lc(virtual_sdcard::load_config));
     r.override_module("pause_resume", lc(pause_resume::load_config));
@@ -745,6 +766,13 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
 /// The wave 2 packages' status objects, after the stage 2/3 ones: each
 /// package's match is in its own file. None: no package's object.
 pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, String>> {
+    // stage 15: [extruder_stepper NAME]
+    if let Some(v) = h.extruder_stepper_status(name) {
+        return Some(Ok(v));
+    }
+    if let Some(v) = h.gcode_button_status(name) {
+        return Some(Ok(v));
+    }
     // ---- H ----
     if let Some(r) = pkg_h::status(h, name, eventtime) {
         return Some(r);

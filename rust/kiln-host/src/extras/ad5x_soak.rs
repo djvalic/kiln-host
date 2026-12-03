@@ -617,8 +617,10 @@ fn calibrate_body(
     );
     h.run_script_from_command("G28")?;
     status_line(h, "Bed soak test: heating nozzle")?;
+    // Bed up from the bottom switch at 10 mm/s first (as the print
+    // start), then over to the centre (Kiln v1.1.1)
     h.run_script_from_command(&format!(
-        "G90\nG1 X{} Y{} Z10 F30000\nM109 S{}",
+        "G90\nG1 Z10 F600\nG1 X{} Y{} F30000\nM109 S{}",
         py::fmt_f(CENTRE.0, 1),
         py::fmt_f(CENTRE.1, 1),
         py::fmt_f(nozzle, 0)

@@ -113,6 +113,12 @@ impl PyVal {
     pub fn py_ne(&self, o: &PyVal) -> bool {
         !self.py_eq(o)
     }
+    /// The number as f64 for a compare as Python's (an int beyond f64
+    /// is ±inf here, so only a compare with an equal huge value could
+    /// differ); None for a non-number
+    pub fn num_for_cmp(&self) -> Option<f64> {
+        self.num()
+    }
     fn num(&self) -> Option<f64> {
         match *self {
             PyVal::Bool(b) => Some(b as i32 as f64),
