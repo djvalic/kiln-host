@@ -1017,15 +1017,15 @@ fn rebuild_mesh(mesh: &PyVal) -> Result<super::bed_mesh::ZMesh, CommandError> {
     Ok(zm)
 }
 
-// load_config's backoff (_KILN_RESUME_Y_BACKOFF): mainline Klipper's
-// endstop name is the axis ("y"), not "stepper_y" (Kiln v1.1.1)
+// load_config's backoff (_KILN_RESUME_Y_BACKOFF): Klipper names the Y
+// endstop after its rail, "stepper_y" (issue #114); "y" is still accepted
 #[optimize(size)]
 fn cmd_backoff(h: &mut Host) -> CResult {
     let pressed = h
         .pkg_m1
         .query_endstops
         .as_ref()
-        .and_then(|q| q.last_state.iter().rev().find(|(n, _)| n == "y").map(|(_, v)| *v != 0))
+        .map(|q| q.last_state.iter().filter(|(n, _)| n == "stepper_y" || n == "y").any(|(_, v)| *v != 0))
         .unwrap_or(false);
     if pressed {
         h.run_script_from_command("G91\nG1 Y-20 F600\nG90")?;

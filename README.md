@@ -11,10 +11,10 @@ Python klippy instead whenever kiln-host can't run your config and
 plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-152c64a3. Kiln OS v1.2.0-rc2's `/usr/bin/kiln-host` is
+0a16aac4. The `/usr/bin/kiln-host` of Kiln OS v1.2.0-rc7 is
 `rust/build.sh rust/kiln-host HOST_DIR` of this source, without features,
 5574012 bytes, sha256
-`b975b34a43481c4ce2c170164f25bad90e5c9537e6b48a65b222699e6e0cc410`.
+`bc7f8661c8a94dc8f8a8e1fd8d1d88f978db94add0e3664b3b934d0c7c9b30ba`.
 
 ## What it is
 

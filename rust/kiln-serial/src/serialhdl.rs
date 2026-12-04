@@ -81,9 +81,11 @@ impl Params {
     pub fn get(&self, name: &str) -> Option<&Value> {
         self.msg.get(name)
     }
-    /// Roughly Python's repr of the params dict (for log lines).
+    /// Python's repr of the params dict (for log lines), in its order:
+    /// msgproto's parse adds the fields, then `#name`; serialhdl then
+    /// `#sent_time` and `#receive_time`
     pub fn repr(&self) -> String {
-        let mut parts = vec![format!("'#name': '{}'", self.msg.name)];
+        let mut parts = Vec::new();
         for f in &self.msg.fields {
             match &f.value {
                 Value::Int(v) => parts.push(format!("'{}': {}", f.name, v)),
@@ -91,6 +93,7 @@ impl Params {
                 Value::Bytes(b) => parts.push(format!("'{}': {}", f.name, kiln_proto::pyfmt::bytes_repr(b))),
             }
         }
+        parts.push(format!("'#name': '{}'", self.msg.name));
         parts.push(format!("'#sent_time': {}", self.sent_time));
         parts.push(format!("'#receive_time': {}", self.receive_time));
         format!("{{{}}}", parts.join(", "))

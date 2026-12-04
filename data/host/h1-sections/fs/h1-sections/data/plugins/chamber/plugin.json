@@ -1,0 +1,6 @@
+{
+  "name": "chamber",
+  "description": "config only, sections for the section check (set 8)",
+  "version": "1.0",
+  "requires_os": "1.7"
+}

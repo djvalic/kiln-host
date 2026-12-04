@@ -1,0 +1,1 @@
+KILN_EDGE_PLUGINS=zmod-compat:nopoop:nozzle-guard KILN_EDGE_USER_PLUGINS=spoolman:tailscale:microspool:macro-pack KILN_EDGE_HOST_CHOICE=1

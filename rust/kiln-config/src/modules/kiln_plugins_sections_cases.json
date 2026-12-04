@@ -232,14 +232,14 @@
   "want": null
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "config": "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections/config",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [
    [
     "chamber",
-    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber"
+    "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber"
    ]
   ],
   "problems": [
@@ -272,7 +272,7 @@
    [
     "gcode_macro CHAMBER_HELLO",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      2
     ],
     null
@@ -280,43 +280,43 @@
    [
     "heater_generic chamber",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      6
     ],
     [
      "AHT10",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      4
     ]
    ],
    [
     "temperature_sensor box",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      10
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      11
     ]
    ],
    [
     "temperature_sensor air",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      1
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      2
     ]
    ],
    [
     "angle x",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
      1
     ],
     null
@@ -324,7 +324,7 @@
    [
     "z_tilt",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      14
     ],
     null
@@ -332,19 +332,19 @@
    [
     "temperature_sensor late",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      17
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      19
     ]
    ],
    [
     "quad_gantry_level",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      24
     ],
     null
@@ -428,8 +428,8 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber",
+  "config": "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+  "config_dir": "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [],
@@ -463,7 +463,7 @@
    [
     "gcode_macro CHAMBER_HELLO",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      2
     ],
     null
@@ -471,43 +471,43 @@
    [
     "heater_generic chamber",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      6
     ],
     [
      "AHT10",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      4
     ]
    ],
    [
     "temperature_sensor box",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      10
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      11
     ]
    ],
    [
     "temperature_sensor air",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      1
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      2
     ]
    ],
    [
     "angle x",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
      1
     ],
     null
@@ -515,7 +515,7 @@
    [
     "z_tilt",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      14
     ],
     null
@@ -523,19 +523,19 @@
    [
     "temperature_sensor late",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      17
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      19
     ]
    ],
    [
     "quad_gantry_level",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      24
     ],
     null
@@ -619,42 +619,42 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "config": "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections/config",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [],
   "problems": [
    [
     null,
-    "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
+    "[heater_generic chamber] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
    ],
    [
     null,
-    "[temperature_sensor box] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
+    "[temperature_sensor box] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
    ],
    [
     null,
-    "[angle x] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
+    "[angle x] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
    ],
    [
     null,
-    "[z_tilt] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet"
+    "[z_tilt] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet"
    ],
    [
     null,
-    "[temperature_sensor late] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
+    "[temperature_sensor late] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
    ],
    [
     null,
-    "[quad_gantry_level] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+    "[quad_gantry_level] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
    ]
   ],
   "sections": [
    [
     "gcode_macro CHAMBER_HELLO",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      2
     ],
     null
@@ -662,43 +662,43 @@
    [
     "heater_generic chamber",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      6
     ],
     [
      "AHT10",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      4
     ]
    ],
    [
     "temperature_sensor box",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      10
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      11
     ]
    ],
    [
     "temperature_sensor air",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      1
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      2
     ]
    ],
    [
     "angle x",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
      1
     ],
     null
@@ -706,7 +706,7 @@
    [
     "z_tilt",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      14
     ],
     null
@@ -714,19 +714,19 @@
    [
     "temperature_sensor late",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      17
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      19
     ]
    ],
    [
     "quad_gantry_level",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      24
     ],
     null
@@ -750,20 +750,20 @@
   },
   "text": [
    "and 6 more",
-   "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
-   "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
-   "[heater_generic chamber] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; [z_tilt] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet; [temperature_sensor late] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; [quad_gantry_level] (@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+   "[heater_generic chamber] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
+   "[heater_generic chamber] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
+   "[heater_generic chamber] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; [z_tilt] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet; [temperature_sensor late] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; [quad_gantry_level] (@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections",
+  "config": "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [
    [
     "digits",
-    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits"
+    "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits"
    ]
   ],
   "problems": [
@@ -776,24 +776,24 @@
    [
     "extruder_x",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      2
     ],
     [
      "temperature_host",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      3
     ]
    ],
    [
     "extruder\u0663",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      4
     ],
     [
      "temperature_host",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      5
     ]
    ]
@@ -876,14 +876,14 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections",
+  "config": "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [
    [
     "fine",
-    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine"
+    "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/fine"
    ]
   ],
   "problems": [],
@@ -891,12 +891,12 @@
    [
     "temperature_sensor air2",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
      2
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/fine/plugin.cfg",
      3
     ]
    ]
@@ -979,22 +979,22 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "config": "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections/config",
   "extra": [
-   "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
-   "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
-   "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg"
+   "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+   "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+   "@ROOT@/data/kiln-fs/p-sections/config/local.cfg"
   ],
   "kind": "sections",
   "plugin_dirs": [
    [
     "chamber",
-    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber"
+    "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber"
    ],
    [
     "digits",
-    "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits"
+    "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits"
    ]
   ],
   "problems": [
@@ -1055,19 +1055,19 @@
    [
     "temperature_sensor sub",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/a.cfg",
      1
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/a.cfg",
      2
     ]
    ],
    [
     "quad_gantry_level",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      1
     ],
     null
@@ -1075,55 +1075,55 @@
    [
     "temperature_sensor box",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      2
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      11
     ]
    ],
    [
     "temperature_sensor semi",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      4
     ],
     [
      "SHT3X;old",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      5
     ]
    ],
    [
     "temperature_sensor tab",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      6
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      7
     ]
    ],
    [
     "angle y",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/b.cfg",
      1
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/b.cfg",
      3
     ]
    ],
    [
     "printer",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      4
     ],
     null
@@ -1131,55 +1131,55 @@
    [
     "extruder",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      6
     ],
     [
      "AHT10",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      20
     ]
    ],
    [
     "heater_bed",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      8
     ],
     [
      "Generic 3950",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      9
     ]
    ],
    [
     "extruder1",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      10
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      11
     ]
    ],
    [
     "temperature_sensor x",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      12
     ],
     [
      "temperature_host",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      13
     ]
    ],
    [
     "z_tilt",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      14
     ],
     null
@@ -1187,7 +1187,7 @@
    [
     "angle late",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      22
     ],
     null
@@ -1195,7 +1195,7 @@
    [
     "gcode_macro CHAMBER_HELLO",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      2
     ],
     null
@@ -1203,31 +1203,31 @@
    [
     "heater_generic chamber",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      6
     ],
     [
      "AHT10",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      4
     ]
    ],
    [
     "temperature_sensor air",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      1
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-a.cfg",
      2
     ]
    ],
    [
     "angle x",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/chamber-b.cfg",
      1
     ],
     null
@@ -1235,36 +1235,36 @@
    [
     "temperature_sensor late",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      17
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/chamber/plugin.cfg",
      19
     ]
    ],
    [
     "extruder_x",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      2
     ],
     [
      "temperature_host",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      3
     ]
    ],
    [
     "extruder\u0663",
     [
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      4
     ],
     [
      "temperature_host",
-     "@ROOT@/tools/edge-oracle/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
+     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits/plugin.cfg",
      5
     ]
    ]
@@ -1347,8 +1347,8 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "config": "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections/config",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [],
@@ -1394,19 +1394,19 @@
    [
     "temperature_sensor sub",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/a.cfg",
      1
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/a.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/a.cfg",
      2
     ]
    ],
    [
     "quad_gantry_level",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      1
     ],
     null
@@ -1414,55 +1414,55 @@
    [
     "temperature_sensor box",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      2
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      3
     ]
    ],
    [
     "temperature_sensor semi",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      4
     ],
     [
      "SHT3X;old",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      5
     ]
    ],
    [
     "temperature_sensor tab",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      6
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/../local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/../local.cfg",
      7
     ]
    ],
    [
     "angle y",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/b.cfg",
      1
     ],
     [
      "BME280",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/sub/b.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/sub/b.cfg",
      3
     ]
    ],
    [
     "printer",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      4
     ],
     null
@@ -1470,55 +1470,55 @@
    [
     "extruder",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      6
     ],
     [
      "AHT10",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      20
     ]
    ],
    [
     "heater_bed",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      8
     ],
     [
      "Generic 3950",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      9
     ]
    ],
    [
     "extruder1",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      10
     ],
     [
      "temperature_combined",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      11
     ]
    ],
    [
     "temperature_sensor x",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      12
     ],
     [
      "temperature_host",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      13
     ]
    ],
    [
     "z_tilt",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      14
     ],
     null
@@ -1526,7 +1526,7 @@
    [
     "angle late",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/printer.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/printer.cfg",
      22
     ],
     null
@@ -1556,10 +1556,10 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/missing.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "config": "@ROOT@/data/kiln-fs/p-sections/config/missing.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections/config",
   "extra": [
-   "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg"
+   "@ROOT@/data/kiln-fs/p-sections/config/local.cfg"
   ],
   "kind": "sections",
   "plugin_dirs": [],
@@ -1581,7 +1581,7 @@
    [
     "quad_gantry_level",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      1
     ],
     null
@@ -1589,36 +1589,36 @@
    [
     "temperature_sensor box",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      2
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      3
     ]
    ],
    [
     "temperature_sensor semi",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      4
     ],
     [
      "SHT3X;old",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      5
     ]
    ],
    [
     "temperature_sensor tab",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      6
     ],
     [
      "SHT3X",
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/local.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/local.cfg",
      7
     ]
    ]
@@ -1647,8 +1647,8 @@
   ]
  },
  {
-  "config": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/loop.cfg",
-  "config_dir": "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config",
+  "config": "@ROOT@/data/kiln-fs/p-sections/config/loop.cfg",
+  "config_dir": "@ROOT@/data/kiln-fs/p-sections/config",
   "extra": [],
   "kind": "sections",
   "plugin_dirs": [],
@@ -1662,7 +1662,7 @@
    [
     "angle loop",
     [
-     "@ROOT@/tools/edge-oracle/kiln/fs/p-sections/config/loop.cfg",
+     "@ROOT@/data/kiln-fs/p-sections/config/loop.cfg",
      2
     ],
     null
