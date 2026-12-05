@@ -138,6 +138,7 @@ const HELP: &[(&str, &str)] = &[
     ("TURN_OFF_HEATERS", "Turn off all heaters"),
     ("UPDATE_DELAYED_GCODE", "Update the duration of a delayed_gcode"),
     ("UPDATE_PLUGIN", "Update an installed plugin (git pull, or the catalog's pinned commit): NAME="),
+    ("UPDATE_PLUGIN_CATALOG", "Fetch the newest signed plugin list for this Kiln OS (plugin API 1.17)"),
     ("WEIGHT_MONITOR", "Background bed force reading: START=1 [RATE=hz], START=0, RESET_PEAK=1, REBASE=1; no option: report"),
     ("WEIGHT_READ", "Report the bed strain gauge reading"),
     ("WEIGHT_SEND", "Send a raw command to the weighing board"),

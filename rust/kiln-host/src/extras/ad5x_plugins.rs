@@ -1,6 +1,8 @@
 //! Kiln's klipper/extras/ad5x_plugins.py, the in-klippy half (ported from
 //! Kiln v1.0.1-next c783e3df, stage 7 P): ENABLE_PLUGIN, DISABLE_PLUGIN,
-//! LIST_PLUGINS, INSTALL_PLUGIN, UPDATE_PLUGIN, REMOVE_PLUGIN; the git jobs
+//! LIST_PLUGINS, INSTALL_PLUGIN, UPDATE_PLUGIN, REMOVE_PLUGIN,
+//! UPDATE_PLUGIN_CATALOG (plugin API 1.17: the paired klippy's
+//! `ad5x_plugins.py catalog-fetch` as the job); the git jobs
 //! in the background (dev::spawn: posix_spawn, a session of its own, the
 //! `_poll_job` timer), the requests to the root update agent (AGENT_DIR's
 //! plugin-request and plugin-<name>.tar, the `_poll_root` timer), the
@@ -37,6 +39,8 @@ use crate::pyval::{self, PyVal};
 
 const GIT_TIMEOUT: f64 = 600.;
 const GIT_LOCAL_TIMEOUT: f64 = 60.;
+/// sys.executable of the image's klippy (S61klipper runs /usr/bin/python3)
+const PYTHON: &str = "/usr/bin/python3";
 const SUBMODULE_PROTOCOLS: &str = "https";
 const DIR_CHECK: f64 = 2.;
 const ROOT_TAR_MAX: usize = 8 << 20;
@@ -93,6 +97,9 @@ struct Update {
     before_full: String,
     subs_before: String,
     after: RefCell<Option<String>>,
+    /// plugin API 1.17: one of Kiln's own plugins, installed before it
+    /// was pinned; kiln.pinned set after the catalog's commit is out
+    pin_now: bool,
 }
 
 /// `_pin`'s then()
@@ -118,6 +125,8 @@ enum Done {
     Fetch(Rc<Update>, String),
     /// UPDATE_PLUGIN's submodules_done
     UpdateSubmodules(Rc<Update>),
+    /// UPDATE_PLUGIN_CATALOG's done (ad5x_plugins.py catalog-fetch)
+    Catalog,
 }
 
 /// A root request's done(answer)
@@ -142,6 +151,13 @@ pub struct Plugins {
     pub user_dir: String,
     pub staging_dir: String,
     pub catalog_file: String,
+    /// plugin API 1.17: catalog_download (None: the default rule) and
+    /// catalog_key_file
+    pub catalog_download: Option<String>,
+    pub catalog_key_file: String,
+    /// the paired klippy's folder: UPDATE_PLUGIN_CATALOG runs its
+    /// extras/ad5x_plugins.py
+    pub klippy_dir: String,
     pub restart_file: String,
     pub ifs_mcu_dir: String,
     pub ifs_flag: String,
@@ -199,6 +215,9 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         user_dir: c.user_dir.clone(),
         staging_dir: c.staging_dir.clone(),
         catalog_file: c.catalog_file.clone(),
+        catalog_download: c.catalog_download.clone(),
+        catalog_key_file: c.catalog_key_file.clone(),
+        klippy_dir: kiln_config::modules::heaters::klippy_dir(p),
         restart_file: c.restart_file.clone(),
         ifs_mcu_dir: c.ifs_mcu_dir.clone(),
         ifs_flag: c.ifs_flag.clone(),
@@ -239,7 +258,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         handle_ready(h);
         Ok(())
     });
-    load::ported(p, &["ENABLE_PLUGIN", "DISABLE_PLUGIN", "LIST_PLUGINS", "INSTALL_PLUGIN", "UPDATE_PLUGIN", "REMOVE_PLUGIN"])?;
+    load::ported(p, &["ENABLE_PLUGIN", "DISABLE_PLUGIN", "LIST_PLUGINS", "INSTALL_PLUGIN", "UPDATE_PLUGIN", "REMOVE_PLUGIN", "UPDATE_PLUGIN_CATALOG"])?;
     Ok(o)
 }
 
@@ -273,7 +292,7 @@ fn dir_mtime(path: &str) -> Option<i128> {
 #[optimize(size)]
 fn rescan(h: &mut Host) {
     let p = pl(h);
-    p.found = kp::scan(&p.shipped_dir, &p.user_dir, &p.roots_dir, &p.catalog_file);
+    p.found = kp::scan(&p.shipped_dir, &p.user_dir, &p.roots_dir, &p.catalog_file, p.catalog_download.as_deref());
 }
 
 // AD5XPlugins._warn
@@ -1307,7 +1326,7 @@ fn restart_moonraker(h: &mut Host) {
 fn catalog_entry(h: &mut Host, gcmd: &GCodeCommand) -> Result<(String, CatalogEntry), kiln_motion::CommandError> {
     let name = name_param(gcmd)?;
     let p = pl(h);
-    p.catalog = kp::read_catalog(&p.catalog_file);
+    p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
     match p.catalog.get(&name) {
         Some(e) => Ok((name, e.clone())),
         None => {
@@ -1440,6 +1459,7 @@ fn run_done(h: &mut Host, done: Done, rc: i32, out: &str) -> Result<String, Stri
             }
             updated(h, &u)
         }
+        Done::Catalog => catalog_done(h, rc, out),
     }
 }
 
@@ -1447,7 +1467,13 @@ fn run_done(h: &mut Host, done: Done, rc: i32, out: &str) -> Result<String, Stri
 fn run_then(h: &mut Host, then: Then) -> Result<String, String> {
     match then {
         Then::Cloned(c) => cloned(h, c),
-        Then::Updated(u) => update_done(h, u, 0, ""),
+        Then::Updated(u) => {
+            // UPDATE_PLUGIN's pinned()
+            if u.pin_now {
+                git(&["git", "-C", &u.d, "config", kp::PIN_GIT_KEY, "true"]);
+            }
+            update_done(h, u, 0, "")
+        }
     }
 }
 
@@ -1884,10 +1910,13 @@ fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         check_idle(h)?;
     }
     let p = pl(h);
-    p.catalog = kp::read_catalog(&p.catalog_file);
+    p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
     let entry = p.catalog.get(&name).cloned();
+    // Kiln's own plugins (plugin API 1.17: pinned in the catalog too) get
+    // pinned here when they come from the catalog's repository
+    let pin_now = entry.as_ref().is_some_and(|e| !e.commit.is_empty() && !kp::is_pinned(&d) && !e.community);
     let mut commit = match &entry {
-        Some(e) if kp::is_pinned(&d) => e.commit.clone(),
+        Some(e) if kp::is_pinned(&d) || pin_now => e.commit.clone(),
         _ => String::new(),
     };
     if !commit.is_empty() {
@@ -1913,12 +1942,47 @@ fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let before = rev(&d, "--short");
     let before_full = rev(&d, "--verify");
     let subs_before = submodule_state(&d);
-    let u = Rc::new(Update { name: name.clone(), d: d.clone(), on, before, before_full, subs_before, after: RefCell::new(None) });
+    let u = Rc::new(Update { name: name.clone(), d: d.clone(), on, before, before_full, subs_before, after: RefCell::new(None), pin_now });
     if !commit.is_empty() {
         return start_job(h, &name, "update", argv(&["git", "-C", &d, "fetch", "-q", "--no-recurse-submodules", "origin"]), Done::Fetch(u, commit));
     }
     // submodules only in the step after, with only https allowed
     start_job(h, &name, "update", argv(&["git", "-C", &d, "pull", "-q", "--ff-only", "--no-recurse-submodules"]), Done::Pull(u))
+}
+
+// ---- UPDATE_PLUGIN_CATALOG ----
+
+// AD5XPlugins.cmd_UPDATE_PLUGIN_CATALOG: the paired klippy's
+// ad5x_plugins.py does the download, the signature check and the write
+// (catalog-fetch, fetch_catalog); kiln-host only runs it as the job
+#[optimize(size)]
+fn cmd_catalog(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
+    let p = pl(h);
+    let download = kp::resolve_download(&p.catalog_file, p.catalog_download.as_deref());
+    if download.is_empty() {
+        return Err(cerr("No catalog_download set: plugin list updates are off"));
+    }
+    let script = pyos::join(&p.klippy_dir, "extras/ad5x_plugins.py");
+    let mut a = vec![PYTHON.to_string(), script, "catalog-fetch".into(), p.catalog_file.clone(), download, p.catalog_key_file.clone()];
+    if let Some(url) = gcmd.params.get("URL") {
+        // tests (file://); the address is checked like the default one
+        a.push(url.clone());
+    }
+    start_job(h, "catalog", "check", a, Done::Catalog)
+}
+
+// UPDATE_PLUGIN_CATALOG's done(rc, out)
+#[optimize(size)]
+fn catalog_done(h: &mut Host, rc: i32, out: &str) -> Result<String, String> {
+    let out = strip(out);
+    if rc != 0 {
+        let t = tail(out, 300);
+        return Err(if t.is_empty() { "the plugin list check failed".into() } else { t.to_string() });
+    }
+    let p = pl(h);
+    p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
+    rescan(h);
+    Ok(out.to_string())
 }
 
 /// same_repo: two git URLs naming the same repository; None when either
@@ -2284,6 +2348,7 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "INSTALL_PLUGIN" => cmd_install(h, gcmd),
         "UPDATE_PLUGIN" => cmd_update(h, gcmd),
         "REMOVE_PLUGIN" => cmd_remove(h, gcmd),
+        "UPDATE_PLUGIN_CATALOG" => cmd_catalog(h, gcmd),
         _ => return None,
     })
 }
@@ -2327,6 +2392,8 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
                     ("root", PyVal::Bool(i.root)),
                     ("root_installed", PyVal::Bool(i.root_installed)),
                     ("pinned", PyVal::Bool(i.pinned)),
+                    ("update", PyVal::Bool(i.update)),
+                    ("commit", s(&i.commit)),
                     ("community", PyVal::Bool(!kp::is_official(n, &i.source, &p.catalog))),
                 ]);
                 (s(n), v)
@@ -2352,11 +2419,20 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
             })
             .collect(),
     );
+    // plugin API 1.17: which catalog is used and its serial
+    let ci = kp::catalog_info(&p.catalog_file, p.catalog_download.as_deref());
+    let catalog_info = PyVal::dict(vec![
+        ("source", s(&ci.source)),
+        ("os_line", s(&ci.os_line)),
+        ("serial", PyVal::Int(ci.serial as i128)),
+        ("url", s(&ci.url)),
+    ]);
     PyVal::dict(vec![
         ("api_version", s(kp::plugin_api_version())),
         ("enabled", PyVal::List(p.loaded.iter().map(|n| s(n)).collect())),
         ("available", available),
         ("ifs_owner", s(&p.ifs_owner)),
+        ("catalog_info", catalog_info),
         ("catalog", catalog),
         ("job", p.job.py()),
         ("warnings", PyVal::List(p.warnings.iter().map(|w| s(w)).collect())),

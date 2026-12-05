@@ -550,7 +550,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
 
 /// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
 /// version when the paired klippy's ad5x_plugins.py can't be read
-pub const PLUGIN_API_VERSION: &str = "1.15";
+pub const PLUGIN_API_VERSION: &str = "1.17";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
 const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/mcu-flashing.md)";
 const MODULE_DIRS_MAX: usize = 8;
@@ -792,6 +792,11 @@ pub struct Info {
     pub root: bool,
     pub root_installed: bool,
     pub pinned: bool,
+    /// plugin API 1.17: installed pinned and the catalog names another
+    /// commit (UPDATE_PLUGIN moves it there)
+    pub update: bool,
+    /// plugin API 1.17: head_commit of a user install ('' for shipped)
+    pub commit: String,
     // ---- H1 ----
     /// plugin.json hosts (parse_hosts; None: the default rules)
     pub hosts: Option<Vec<String>>,
@@ -1049,15 +1054,160 @@ pub struct CatalogEntry {
     pub old_urls: Vec<String>,
 }
 
+/// CATALOG_FILE: the catalog the image carries
+pub const CATALOG_FILE: &str = "/usr/share/ad5x/plugin-catalog.json";
+/// CATALOG_DOWNLOAD: where UPDATE_PLUGIN_CATALOG keeps a fetched catalog
+/// (plugin API 1.17, docs/plugins.md "Plugin list updates")
+pub const CATALOG_DOWNLOAD: &str = "/home/klipper/printer_data/kiln-catalog/plugin-catalog.json";
+/// CATALOG_KEY_FILE: the public key a fetched catalog is checked with
+pub const CATALOG_KEY_FILE: &str = "/usr/share/ad5x/catalog-key.json";
+
+/// CATALOG_URL.format(line=line)
+#[optimize(size)]
+pub fn catalog_url(line: &str) -> String {
+    format!("https://raw.githubusercontent.com/djvalic/kiln-catalog/main/{line}.json")
+}
+
+/// read_catalog's and catalog_info's download=None: CATALOG_DOWNLOAD for
+/// the image's catalog, none ('') for any other path (tests)
+#[optimize(size)]
+pub fn resolve_download(path: &str, download: Option<&str>) -> String {
+    match download {
+        Some(d) => d.to_string(),
+        None if path == CATALOG_FILE => CATALOG_DOWNLOAD.to_string(),
+        None => String::new(),
+    }
+}
+
+/// COMMIT_RE.match: ^[0-9a-f]{40}$ (`$` also before a final "\n")
+#[optimize(size)]
+pub fn commit_ok(s: &str) -> bool {
+    kiln_py::text::re_match_to_end(s, |t| t.len() == 40 && t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)))
+}
+
+/// OS_LINE_RE.match: ^\d+\.\d+$ (\d any Unicode decimal digit)
+#[optimize(size)]
+fn os_line_ok(s: &str) -> bool {
+    let digits = |t: &str| !t.is_empty() && t.chars().all(kiln_py::text::is_re_digit);
+    kiln_py::text::re_match_to_end(s, |t| t.split_once('.').is_some_and(|(a, b)| digits(a) && digits(b)))
+}
+
+/// open(path) + json.load: None when it can't be read or isn't JSON
+#[optimize(size)]
+fn load_json_file(path: &str) -> Option<Json> {
+    let text = std::fs::read_to_string(path).ok()?;
+    crate::pyjson::loads(&text).ok()
+}
+
+/// ad5x_plugins.py catalog_meta: (os_line, serial) of a catalog file;
+/// (None, 0) when it can't be read or has none. A serial is a JSON int
+/// (not a bool, not a float) of at least 0. pyjson gives an int beyond
+/// i64 as a string: such a serial counts as 0 here (Python keeps it).
+#[optimize(size)]
+pub fn catalog_meta(path: &str) -> (Option<String>, i64) {
+    let Some(data) = load_json_file(path) else { return (None, 0) };
+    if !data.is_object() {
+        return (None, 0);
+    }
+    let line = data.get("os_line").and_then(Json::as_str).filter(|l| os_line_ok(l)).map(str::to_string);
+    let serial = match data.get("serial") {
+        Some(Json::Number(n)) if !n.is_f64() => n.as_i64().filter(|s| *s >= 0).unwrap_or(0),
+        _ => 0,
+    };
+    (line, serial)
+}
+
+/// ad5x_plugins.py effective_catalog: the catalog file to use, download
+/// when it is for the image's os_line, has a higher serial and offers
+/// plugins; else image
+#[optimize(size)]
+pub fn effective_catalog(image: &str, download: &str) -> String {
+    if download.is_empty() {
+        return image.to_string();
+    }
+    let (line, serial) = catalog_meta(image);
+    let (dline, dserial) = catalog_meta(download);
+    if line.is_some() && dline == line && dserial > serial && !read_catalog_file(download).is_empty() {
+        return download.to_string();
+    }
+    image.to_string()
+}
+
+/// ad5x_plugins.py catalog_info: printer.ad5x_plugins.catalog_info
+#[derive(Clone, Debug, PartialEq)]
+pub struct CatalogInfo {
+    /// "image" or "download"
+    pub source: String,
+    pub os_line: String,
+    pub serial: i64,
+    /// what UPDATE_PLUGIN_CATALOG fetches ('' without the image's os_line)
+    pub url: String,
+}
+
+/// ad5x_plugins.py catalog_info(image, download)
+#[optimize(size)]
+pub fn catalog_info(image: &str, download: Option<&str>) -> CatalogInfo {
+    let download = resolve_download(image, download);
+    let used = effective_catalog(image, &download);
+    let (line, serial) = catalog_meta(&used);
+    let image_line = catalog_meta(image).0;
+    CatalogInfo {
+        source: if used != image { "download" } else { "image" }.into(),
+        os_line: line.unwrap_or_default(),
+        serial,
+        url: image_line.map(|l| catalog_url(&l)).unwrap_or_default(),
+    }
+}
+
+/// ad5x_plugins.py head_commit: the commit a git install has checked
+/// out, read from .git (HEAD, a loose ref, packed-refs; no git); '' when
+/// it can't be told
+#[optimize(size)]
+pub fn head_commit(plugin_dir: &str) -> String {
+    let git = pyos::join(plugin_dir, ".git");
+    let Ok(head) = read_regular(&pyos::join(&git, "HEAD"), READ_LIMIT) else { return String::new() };
+    let head = py::strip(&head);
+    if commit_ok(head) {
+        return head.to_string();
+    }
+    let Some(r) = head.strip_prefix("ref: refs/") else { return String::new() };
+    // head[5:]: "refs/..."
+    let rf = format!("refs/{r}");
+    // os.path.join(git, *ref.split('/'))
+    let path = rf.split('/').fold(git.clone(), |acc, part| pyos::join(&acc, part));
+    if let Ok(v) = read_regular(&path, READ_LIMIT) {
+        let v = py::strip(&v);
+        return if commit_ok(v) { v.to_string() } else { String::new() };
+    }
+    if let Ok(text) = read_regular(&pyos::join(&git, "packed-refs"), READ_LIMIT) {
+        for line in splitlines(&text) {
+            let parts: Vec<&str> = line.split(py::isspace).filter(|s| !s.is_empty()).collect();
+            if parts.len() == 2 && parts[1] == rf && commit_ok(parts[0]) {
+                return parts[0].to_string();
+            }
+        }
+    }
+    String::new()
+}
+
 /// ad5x_plugins.py read_catalog: name -> entry of the valid entries
 /// (https git URLs; file:// for tests; commit, when given, 40 hex digits;
-/// old_urls: only the https/file:// ones)
+/// old_urls: only the https/file:// ones). download (plugin API 1.17): a
+/// fetched catalog used instead of path when it is newer
+/// (effective_catalog); None: CATALOG_DOWNLOAD for the image's catalog,
+/// none for any other path, Some("") none.
 #[optimize(size)]
-pub fn read_catalog(path: &str) -> OrderedMap<CatalogEntry> {
+pub fn read_catalog(path: &str, download: Option<&str>) -> OrderedMap<CatalogEntry> {
+    let download = resolve_download(path, download);
+    read_catalog_file(&effective_catalog(path, &download))
+}
+
+// read_catalog of one file (read_catalog(path, ''))
+#[optimize(size)]
+fn read_catalog_file(path: &str) -> OrderedMap<CatalogEntry> {
     let mut out = OrderedMap::new();
     // open(path) + json.load: a missing or undecodable file is empty
-    let Ok(text) = std::fs::read_to_string(path) else { return out };
-    let Ok(data) = crate::pyjson::loads(&text) else { return out };
+    let Some(data) = load_json_file(path) else { return out };
     let Some(entries) = data.get("plugins").and_then(Json::as_array) else { return out };
     for p in entries {
         if !p.is_object() {
@@ -1072,8 +1222,7 @@ pub fn read_catalog(path: &str) -> OrderedMap<CatalogEntry> {
             },
             _ => "",
         };
-        let commit_ok = commit.is_empty() || (commit.len() == 40 && commit.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)));
-        if !name_ok(name) || !(url.starts_with("https://") || url.starts_with("file://")) || !commit_ok {
+        if !name_ok(name) || !(url.starts_with("https://") || url.starts_with("file://")) || !(commit.is_empty() || commit_ok(commit)) {
             continue;
         }
         // str(p.get(k) or default)
@@ -1178,9 +1327,9 @@ pub fn is_pinned(plugin_dir: &str) -> bool {
 
 /// ad5x_plugins.py scan: name -> info (user plugins replace shipped ones)
 #[optimize(size)]
-pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &str) -> OrderedMap<Info> {
+pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &str, catalog_download: Option<&str>) -> OrderedMap<Info> {
     let mut found = OrderedMap::new();
-    let catalog = read_catalog(catalog_file);
+    let catalog = read_catalog(catalog_file, catalog_download);
     for (source, base) in [("shipped", shipped_dir), ("user", user_dir)] {
         let Some(names) = listdir_sorted(base) else { continue };
         for name in names {
@@ -1214,6 +1363,10 @@ pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &s
             info.root = has_root(&d);
             info.root_installed = isdir(&pyos::join(roots_dir, &name));
             info.pinned = source == "user" && is_pinned(&d);
+            // plugin API 1.17: the checked-out commit of a git install
+            // ('' otherwise), and whether the catalog moved its pin
+            info.commit = if source == "user" { head_commit(&d) } else { String::new() };
+            info.update = info.pinned && catalog.get(&name).is_some_and(|e| !e.commit.is_empty() && !info.commit.is_empty() && info.commit != e.commit);
             info.dir = d;
             found.insert(&name, info);
         }
@@ -1509,6 +1662,9 @@ pub struct AD5XPlugins {
     pub user_dir: String,
     pub staging_dir: String,
     pub catalog_file: String,
+    /// catalog_download (None: the default rule, resolve_download)
+    pub catalog_download: Option<String>,
+    pub catalog_key_file: String,
     pub restart_file: String,
     pub ifs_mcu_dir: String,
     pub ifs_flag: String,
@@ -1563,7 +1719,10 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let shipped_dir = config.get("shipped_dir").d("/usr/share/ad5x/plugins").s()?;
     let user_dir = config.get("user_dir").d("/data/ad5x/plugins").s()?;
     let staging_dir = config.get("staging_dir").d("/home/klipper/printer_data/plugin-staging").s()?;
-    let catalog_file = config.get("catalog_file").d("/usr/share/ad5x/plugin-catalog.json").s()?;
+    let catalog_file = config.get("catalog_file").d(CATALOG_FILE).s()?;
+    // plugin API 1.17: a fetched catalog (UPDATE_PLUGIN_CATALOG)
+    let catalog_download = config.get("catalog_download").none().os()?;
+    let catalog_key_file = config.get("catalog_key_file").d(CATALOG_KEY_FILE).s()?;
     let restart_file = config.get("moonraker_restart_file").d("/data/ad5x/kiln-update/restart-moonraker").s()?;
     let ifs_mcu_dir = config.get("ifs_mcu_dir").d("/run/ad5x/ifs-mcu").s()?;
     let ifs_flag = config.get("ifs_klipper_flag").d("/run/ad5x/ifs-klipper").s()?;
@@ -1576,8 +1735,8 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     // PLUGIN_API_VERSION of the paired klippy, before the scan checks it
     init_plugin_api_version(&super::heaters::klippy_dir(p));
     let (host, host_reason, host_record) = read_host(&host_file);
-    let catalog = read_catalog(&catalog_file);
-    let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file);
+    let catalog = read_catalog(&catalog_file, catalog_download.as_deref());
+    let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file, catalog_download.as_deref());
     let loaded = read_enabled(&p.shared, &plugins_file).0;
     let (active, skipped) = plan(&loaded, &found, Some((&shipped_dir, &user_dir)), &ifs_flag);
     let ifs_owner = ifs_owners(&active, &found).into_iter().next().unwrap_or_default();
@@ -1655,7 +1814,7 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     }
     let modules = load_extras(&mut cx, config, &active, &found)?;
     let p = cx.p;
-    for cmd in ["INSTALL_PLUGIN", "UPDATE_PLUGIN", "REMOVE_PLUGIN"] {
+    for cmd in ["INSTALL_PLUGIN", "UPDATE_PLUGIN", "REMOVE_PLUGIN", "UPDATE_PLUGIN_CATALOG"] {
         p.register_command(cmd)?;
     }
     Ok(Rc::new(AD5XPlugins {
@@ -1665,6 +1824,8 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         user_dir,
         staging_dir,
         catalog_file,
+        catalog_download,
+        catalog_key_file,
         restart_file,
         ifs_mcu_dir,
         ifs_flag,
@@ -1902,9 +2063,153 @@ mod tests {
         let d = tmpdir("oldurls");
         let cat = format!("{d}/cat.json");
         std::fs::write(&cat, r#"{"plugins": [{"name": "m", "url": "https://x/new.git", "old_urls": ["https://x/old.git", "ssh://x/o.git"]}, {"name": "n", "url": "https://x/n.git", "old_urls": {"a": 1}}]}"#).unwrap();
-        let c = read_catalog(&cat);
+        let c = read_catalog(&cat, None);
         assert_eq!(c.get("m").unwrap().old_urls, ["https://x/old.git"]);
         assert!(c.get("n").unwrap().old_urls.is_empty());
+    }
+
+    // ad5x_plugins.py catalog_meta, effective_catalog, catalog_info and
+    // read_catalog's download (plugin API 1.17): the values CPython gives
+    // for the same files (test_ad5x_plugins.py run_catalog_updates covers
+    // the flow; these the edges: `$` before "\n", Unicode \d, bool and
+    // float serials, a download without valid entries)
+    #[test]
+    #[optimize(size)]
+    fn catalog_meta_as_python() {
+        let d = tmpdir("meta");
+        let cases: [(Option<&str>, Option<&str>, i64); 11] = [
+            (None, None, 0),
+            (Some("[1]"), None, 0),
+            (Some(r#"{"os_line": "1.2", "serial": 5}"#), Some("1.2"), 5),
+            (Some(r#"{"os_line": "1.2\n", "serial": true}"#), Some("1.2\n"), 0),
+            (Some("{\"os_line\": \"\u{661}.\u{662}\", \"serial\": -1}"), Some("\u{661}.\u{662}"), 0),
+            (Some(r#"{"os_line": "1.2.3", "serial": 5.0}"#), None, 0),
+            (Some(r#"{"os_line": 1.2, "serial": "7"}"#), None, 0),
+            (Some(r#"{"os_line": "1.", "serial": 3}"#), None, 3),
+            (Some(r#"{"os_line": "1.2", "serial": 5"#), None, 0),
+            (Some(r#"{"os_line": "12.34", "serial": 0}"#), Some("12.34"), 0),
+            (Some("{\"os_line\": \"\u{b2}.1\", \"serial\": 2}"), None, 2),
+        ];
+        for (i, (text, line, serial)) in cases.iter().enumerate() {
+            let p = format!("{d}/m{i}.json");
+            if let Some(t) = text {
+                std::fs::write(&p, t).unwrap();
+            }
+            assert_eq!(catalog_meta(&p), (line.map(str::to_string), *serial), "case {i}");
+        }
+        let img = format!("{d}/img.json");
+        std::fs::write(&img, r#"{"os_line": "1.2", "serial": 1, "plugins": [{"name": "a", "url": "https://x/a.git"}]}"#).unwrap();
+        let url = "https://raw.githubusercontent.com/djvalic/kiln-catalog/main/1.2.json";
+        for (k, text, used) in [
+            ("newer", r#"{"os_line": "1.2", "serial": 2, "plugins": [{"name": "b", "url": "https://x/b.git"}]}"#, true),
+            ("same", r#"{"os_line": "1.2", "serial": 1, "plugins": [{"name": "b", "url": "https://x/b.git"}]}"#, false),
+            ("other", r#"{"os_line": "1.3", "serial": 9, "plugins": [{"name": "b", "url": "https://x/b.git"}]}"#, false),
+            ("empty", r#"{"os_line": "1.2", "serial": 9, "plugins": [{"name": "B", "url": "https://x/b.git"}]}"#, false),
+        ] {
+            let p = format!("{d}/{k}.json");
+            std::fs::write(&p, text).unwrap();
+            assert_eq!(effective_catalog(&img, &p) == p, used, "{k}");
+            let names: Vec<String> = read_catalog(&img, Some(&p)).keys().cloned().collect();
+            assert_eq!(names, [if used { "b" } else { "a" }], "{k}");
+            let want = CatalogInfo {
+                source: if used { "download" } else { "image" }.into(),
+                os_line: "1.2".into(),
+                serial: if used { 2 } else { 1 },
+                url: url.into(),
+            };
+            assert_eq!(catalog_info(&img, Some(&p)), want, "{k}");
+        }
+        // None for a path that isn't CATALOG_FILE: no download; '' none
+        let image_info = CatalogInfo { source: "image".into(), os_line: "1.2".into(), serial: 1, url: url.into() };
+        assert_eq!(read_catalog(&img, None).keys().cloned().collect::<Vec<_>>(), ["a"]);
+        assert_eq!(catalog_info(&img, None), image_info);
+        assert_eq!(catalog_info(&img, Some("")), image_info);
+        assert_eq!(resolve_download(CATALOG_FILE, None), CATALOG_DOWNLOAD);
+        assert_eq!(resolve_download(CATALOG_FILE, Some("")), "");
+        assert_eq!(resolve_download(&img, None), "");
+        // an image catalog without os_line: never a download, no url
+        let noline = format!("{d}/noline.json");
+        std::fs::write(&noline, r#"{"serial": 1, "plugins": []}"#).unwrap();
+        let newer = format!("{d}/newer.json");
+        assert_eq!(effective_catalog(&noline, &newer), noline);
+        assert_eq!(catalog_info(&noline, Some(&newer)), CatalogInfo { source: "image".into(), os_line: String::new(), serial: 1, url: String::new() });
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // ad5x_plugins.py head_commit (CPython's values for the same .git
+    // folders) and scan's 'update'
+    #[test]
+    #[optimize(size)]
+    fn head_commit_and_update_as_python() {
+        let a = "0123456789abcdef0123456789abcdef01234567";
+        let b = "89abcdef0123456789abcdef0123456789abcdef";
+        let d = tmpdir("head");
+        let mk = |name: &str, files: &[(&str, String)]| {
+            let p = format!("{d}/{name}");
+            for (f, t) in files {
+                let fp = format!("{p}/.git/{f}");
+                std::fs::create_dir_all(Path::new(&fp).parent().unwrap()).unwrap();
+                std::fs::write(&fp, t).unwrap();
+            }
+            p
+        };
+        let r = |s: &str| s.to_string();
+        let cases: Vec<(&str, Vec<(&str, String)>, &str)> = vec![
+            ("detached", vec![("HEAD", format!("{a}\n"))], a),
+            ("loose", vec![("HEAD", r("ref: refs/heads/main\n")), ("refs/heads/main", format!("{b}\n"))], b),
+            ("packed", vec![("HEAD", r("ref: refs/heads/main\n")), ("packed-refs", format!("# pack-refs with: peeled fully-peeled sorted\n{a} refs/heads/other\n{b} refs/heads/main\n^{a}\n"))], b),
+            ("badloose", vec![("HEAD", r("ref: refs/heads/main\n")), ("refs/heads/main", r("junk\n")), ("packed-refs", format!("{b} refs/heads/main\n"))], ""),
+            ("missing", vec![("HEAD", r("ref: refs/heads/main\n"))], ""),
+            ("short", vec![("HEAD", r(&a[..39]))], ""),
+            ("upper", vec![("HEAD", a.to_uppercase())], ""),
+            ("notref", vec![("HEAD", r("ref: heads/main\n")), ("heads/main", r(a))], ""),
+            ("doubleslash", vec![("HEAD", r("ref: refs//heads/main\n")), ("refs/heads/main", r(a))], a),
+            ("packedspace", vec![("HEAD", r("  ref: refs/heads/x  \n")), ("packed-refs", format!("{a}\u{3000}refs/heads/x\n"))], a),
+        ];
+        for (name, files, want) in &cases {
+            assert_eq!(head_commit(&mk(name, files)), *want, "{name}");
+        }
+        assert_eq!(head_commit(&format!("{d}/nothing")), "");
+        // scan: 'update' only for a pinned install whose HEAD is known and
+        // isn't the catalog's commit
+        let user = format!("{d}/user");
+        let plugin = |name: &str, head: &str, pinned: bool| {
+            let p = format!("{user}/{name}");
+            std::fs::create_dir_all(format!("{p}/.git")).unwrap();
+            std::fs::write(format!("{p}/plugin.cfg"), "").unwrap();
+            std::fs::write(format!("{p}/plugin.json"), format!("{{\"name\": \"{name}\"}}")).unwrap();
+            std::fs::write(format!("{p}/.git/HEAD"), head).unwrap();
+            std::fs::write(format!("{p}/.git/config"), if pinned { "[kiln]\n\tpinned = true\n" } else { "" }).unwrap();
+        };
+        plugin("behind", a, true);
+        plugin("current", b, true);
+        plugin("unknown", "ref: refs/heads/gone\n", true);
+        plugin("unpinned", a, false);
+        plugin("nocommit", a, true);
+        let cat = format!("{d}/cat.json");
+        let entry = |n: &str, c: &str| format!(r#"{{"name": "{n}", "url": "https://x/{n}.git", "commit": "{c}"}}"#);
+        std::fs::write(
+            &cat,
+            format!(
+                r#"{{"plugins": [{}, {}, {}, {}, {{"name": "nocommit", "url": "https://x/n.git"}}]}}"#,
+                entry("behind", b),
+                entry("current", b),
+                entry("unknown", b),
+                entry("unpinned", b)
+            ),
+        )
+        .unwrap();
+        let none = format!("{d}/none");
+        let found = scan(&none, &user, &none, &cat, None);
+        let commits: Vec<&str> = found.iter().map(|(_, i)| i.commit.as_str()).collect();
+        assert_eq!(commits, [a, b, a, "", a]);
+        let got: Vec<(String, bool, bool)> = found.iter().map(|(n, i)| (n.clone(), i.pinned, i.update)).collect();
+        let want: Vec<(String, bool, bool)> = [("behind", true, true), ("current", true, false), ("nocommit", true, false), ("unknown", true, false), ("unpinned", false, false)]
+            .iter()
+            .map(|(n, p, u)| (n.to_string(), *p, *u))
+            .collect();
+        assert_eq!(got, want);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -1979,7 +2284,7 @@ mod tests {
 ]}"#,
         )
         .unwrap();
-        let c = read_catalog(&cat);
+        let c = read_catalog(&cat, None);
         let names: Vec<&String> = c.keys().collect();
         assert_eq!(names, ["a", "b", "f", "g"]);
         let a = c.get("a").unwrap();
@@ -2178,7 +2483,7 @@ mod tests {
         mk("libs", r#"{"name": "libs"}"#, &[("python/lib/__init__.py", "")]);
         mk("afc", r#"{"name": "afc"}"#, &[]);
         mk("happy-hare", r#"{"name": "happy-hare", "hosts": ["kiln-host"]}"#, &[]);
-        let found = scan(&d, &format!("{d}/none"), &format!("{d}/none"), &format!("{d}/none.json"));
+        let found = scan(&d, &format!("{d}/none"), &format!("{d}/none"), &format!("{d}/none.json"), None);
         let why = |n: &str| kiln_host_problem(n, found.get(n).unwrap(), &ports);
         assert_eq!(why("macros"), None);
         assert_eq!(why("spoolman"), None);

@@ -259,6 +259,11 @@ pub fn mcu_identify(h: &mut Host, i: usize) -> kiln_config::Result<()> {
     // _attach (check_restart_on_attach: rpi_usb only); lookup_attach_uart_rts
     let rts = restart_method.as_deref() != Some("cheetah");
     if let Err(e) = m.identify_w(h, rts) {
+        // pyserial's ValueError (a custom baud rate it couldn't set) is no
+        // mcu.error in klippy's _connect
+        if kiln_serial::serialhdl::is_value_error(&e) {
+            return Err(Error::internal("ValueError", e.0));
+        }
         return Err(mcu_error(e.0));
     }
     // clocksync.connect: update_timer(get_clock_timer, NOW)

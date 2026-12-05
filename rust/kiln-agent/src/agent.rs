@@ -80,6 +80,9 @@ pub struct Agent {
     ifs_hex: String,
     khost: String,
     wlock: String,
+    /// written right before a power-off this runs (power_request), so the
+    /// shutdown scripts can tell it from a reboot (the shell's POWEROFF_MARK)
+    poweroff_mark: String,
     script: String,
     /// tests only (KILN_AGENT_TEST_PATH, set by the script's "once"):
     /// programs looked up in these folders as the shell does
@@ -143,6 +146,7 @@ impl Agent {
             ifs_hex: format!("{}/ifs.hex", env_or("AD5X_MCU_FW", "/usr/share/ad5x/mcu")?),
             khost: format!("{data}/ad5x/kiln-host.enable"),
             wlock: env_or("AD5X_RECOVERY_WLOCK", "/run/ad5x-recovery-write.pid")?,
+            poweroff_mark: env_or("AD5X_POWEROFF_MARK", "/run/ad5x-poweroff")?,
             no_sleep: std::env::var_os("KILN_AGENT_TEST_NOSLEEP").is_some_and(|v| v == "1"),
             d,
             ifsd,
@@ -817,6 +821,11 @@ impl Agent {
             }
             self.log(format!("{what}: {ans}"));
             self.say(ans);
+            if what == "shutdown" {
+                // the shell's ": > $POWEROFF_MARK": follows a link, truncates,
+                // the umask's mode; a failure doesn't stop the power-off
+                let _ = std::fs::File::create(&self.poweroff_mark);
+            }
             sys::sync();
             self.sleep(2);
             return Some(self.reboot(cmd));

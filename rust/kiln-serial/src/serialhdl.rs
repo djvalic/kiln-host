@@ -565,6 +565,8 @@ impl SerialReader {
             }
             let fd = match sys::open_serial(serialport, baud, rts) {
                 Ok(fd) => fd,
+                // pyserial's ValueError: not caught by connect_uart
+                Err(e) if sys::value_error(&e).is_some() => return Err(Error(e.to_string())),
                 Err(e) => {
                     log::warning(&format!("{}Unable to open serial port: {}", self.warn_prefix, sys::py_serial_error(serialport, &e)));
                     let t = w.monotonic() + 5.;
@@ -573,10 +575,14 @@ impl SerialReader {
                 }
             };
             *self.opening.lock().unwrap() = Some(fd);
-            stk500v2_leave(w, fd, baud);
+            let leave = stk500v2_leave(w, fd, baud);
             if self.opening.lock().unwrap().take().is_none() {
                 // a disconnect closed it meanwhile
                 return Err(self.error("Unable to connect"));
+            }
+            if let Err(e) = leave {
+                sys::close(fd);
+                return Err(e);
             }
             if self.start_session(w, fd, SQT_UART) {
                 return Ok(());
@@ -1162,8 +1168,9 @@ impl<'a> SerialRetryCommand<'a> {
 }
 
 /// `stk500v2_leave`: try to put an AVR stk500v2 style programmer into normal
-/// mode (klippy does this on every UART connect).
-pub fn stk500v2_leave<W: Wait>(w: &mut W, fd: RawFd, origbaud: u32) {
+/// mode (klippy does this on every UART connect). Err: pyserial's
+/// ValueError from setting `origbaud` back (a custom rate).
+pub fn stk500v2_leave<W: Wait>(w: &mut W, fd: RawFd, origbaud: u32) -> Result<(), Error> {
     log::debug("Starting stk500v2 leave programmer sequence");
     sys::clear_hupcl(fd);
     let mut buf = [0u8; 4096];
@@ -1181,7 +1188,17 @@ pub fn stk500v2_leave<W: Wait>(w: &mut W, fd: RawFd, origbaud: u32) {
     let n = sys::read(fd, &mut buf);
     let res = if n > 0 { &buf[..n as usize] } else { &buf[..0] };
     log::debug(&format!("Got {} from stk500v2", kiln_proto::pyfmt::bytes_repr(res)));
-    let _ = sys::configure_raw(fd, origbaud);
+    match sys::configure_raw(fd, origbaud) {
+        Err(e) if sys::value_error(&e).is_some() => Err(Error(e.to_string())),
+        _ => Ok(()),
+    }
+}
+
+/// A connect error that is pyserial's ValueError (custom baud rate), not
+/// serialhdl.error: klippy reports it as "Unhandled exception during
+/// connect", not as an MCU error.
+pub fn is_value_error(e: &Error) -> bool {
+    e.0.starts_with(sys::CUSTOM_BAUD_ERROR)
 }
 
 /// Kind of a decoded message (re-exported for handlers).

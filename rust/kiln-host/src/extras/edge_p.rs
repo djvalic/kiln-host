@@ -3,9 +3,9 @@
 //! ANSWER=TEXT (root's answer to the request), BACK=DIR (a clone one
 //! commit back), SHOW=PATH (a file's lines), ORIGIN=DIR URL=URL (the
 //! clone's origin set to URL), LOCK=PATH / UNLOCK=PATH (an empty file made
-//! / removed). The batch clock is not wall time: before each pause the
-//! running git process is waited for (wall time), as klippy's poll timer
-//! would see it end in wall time.
+//! / removed), CHECKOUT=DIR REF=REF (the clone at REF). The batch clock
+//! is not wall time: before each pause the running git process is waited
+//! for (wall time), as klippy's poll timer would see it end in wall time.
 
 use std::rc::Rc;
 
@@ -67,6 +67,15 @@ pub fn cmd_edge_p(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
             _ => return Err(cerr(format!("EDGE_P: git remote set-url in {d} failed"))),
         }
         h.respond_info(&format!("edge_p: {d} origin {url}"), true);
+        return Ok(());
+    }
+    if let Some(d) = gcmd.get("CHECKOUT", Some("\0"))?.filter(|s| s != "\0") {
+        let r = gcmd.get("REF", None)?.unwrap_or_default();
+        match std::process::Command::new("git").args(["-C", &d, "checkout", "-q", &r]).status() {
+            Ok(st) if st.success() => {}
+            _ => return Err(cerr(format!("EDGE_P: git checkout in {d} failed"))),
+        }
+        h.respond_info(&format!("edge_p: {d} at {r}"), true);
         return Ok(());
     }
     if let Some(path) = gcmd.get("LOCK", Some("\0"))?.filter(|s| s != "\0") {
