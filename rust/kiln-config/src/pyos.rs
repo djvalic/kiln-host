@@ -70,6 +70,71 @@ pub fn abspath(p: &str) -> String {
     }
 }
 
+/// os.path.realpath(p) (posixpath.realpath, strict=False, CPython 3.14):
+/// links resolved part by part; from the first part that can't be read
+/// (missing, no access) the rest is taken as it is
+pub fn realpath(p: &str) -> String {
+    use std::collections::HashMap;
+    // None: the marker of a link whose target is resolved (the link's
+    // path is popped next)
+    let mut rest: Vec<Option<String>> = p.split('/').rev().map(|s| Some(s.to_string())).collect();
+    let mut part_count = rest.len();
+    let mut path = if p.starts_with('/') {
+        "/".to_string()
+    } else {
+        std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default()
+    };
+    let mut seen: HashMap<String, Option<String>> = HashMap::new();
+    while part_count > 0 {
+        let Some(name) = rest.pop().expect("part") else {
+            let link = rest.pop().flatten().expect("link");
+            seen.insert(link, Some(path.clone()));
+            continue;
+        };
+        part_count -= 1;
+        if name.is_empty() || name == "." {
+            continue;
+        }
+        if name == ".." {
+            path.truncate(path.rfind('/').unwrap_or(0));
+            if path.is_empty() {
+                path.push('/');
+            }
+            continue;
+        }
+        let newpath = if path == "/" { format!("/{name}") } else { format!("{path}/{name}") };
+        let target = match std::fs::symlink_metadata(&newpath) {
+            Ok(m) if !m.file_type().is_symlink() => {
+                path = newpath;
+                continue;
+            }
+            Ok(_) => {
+                if let Some(s) = seen.get(&newpath) {
+                    // resolved before, or a loop (not resolved yet)
+                    path = s.clone().unwrap_or(newpath);
+                    continue;
+                }
+                std::fs::read_link(&newpath).map(|t| t.to_string_lossy().into_owned())
+            }
+            Err(e) => Err(e),
+        };
+        let Ok(target) = target else {
+            path = newpath;
+            continue;
+        };
+        if target.starts_with('/') {
+            path = "/".into();
+        }
+        seen.insert(newpath.clone(), None);
+        rest.push(Some(newpath));
+        rest.push(None);
+        let parts: Vec<&str> = target.split('/').collect();
+        part_count += parts.len();
+        rest.extend(parts.into_iter().rev().map(|s| Some(s.to_string())));
+    }
+    path
+}
+
 /// os.path.relpath(path, start)
 pub fn relpath(path: &str, start: &str) -> String {
     let a = abspath(start);
@@ -356,6 +421,41 @@ mod tests {
         assert_eq!(normpath("../x/.."), "..");
         assert_eq!(normpath("//a"), "//a");
         assert_eq!(normpath("/../a"), "/a");
+    }
+
+    // os.path.realpath against CPython 3.14 on the same tree: a/b, l1 ->
+    // a/b, l2 -> /abs/l1, loop1 <-> loop2, rel -> ../NAME/a
+    #[test]
+    fn realpath_as_python() {
+        let d = std::env::temp_dir().join(format!("kiln-pyos-realpath-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("a/b")).unwrap();
+        let base = d.to_string_lossy().into_owned();
+        let name = d.file_name().unwrap().to_string_lossy().into_owned();
+        std::os::unix::fs::symlink("a/b", d.join("l1")).unwrap();
+        std::os::unix::fs::symlink(format!("{base}/l1"), d.join("l2")).unwrap();
+        std::os::unix::fs::symlink("loop2", d.join("loop1")).unwrap();
+        std::os::unix::fs::symlink("loop1", d.join("loop2")).unwrap();
+        std::os::unix::fs::symlink(format!("../{name}/a"), d.join("rel")).unwrap();
+        // the base itself may sit under a link (/tmp): resolved as Python does
+        let b = realpath(&base);
+        for (p, want) in [
+            ("l1", "a/b"),
+            ("l2/c/d", "a/b/c/d"),
+            ("l2/../x", "a/x"),
+            ("loop1/x", "loop1/x"),
+            ("rel/b/../b", "a/b"),
+            ("a/missing/../b", "a/b"),
+            ("/", ""),
+            ("//a/", "a"),
+            (".", ""),
+        ] {
+            let want = if want.is_empty() { b.clone() } else { format!("{b}/{want}") };
+            assert_eq!(realpath(&format!("{base}/{p}")), want, "{p}");
+        }
+        assert_eq!(realpath("/"), "/");
+        assert_eq!(realpath("/.."), "/");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

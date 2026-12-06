@@ -5,7 +5,9 @@
 //!
 //! Package W2: ad5x_zestimate (ad5x_zestimate.rs) and the nozzle guard
 //! (plugins/nozzle-guard, native: ad5x_nozzle_guard.rs, mapped by
-//! kiln-config's kiln_plugins loader through Registry::override_plugin).
+//! kiln-config's kiln_plugins loader through Registry::override_plugin);
+//! ad5x_envelope (ad5x_envelope.rs, Kiln v1.2.2: the manual-move safe
+//! area).
 
 use kiln_motion::gcode::GCodeCommand;
 
@@ -25,6 +27,8 @@ pub struct State {
     pub zest: Option<super::ad5x_zestimate::ZEstimate>,
     /// [ad5x_nozzle_guard] (the nozzle-guard plugin)
     pub guard: Option<super::ad5x_nozzle_guard::Guard>,
+    /// [ad5x_envelope]
+    pub envelope: Option<super::ad5x_envelope::Envelope>,
 }
 
 /// The package's ported commands by name (`Cmd::Ported(name)`); None:
@@ -32,6 +36,9 @@ pub struct State {
 #[optimize(size)]
 pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CResult> {
     if let Some(r) = super::ad5x_zestimate::command(h, name, gcmd) {
+        return Some(r);
+    }
+    if let Some(r) = super::ad5x_envelope::command(h, name, gcmd) {
         return Some(r);
     }
     super::ad5x_nozzle_guard::command(h, name, gcmd)
@@ -44,6 +51,7 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
     match name {
         "ad5x_zestimate" => super::ad5x_zestimate::get_status(h, eventtime).map(Ok),
         "ad5x_nozzle_guard" => super::ad5x_nozzle_guard::get_status(h, eventtime).map(Ok),
+        "ad5x_envelope" => super::ad5x_envelope::get_status(h, eventtime).map(Ok),
         _ => None,
     }
 }

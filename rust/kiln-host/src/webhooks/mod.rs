@@ -102,8 +102,10 @@ pub enum Wait {
     /// complete.wait() in _handle_query; `Api::resume_query` after the
     /// round that completed the ticket
     Query { req: WebRequest, ticket: Ticket },
-    /// gcode.run_script(script) (gcode/script, restart, firmware_restart)
-    Script { req: WebRequest, script: String },
+    /// gcode.run_script(script) (gcode/script, restart, firmware_restart);
+    /// `hand`: gcode/script's (ad5x_envelope's wrapper runs it line by
+    /// line)
+    Script { req: WebRequest, script: String, hand: bool },
     /// a module's endpoint handler
     Module { req: WebRequest, handler: String },
     /// printer.invoke_shutdown(msg) (emergency_stop, or after an internal
@@ -433,13 +435,13 @@ impl Api {
             Endpoint::GcodeHelp => wr.send(host.gcode_help())?,
             Endpoint::GcodeScript => {
                 let PyVal::Str(script) = wr.get_str("script", None)? else { unreachable!() };
-                return Ok(Some(Box::new(move |req| Wait::Script { req, script })));
+                return Ok(Some(Box::new(move |req| Wait::Script { req, script, hand: true })));
             }
             Endpoint::GcodeRestart => {
-                return Ok(Some(Box::new(|req| Wait::Script { req, script: "restart".into() })));
+                return Ok(Some(Box::new(|req| Wait::Script { req, script: "restart".into(), hand: false })));
             }
             Endpoint::GcodeFirmwareRestart => {
-                return Ok(Some(Box::new(|req| Wait::Script { req, script: "firmware_restart".into() })));
+                return Ok(Some(Box::new(|req| Wait::Script { req, script: "firmware_restart".into(), hand: false })));
             }
             Endpoint::GcodeSubscribeOutput => {
                 let cconn = wr.get_client_connection();

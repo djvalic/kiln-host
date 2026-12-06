@@ -6,7 +6,9 @@
 //! `GCodeCommands::wrap`, the stage 7 runtime wrapping hook; pkg_km2's
 //! `wrapped`), the marks in gcode_macro _KILN_START_DONE, the override
 //! warnings with the file that set the gcode (configparser's include
-//! order). The config read is kiln-config's `ad5x_config_read`.
+//! order). The config read is kiln-config's `ad5x_config_read`. The
+//! [save_variables] file warning and the skipped messages' wording from
+//! Kiln v1.2.1-zfix 13275345.
 
 use kiln_config::configfile::ConfigWrapper;
 use kiln_config::gcode_commands::Entry;
@@ -23,6 +25,12 @@ use crate::printer::Host;
 use crate::pyval::PyVal;
 
 const NOTICE_FILE: &str = "config-updates.txt";
+/// Kiln's [save_variables] file (ifs.cfg), in the config directory
+const VARIABLES_FILE: &str = "variables.cfg";
+/// The printer's data folder under its two names: DATA_LINK is a link to
+/// it (rootfs-overlay), so a path may name either
+const DATA_DIR: &str = "/data/ad5x/printer_data";
+const DATA_LINK: &str = "/home/klipper/printer_data";
 const MARKS: &str = "gcode_macro _KILN_START_DONE";
 pub const GUARDED: [&str; 3] = ["BED_MESH_CALIBRATE", "LINE_PURGE", "VORON_PURGE"];
 /// the runtime wrapper's name (Cmd::Wrapped)
@@ -53,10 +61,10 @@ pub fn skipped_message(cmd: &str, mesh_owner: Option<&str>) -> String {
         let mut msg = String::from("BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). ");
         match mesh_owner.filter(|o| !o.is_empty()) {
             Some(o) => msg.push_str(&format!(
-                "This BED_MESH_CALIBRATE comes from {o}: remove that include (Kiln's PRINT_START meshes the print area itself) rather than KILN_Z_MODE MODE=stock or MODE=auto, as with it no full mesh saves the centre Z, so the centre check compares against an old one, stops with \"no saved centre Z\" or (auto) meshes every print. "
+                "This BED_MESH_CALIBRATE comes from {o}: remove that include (Kiln's PRINT_START meshes the print area itself) rather than KILN_Z_MODE MODE=stock or MODE=auto, as with it no full mesh saves the bed centre, so the centre check compares against an old one, stops the start (no bed centre saved) or (auto) meshes every print. "
             )),
             None => msg.push_str(
-                "To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the centre Z, and the stock Z check stops with \"no saved centre Z\" (or uses an old one). ",
+                "To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the bed centre, and the stock Z check stops the start (no bed centre saved) or uses an old one. ",
             ),
         }
         return msg + "BED_MESH_CALIBRATE FORCE=1 meshes anyway.";
@@ -111,9 +119,9 @@ fn norm_name(s: &str) -> String {
     kiln_py::split(s).join(" ").to_lowercase()
 }
 
-// ad5x_config.config_origins
+// ad5x_config.config_origins: the files whose [section] sets option
 #[optimize(size)]
-pub fn config_origins(path: &str, section: &str, visited: &mut Vec<String>) -> Vec<String> {
+pub fn config_origins(path: &str, section: &str, visited: &mut Vec<String>, option: &str) -> Vec<String> {
     let path = pyos::abspath(path);
     if visited.contains(&path) {
         return Vec::new();
@@ -135,7 +143,7 @@ pub fn config_origins(path: &str, section: &str, visited: &mut Vec<String>) -> V
                 let mut names = pyos::glob(&spec);
                 names.sort();
                 for name in names {
-                    found.extend(config_origins(&name, section, visited));
+                    found.extend(config_origins(&name, section, visited, option));
                 }
                 cur = None;
             } else {
@@ -145,7 +153,7 @@ pub fn config_origins(path: &str, section: &str, visited: &mut Vec<String>) -> V
         }
         if cur.as_deref() == Some(want.as_str())
             && let Some(k) = option_key(line)
-            && kiln_py::strip(k).to_lowercase() == "gcode"
+            && kiln_py::strip(k).to_lowercase() == option
         {
             found.push(path.clone());
         }
@@ -285,7 +293,8 @@ fn ready_guards(h: &mut Host) {
     if let Err(e) = install_guards(h) {
         log::exception("ad5x_config: start step guards", "Exception", &e.msg);
     }
-    let warnings = override_warnings(h);
+    let mut warnings = override_warnings(h);
+    warnings.extend(save_variables_warnings(h));
     if warnings.is_empty() {
         return;
     }
@@ -478,31 +487,72 @@ pub fn override_warnings(h: &mut Host) -> Vec<String> {
     out
 }
 
-/// os.path.realpath (the path itself when it can't be resolved)
+/// os.path.realpath
 #[optimize(size)]
 fn realpath(p: &str) -> String {
-    std::fs::canonicalize(p).map(|r| r.to_string_lossy().into_owned()).unwrap_or_else(|_| pyos::abspath(p))
+    pyos::realpath(p)
+}
+
+// ad5x_config.data_path: one name for comparing (user folder expanded,
+// links resolved, the data folder named DATA_LINK either way)
+#[optimize(size)]
+pub fn data_path(path: &str) -> String {
+    let path = realpath(&super::save_variables::expanduser(path));
+    for name in [DATA_DIR.to_string(), realpath(DATA_LINK)] {
+        if path == name || path.starts_with(&format!("{name}/")) {
+            return format!("{DATA_LINK}{}", &path[name.len()..]);
+        }
+    }
+    path
+}
+
+// ad5x_config.save_variables_message
+#[optimize(size)]
+pub fn save_variables_message(filename: &str, kiln_file: &str, where_: Option<&str>) -> String {
+    let set_in = where_.filter(|w| !w.is_empty()).map(|w| format!(" (set in {w})")).unwrap_or_default();
+    format!(
+        "[save_variables] reads and writes {filename}{set_in}, not Kiln's {VARIABLES_FILE}. Kiln OS keeps its saved values with [save_variables], so they are read from that file now, and the ones in {VARIABLES_FILE} are not used: the Z offset (zoffset), the bed centre saved with the full bed mesh that the auto and stock Z checks before a print compare with (ad5x_center_z), the Z mode (kiln_z_mode), the IFS state (loaded slot, slot materials and tuning), the purge position (trash_offset), the setup wizard's progress, and the sound, bed soak, heater idle and log settings. Until they are saved again there, the Z offset is the factory one from unit.cfg and the Z mode is the default. To go on with that file: run a full BED_MESH_CALIBRATE once (it saves the bed centre), then check the Z offset and KILN_Z_MODE. Or set [save_variables] filename back to {kiln_file}, or remove that section (one file can hold every add-on's values; copy the other file's lines into it first to keep them)."
+    )
+}
+
+// AD5XConfig.save_variables_warnings: [save_variables] reading another
+// file than Kiln's variables.cfg in the config directory
+#[optimize(size)]
+pub fn save_variables_warnings(h: &mut Host) -> Vec<String> {
+    let Some(filename) = h.savevars.as_ref().map(|s| s.filename.clone()).filter(|f| !f.is_empty()) else {
+        return Vec::new();
+    };
+    let kiln_file = pyos::join(&cfg(h).config_dir, VARIABLES_FILE);
+    if data_path(&filename) == data_path(&kiln_file) {
+        return Vec::new();
+    }
+    let where_ = origin_of(h, "save_variables", "filename");
+    vec![save_variables_message(&filename, &kiln_file, where_.as_deref())]
 }
 
 // AD5XConfig._origin
 #[optimize(size)]
 fn origin(h: &mut Host, section: &str, kamp_file: &str) -> String {
+    origin_of(h, section, "gcode").unwrap_or_else(|| format!("another config (for example KAMP's {kamp_file})"))
+}
+
+/// AD5XConfig._origin with kamp_file None: None when no file sets option
+#[optimize(size)]
+fn origin_of(h: &mut Host, section: &str, option: &str) -> Option<String> {
     let main = h.printer.get_start_args().get("config_file").cloned();
     let files = match &main {
-        Some(m) if !m.is_empty() => config_origins(m, section, &mut Vec::new()),
+        Some(m) if !m.is_empty() => config_origins(m, section, &mut Vec::new(), option),
         _ => Vec::new(),
     };
-    let Some(last) = files.last() else {
-        return format!("another config (for example KAMP's {kamp_file})");
-    };
+    let last = files.last()?;
     // Relative to the config directory (a link: /home/klipper/... is
     // /data/ad5x/... on the printer)
     let path = realpath(last);
     let base = realpath(&cfg(h).config_dir) + "/";
-    match path.strip_prefix(&base) {
+    Some(match path.strip_prefix(&base) {
         Some(rel) => rel.to_string(),
         None => last.clone(),
-    }
+    })
 }
 
 // AD5XConfig.cmd_CONFIG_BACKUPS
@@ -578,6 +628,28 @@ mod tests {
         assert!(!is_backup("x.txt.bak-1"));
     }
 
+    // skipped_message and save_variables_message: CPython's output of
+    // Kiln's ad5x_config.py (13275345)
+    #[test]
+    #[optimize(size)]
+    fn config_messages_as_python() {
+        assert_eq!(skipped_message("BED_MESH_CALIBRATE", None), "BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the bed centre, and the stock Z check stops the start (no bed centre saved) or uses an old one. BED_MESH_CALIBRATE FORCE=1 meshes anyway.");
+        assert_eq!(skipped_message("BED_MESH_CALIBRATE", Some("local.cfg")), "BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). This BED_MESH_CALIBRATE comes from local.cfg: remove that include (Kiln's PRINT_START meshes the print area itself) rather than KILN_Z_MODE MODE=stock or MODE=auto, as with it no full mesh saves the bed centre, so the centre check compares against an old one, stops the start (no bed centre saved) or (auto) meshes every print. BED_MESH_CALIBRATE FORCE=1 meshes anyway.");
+        assert_eq!(save_variables_message("/x/v.cfg", "/k/variables.cfg", None), "[save_variables] reads and writes /x/v.cfg, not Kiln's variables.cfg. Kiln OS keeps its saved values with [save_variables], so they are read from that file now, and the ones in variables.cfg are not used: the Z offset (zoffset), the bed centre saved with the full bed mesh that the auto and stock Z checks before a print compare with (ad5x_center_z), the Z mode (kiln_z_mode), the IFS state (loaded slot, slot materials and tuning), the purge position (trash_offset), the setup wizard's progress, and the sound, bed soak, heater idle and log settings. Until they are saved again there, the Z offset is the factory one from unit.cfg and the Z mode is the default. To go on with that file: run a full BED_MESH_CALIBRATE once (it saves the bed centre), then check the Z offset and KILN_Z_MODE. Or set [save_variables] filename back to /k/variables.cfg, or remove that section (one file can hold every add-on's values; copy the other file's lines into it first to keep them).");
+        assert!(save_variables_message("A", "B", Some("C")).starts_with("[save_variables] reads and writes A (set in C), not Kiln's variables.cfg. "));
+        assert_eq!(save_variables_message("A", "B", Some("")), save_variables_message("A", "B", None));
+    }
+
+    // data_path: the data folder under either name is DATA_LINK
+    #[test]
+    #[optimize(size)]
+    fn config_data_path() {
+        assert_eq!(data_path("/data/ad5x/printer_data/config/variables.cfg"), "/home/klipper/printer_data/config/variables.cfg");
+        assert_eq!(data_path("/data/ad5x/printer_data"), "/home/klipper/printer_data");
+        assert_eq!(data_path("/data/ad5x/printer_data2/v.cfg"), "/data/ad5x/printer_data2/v.cfg");
+        assert_eq!(data_path("/home/klipper/printer_data/config/./x/../variables.cfg"), "/home/klipper/printer_data/config/variables.cfg");
+    }
+
     #[test]
     #[optimize(size)]
     fn config_skipped_messages() {
@@ -600,9 +672,9 @@ mod tests {
         std::fs::write(d.join("kamp/a.cfg"), "[gcode_macro line_purge]\nvariable_x: 1\n").unwrap();
         std::fs::write(d.join("self.cfg"), "[include printer.cfg]\n[gcode_macro LINE_PURGE]\ngcode: z\n").unwrap();
         let p = |n: &str| d.join(n).to_string_lossy().into_owned();
-        let f = config_origins(&p("printer.cfg"), "gcode_macro LINE_PURGE", &mut Vec::new());
+        let f = config_origins(&p("printer.cfg"), "gcode_macro LINE_PURGE", &mut Vec::new(), "gcode");
         assert_eq!(f, vec![p("kamp/b.cfg"), p("printer.cfg"), p("self.cfg")]);
-        assert!(config_origins(&p("none.cfg"), "x", &mut Vec::new()).is_empty());
+        assert!(config_origins(&p("none.cfg"), "x", &mut Vec::new(), "gcode").is_empty());
         let _ = std::fs::remove_dir_all(&d);
     }
 }

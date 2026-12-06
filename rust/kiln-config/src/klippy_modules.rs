@@ -7,6 +7,7 @@ use crate::printer::PyModule;
 pub const KLIPPY_MODULES: &[PyModule] = &[
     PyModule { name: "ad5206", load_config: false, load_config_prefix: true },
     PyModule { name: "ad5x_config", load_config: true, load_config_prefix: false },
+    PyModule { name: "ad5x_envelope", load_config: true, load_config_prefix: false },
     PyModule { name: "ad5x_log", load_config: true, load_config_prefix: false },
     PyModule { name: "ad5x_mlock", load_config: true, load_config_prefix: false },
     PyModule { name: "ad5x_nozzle", load_config: true, load_config_prefix: false },

@@ -173,6 +173,8 @@ pub mod pkg_w1;
 pub mod ad5x_zestimate;
 // the nozzle-guard plugin's ad5x_nozzle_guard.py (native, D5)
 pub mod ad5x_nozzle_guard;
+// Kiln's ad5x_envelope.py (v1.2.2: the manual-move safe area)
+pub mod ad5x_envelope;
 pub mod pkg_w2;
 // ---- W2 end ----
 
@@ -524,6 +526,7 @@ pub fn registry() -> Registry {
     // ---- W2 ----
     r.override_module("ad5x_zestimate", lc(ad5x_zestimate::load_config));
     r.override_plugin("ad5x_nozzle_guard", lc(ad5x_nozzle_guard::load_config));
+    r.override_module("ad5x_envelope", lc(ad5x_envelope::load_config));
     // ---- W2 end ----
 
     // ---- KM1 ----

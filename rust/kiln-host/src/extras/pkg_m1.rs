@@ -46,6 +46,8 @@ impl Host {
     /// toolhead.py `ToolHead.get_status(eventtime)` (with the kinematics'
     /// get_status: homed_axes, axis_minimum, axis_maximum)
     pub fn toolhead_status(&mut self, eventtime: f64) -> PyVal {
+        // ad5x_envelope's kin.get_status wrapper: the safe area
+        let env = super::ad5x_envelope::kin_axes(self, eventtime);
         let th = &self.mh.th;
         // toolhead.Coord(...): a 4-tuple, e = 0 when not given
         let coord = |v: &[f64]| {
@@ -65,8 +67,8 @@ impl Host {
             .collect();
         PyVal::dict(vec![
             ("homed_axes", PyVal::Str(th.kin.homed_axes())),
-            ("axis_minimum", coord(&th.kin.axes_min())),
-            ("axis_maximum", coord(&th.kin.axes_max())),
+            ("axis_minimum", coord(&env.map_or_else(|| th.kin.axes_min(), |e| e.0))),
+            ("axis_maximum", coord(&env.map_or_else(|| th.kin.axes_max(), |e| e.1))),
             ("print_time", PyVal::Float(th.print_time)),
             ("stalls", PyVal::Int(th.print_stall as i128)),
             ("estimated_print_time", PyVal::Float(estimated_print_time)),

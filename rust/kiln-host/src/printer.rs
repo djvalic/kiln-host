@@ -1373,6 +1373,10 @@ impl ThHost for Host {
     fn as_any(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
     }
+    // ad5x_envelope's kin.check_move wrapper
+    fn check_move_extra(&mut self, mv: &kiln_motion::lookahead::Move) -> Result<(), kiln_motion::CommandError> {
+        extras::ad5x_envelope::check_move(self, mv)
+    }
 }
 
 impl MotionRoot for Host {

@@ -170,6 +170,9 @@ pub struct Probe {
     last_state: PyVal,
     last_probe_position: [f64; 3],
     last_z_result: f64,
+    /// PROBE commands that set last_probe_position (ad5x_envelope tells a
+    /// new result from the start value by the object's identity)
+    pub probes: u64,
 }
 
 // probe.PrinterProbe.__init__
@@ -203,6 +206,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             last_state: PyVal::Bool(false),
             last_probe_position: [0.; 3],
             last_z_result: 0.,
+            probes: 0,
         });
     }
     // DescendToEndstopHelper's LookupZSteppers
@@ -488,6 +492,7 @@ impl Host {
         );
         let pr = self.probe();
         pr.last_probe_position = [pos.bed_x, pos.bed_y, pos.bed_z];
+        pr.probes += 1;
         let z_offset = pr.offsets.2;
         pr.last_z_result = pos.bed_z + z_offset; // Deprecated
         Ok(())

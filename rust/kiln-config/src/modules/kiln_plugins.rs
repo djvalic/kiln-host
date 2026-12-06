@@ -550,7 +550,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
 
 /// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
 /// version when the paired klippy's ad5x_plugins.py can't be read
-pub const PLUGIN_API_VERSION: &str = "1.17";
+pub const PLUGIN_API_VERSION: &str = "1.18";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
 const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/mcu-flashing.md)";
 const MODULE_DIRS_MAX: usize = 8;

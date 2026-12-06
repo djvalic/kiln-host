@@ -269,12 +269,14 @@ pub fn run_request(h: &mut Host, wr: WebRequest, st: Option<ReqCell>) {
     let mut o = with_api(h, |a, h| a.process_request(h, wr));
     while let Outcome::Wait(w) = o {
         o = match w {
-            Wait::Script { ref script, .. } => {
+            Wait::Script { ref script, hand, .. } => {
                 let script = script.clone();
                 set(ReqState::Mutex);
                 h.gcode_mutex_lock();
                 set(ReqState::Running);
-                let r = h.run_script_from_command(&script);
+                // gcode/script: ad5x_envelope's _handle_script when it is
+                // installed (each line on its own, the jog commands marked)
+                let r = if hand { super::ad5x_envelope::run_script(h, &script) } else { h.run_script_from_command(&script) };
                 h.gcode_mutex_unlock();
                 let r = r.map_err(command_err);
                 with_api(h, |a, h| a.resume(h, w, r))

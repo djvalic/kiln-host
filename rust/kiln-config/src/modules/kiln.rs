@@ -1,7 +1,8 @@
 //! Config shapes of Kiln's extras (klipper/extras): ad5x_weight,
 //! ad5x_zestimate, ad5x_sound, ad5x_soak, ad5x_resume, ad5x_log,
 //! ad5x_mlock, ad5x_setup, ad5x_config, ad5x_nozzle, adc_filament_sensor
-//! (with klippy's filament_switch_sensor.RunoutHelper), pcb_fan_watch.
+//! (with klippy's filament_switch_sensor.RunoutHelper), pcb_fan_watch,
+//! ad5x_envelope.
 //! ifs is in kiln_ifs.rs, ad5x_plugins (and the plugin modules it loads,
 //! ad5x_nozzle_guard) in kiln_plugins.rs. Only the config reads: no
 //! serial links, files, timers or commands' behaviour.
@@ -28,6 +29,7 @@ pub fn register(r: &mut Registry) {
     r.register("ad5x_nozzle", lc(ad5x_nozzle_load_config));
     r.register("adc_filament_sensor", Module { load_config: None, load_config_prefix: Some(adc_filament_sensor_load_config_prefix) });
     r.register("pcb_fan_watch", lc(pcb_fan_watch_load_config));
+    r.register("ad5x_envelope", lc(ad5x_envelope_load_config));
     super::kiln_ifs::register(r);
     super::kiln_plugins::register(r);
 }
@@ -264,6 +266,34 @@ pub fn ad5x_nozzle_load_config(p: &mut Printer, config: &ConfigWrapper) -> Resul
     let config_dir = config.get("config_dir").d("/home/klipper/printer_data/config").val()?;
     p.register_command("SET_NOZZLE_SIZE")?;
     Ok(plain(config, vec![("config_dir", config_dir)]))
+}
+
+// ad5x_envelope.py AD5XEnvelope.__init__ (the hooks are kiln-host's, at
+// klippy:connect)
+#[optimize(size)]
+pub fn ad5x_envelope_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    p.lookup_object("gcode")?;
+    let x_min = config.getfloat("x_min").d(0.).f()?;
+    let x_max = config.getfloat("x_max").d(220.).f()?;
+    let y_min = config.getfloat("y_min").d(0.).f()?;
+    let y_max = config.getfloat("y_max").d(220.).f()?;
+    if x_min >= x_max || y_min >= y_max {
+        return Err(Error::config("ad5x_envelope: x_min/y_min must be below x_max/y_max"));
+    }
+    let margin = config.getfloat("z_floor_margin").d(0.5).minval(0.).f()?;
+    let enable = config.getboolean("enable").d(true).b()?;
+    p.register_command("SAFE_AREA")?;
+    Ok(plain(
+        config,
+        vec![
+            ("x_min", PyVal::Float(x_min)),
+            ("x_max", PyVal::Float(x_max)),
+            ("y_min", PyVal::Float(y_min)),
+            ("y_max", PyVal::Float(y_max)),
+            ("z_floor_margin", PyVal::Float(margin)),
+            ("enable", PyVal::Bool(enable)),
+        ],
+    ))
 }
 
 /// filament_switch_sensor.RunoutHelper (klippy), as far as the config goes

@@ -767,6 +767,7 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
     let mut maxz = idx(getk(st, "axis_maximum")?, 2)?.clone();
     // The lower of the saved and this config's top of Z (Kiln v1.1.1):
     // min(maxz, toolhead's axis_maximum[2]), the config's when it is less
+    // (ad5x_envelope leaves the Z maximum the kinematics')
     let th_z = h.mh.th.kin.axes_max()[2];
     if maxz.num_for_cmp().is_some_and(|m| th_z < m) {
         maxz = PyVal::Float(th_z);

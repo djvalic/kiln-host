@@ -11,10 +11,10 @@ Python klippy instead whenever kiln-host can't run your config and
 plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-44ab9cfe. The `/usr/bin/kiln-host` of Kiln OS v1.2.0-rc7 is
+e9eb7b70. The `/usr/bin/kiln-host` of Kiln OS v1.2.2-rc1 is
 `rust/build.sh rust/kiln-host HOST_DIR` of this source, without features,
-5639548 bytes, sha256
-`33904f187e9ec4c1e034d1abaa09a3998f20f577ac1db8c2e771df8f7ee36ca5`.
+5639552 bytes, sha256
+`d52c2d9d6e6799145f5e6c4cf5d0e7f3c0085865fc77c20351b7b94f7164c511`.
 
 ## What it is
 
@@ -41,6 +41,11 @@ every other command and module the print paths of an AD5X reach (the
 slicers' files, Fluidd, Mainsail, HelixScreen, Kiln's macros) are now
 ported and checked against klippy. **Real test prints are what v1.2.0-rc2
 is for.**
+
+Kiln OS v1.2.2 adds a safe area for hand moves (jogs and console moves
+stay in X/Y 0-220 and above the bed). kiln-host's port of it
+(`ad5x_envelope`) is checked against klippy in batch mode, on x86-64 and
+under qemu, but it hasn't run on a printer yet.
 
 Measured on the printer (2026-11-30):
 

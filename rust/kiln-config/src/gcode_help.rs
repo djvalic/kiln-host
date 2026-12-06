@@ -92,6 +92,7 @@ const HELP: &[(&str, &str)] = &[
     ("RESTART", "Reload config file and restart host software"),
     ("RESTORE_GCODE_STATE", "Restore a previously saved G-Code state"),
     ("RESUME_INTERRUPTED", "Continue the print a power cut ended: CONFIRM=1 (the nozzle must still be where it stopped)"),
+    ("SAFE_AREA", "Show the safe area for jogs and console moves; ENABLE=0 off until restart, ENABLE=1 on"),
     ("SAVE_CONFIG", "Save calibration results; ad5x.cfg's values go to the tuning file, a probe z_offset to the saved Z offset"),
     ("SAVE_GCODE_STATE", "Save G-Code coordinate state"),
     ("SAVE_VARIABLE", "Save arbitrary variables to disk"),

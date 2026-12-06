@@ -71,6 +71,13 @@ pub trait ThHost {
     fn as_any(&mut self) -> Option<&mut dyn std::any::Any> {
         None
     }
+    /// A module's wrapper around kin.check_move (Kiln's ad5x_envelope
+    /// replaces the kinematics' check_move with one that calls it first):
+    /// the extra check, run after kin.check_move in move() and
+    /// drip_move(). None by default.
+    fn check_move_extra(&mut self, _mv: &Move) -> Result<(), CommandError> {
+        Ok(())
+    }
 }
 
 impl ThHost for ToolHead {
@@ -429,15 +436,21 @@ impl ToolHead {
         move_to(self, newpos, speed)
     }
 
-    /// move() up to its _check_pause: true if it must check
-    fn move_begin(&mut self, newpos: &[f64], speed: f64) -> Result<bool, CommandError> {
+    /// move() up to its kin.check_move: None when the move has no length
+    fn move_begin(&mut self, newpos: &[f64], speed: f64) -> Result<Option<Move>, CommandError> {
         let mut mv = Move::new(&self.move_limits(), &self.commanded_pos, newpos, speed);
         if !py::truthy(mv.move_d) {
-            return Ok(false);
+            return Ok(None);
         }
         if mv.is_kinematic_move {
             self.kin.check_move(&mut mv)?;
         }
+        Ok(Some(mv))
+    }
+
+    /// move() after kin.check_move, up to its _check_pause: true if it
+    /// must check
+    fn move_end(&mut self, mut mv: Move) -> Result<bool, CommandError> {
         for (e_index, ea) in self.extra_axes.iter_mut().enumerate() {
             if py::truthy(mv.axes_d[e_index + 3]) {
                 ea.check_move(&mut mv, e_index + 3)?;
@@ -863,7 +876,13 @@ pub fn move_to(h: &mut dyn ThHost, newpos: &[f64], speed: f64) -> Result<(), Com
         h.th().next_transform.set(Some(t));
         return r;
     }
-    if h.th().move_begin(newpos, speed)? {
+    let Some(mv) = h.th().move_begin(newpos, speed)? else {
+        return Ok(());
+    };
+    if mv.is_kinematic_move {
+        h.check_move_extra(&mv)?;
+    }
+    if h.th().move_end(mv)? {
         check_pause(h);
     }
     Ok(())
@@ -942,9 +961,10 @@ pub fn drip_move(
     let mut mv = Move::new(&th.move_limits(), &th.commanded_pos, &np, speed);
     if py::truthy(mv.move_d) {
         th.kin.check_move(&mut mv)?;
+        h.check_move_extra(&mv)?;
     }
     // Make sure stepper movement doesn't start before nominal start time
-    let kin_flush_delay = th.mq.get_kin_flush_delay();
+    let kin_flush_delay = h.th().mq.get_kin_flush_delay();
     dwell(h, kin_flush_delay);
     // Transmit move in "drip" mode
     let th = h.th();
