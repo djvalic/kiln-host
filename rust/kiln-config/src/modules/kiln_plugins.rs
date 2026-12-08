@@ -55,12 +55,12 @@ pub fn plugin_module(name: &str) -> Option<Module> {
 /// the port follows (stage 8 tier N): another version of the file (a
 /// plugin update) is refused as not ported, never run with the old
 /// port's logic. kiln-spoolman 1.1.1 (690c6eb) extras/spoolman_slots.py;
-/// Kiln's nozzle-guard 1.0.2 (v1.1.0) extras/ad5x_nozzle_guard.py (since
+/// Kiln's nozzle-guard 1.1.0 (v1.2.2-fixes 3633036a) extras/ad5x_nozzle_guard.py (since
 /// stage 8 H1: a Kiln merge that changes the file refuses until it is
 /// ported again; rust test native_sha_tree checks it against the tree).
 pub const NATIVE_SHA256: [(&str, &str); 2] = [
     ("spoolman_slots", "120132586efc1d5e7dc947f849e0bbead0fda1c6bec2c70f8ee1f580a3e7d14a"),
-    ("ad5x_nozzle_guard", "7e4bd53a21cfdf18090f447afb483a91d6e3e8fa7111e8f53168488ce19dd06d"),
+    ("ad5x_nozzle_guard", "f75215ecf3fb9ab6f0382d79b4be5f253c25bd15e8bed190c6b9ce22ec7828a7"),
 ];
 
 // ---- Stage 8 ----
@@ -79,7 +79,7 @@ pub const HOSTS: [&str; 2] = ["klippy", "kiln-host"];
 /// HOST_FILE: S61klipper's record of the host it started
 pub const HOST_FILE: &str = "/run/ad5x/klipper-host";
 /// NATIVE_SHA256's modules: (module, plugin, plugin version)
-pub const NATIVE_INFO: [(&str, &str, &str); 2] = [("spoolman_slots", "spoolman", "1.1.1"), ("ad5x_nozzle_guard", "nozzle-guard", "1.0.2")];
+pub const NATIVE_INFO: [(&str, &str, &str); 2] = [("spoolman_slots", "spoolman", "1.1.1"), ("ad5x_nozzle_guard", "nozzle-guard", "1.1.0")];
 /// KLIPPY_ONLY: catalog plugins that run on Python klippy only
 pub const KLIPPY_ONLY: [(&str, &str); 2] = [
     ("afc", "AFC changes klippy's and Kiln's IFS objects at run time"),
@@ -550,7 +550,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
 
 /// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
 /// version when the paired klippy's ad5x_plugins.py can't be read
-pub const PLUGIN_API_VERSION: &str = "1.18";
+pub const PLUGIN_API_VERSION: &str = "1.19";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
 const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/mcu-flashing.md)";
 const MODULE_DIRS_MAX: usize = 8;
@@ -1987,8 +1987,16 @@ fn nozzle_guard_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<O
             Ok(None)
         }),
     );
-    // runtime handlers: weight samples, homing begin and end
-    for ev in ["ad5x_weight:sample", "homing:homing_move_begin", "homing:home_rails_begin", "homing:homing_move_end", "homing:home_rails_end"] {
+    // runtime handlers: weight samples, homing begin and end, a file
+    // loaded for printing (nozzle-guard 1.1.0)
+    for ev in [
+        "ad5x_weight:sample",
+        "homing:homing_move_begin",
+        "homing:home_rails_begin",
+        "homing:homing_move_end",
+        "homing:home_rails_end",
+        "virtual_sdcard:reset_file",
+    ] {
         plugin_event_handler(p, ev, Rc::new(|_p: &mut Printer, _| Ok(None)));
     }
     p.register_command("NOZZLE_GUARD")?;
@@ -2419,7 +2427,7 @@ mod tests {
             assert!(NATIVE_INFO.iter().any(|(n, _, _)| *n == m), "{m} has no NATIVE_INFO");
         }
         let guard: Json = crate::pyjson::loads(&std::fs::read_to_string(format!("{root}/data/plugins/nozzle-guard/plugin.json")).unwrap()).unwrap();
-        assert_eq!(guard["version"], "1.0.2");
+        assert_eq!(guard["version"], "1.1.0");
         let want = std::fs::read_to_string(format!("{root}/data/host/native-ports.json")).unwrap();
         assert_eq!(format!("{}\n", native_ports_json()), want);
         assert_eq!(record_ports(Some(&crate::pyjson::loads(&want).unwrap())).len(), 2);

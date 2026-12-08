@@ -13,7 +13,7 @@ use kiln_motion::CommandError;
 use kiln_serial::log;
 use kiln_template::value::Value;
 
-use super::model::{self, IfsError, CHANNELS, PRIME_AT_PRINT_MARGIN};
+use super::model::{self, IfsError, CHANNELS, PRIME_AT_PRINT_MARGIN, PURGE_OUT_MARGIN};
 use super::prim::{self, fmt, OpError};
 use super::run::{self, Fail, Opts};
 use super::state::{self, ifs};
@@ -684,11 +684,19 @@ fn swap(h: &mut Host, old: i64, new: i64, a: SwapArgs) -> Result<(), OpError> {
     ifs(h).swap_open = Some((old, new));
     // Stock cuts only when the toolhead sensor shows filament
     let head = prim::head_has_filament(h)?;
+    // The old slot ran empty at the IFS and its strand is still in the
+    // toolhead: a cut and unload can't pull it back (Kiln c1329db0)
+    let purge_out = old != 0 && head == Some(true) && strand_left_free(h, old);
     // Priming at the print needs the cut (cut_gcode takes the head back)
-    let at_print = a.at_print && !a.purge && old != 0 && head != Some(false);
+    let at_print = a.at_print && !a.purge && old != 0 && head != Some(false) && !purge_out;
     let mut compensation = 0.;
     if old != 0 && head == Some(false) {
         log::info(&format!("ifs: toolhead empty, skipping cut of channel {old}"));
+        set_channel(h, 0)?;
+    } else if purge_out {
+        // Pushed out at the purge box instead: then the new slot loads
+        // into the empty toolhead (no cut)
+        purge_out_strand(h, old, new)?;
         set_channel(h, 0)?;
     } else if old != 0 {
         prim::track(h, Some("cutting"), Some("unloading"), Some(old));
@@ -766,6 +774,73 @@ fn swap(h: &mut Host, old: i64, new: i64, a: SwapArgs) -> Result<(), OpError> {
     template(h, T_AFTER, old_new(old, new))?;
     ifs(h).swap_open = None;
     Ok(())
+}
+
+// IFS._strand_left_free: a print's swap away from OLD while its slot
+// reads empty at the IFS (the caller checks the toolhead sensor sees
+// filament): the strand's end is past the IFS feeder
+#[optimize(size)]
+fn strand_left_free(h: &mut Host, old: i64) -> bool {
+    h.ifs_in_print() && ifs(h).st("silk_state").is_some() && !ifs(h).present().contains(&old)
+}
+
+// IFS._purge_out: the rest of OLD's strand out through the nozzle at the
+// purge box, in purge_gcode rounds of flush_length, until the toolhead
+// sensor clears; at most the slot's tube plus PURGE_OUT_MARGIN
+#[optimize(size)]
+fn purge_out_strand(h: &mut Host, old: i64, new: i64) -> Result<f64, OpError> {
+    let what = format!("purge out channel {old}");
+    let s = ifs(h);
+    let tube = s.tuned.load_dist[(old - 1) as usize].filter(|v| *v != 0.).unwrap_or(s.cfg.load_length);
+    let limit = tube + PURGE_OUT_MARGIN;
+    let chunk = if s.cfg.flush_length != 0. { s.cfg.flush_length } else { 90. };
+    log::info(&format!(
+        "ifs: slot {old} ran empty at the IFS with its strand in the toolhead: purging it out at the box (at most {} mm)",
+        fmt(limit)
+    ));
+    h.respond_info(&format!("IFS: slot {old} ran out at the IFS: purging the rest of its filament at the purge box before loading slot {new}"), true);
+    prim::track(h, Some("purging"), Some("unloading"), Some(old));
+    let mut p = old_new(old, new);
+    p.extend([("ROUND", Param::I(1)), ("ROUNDS", Param::I(2))]);
+    template(h, T_PURGE_START, p)?;
+    wait_moves(h);
+    ensure_hot(h)?;
+    let mut done = 0.;
+    let mut rnd = 0;
+    loop {
+        prim::check_stop(h, &what)?;
+        if done >= limit - 1e-6 {
+            // The old slot stays loaded: no refill left armed on it
+            super::refill::refill_disarm(h, &format!("purge-out of slot {old} failed"));
+            return Err(IfsError::new(
+                format!(
+                    "{what}: {} mm pushed out at the purge box and the toolhead sensor still sees filament (the tube holds less): the strand is stuck or slot {old} is not empty. The swap to slot {new} is not done; pull the filament out at the toolhead",
+                    fmt(done)
+                ),
+                false,
+            )
+            .into());
+        }
+        let step = kiln_motion::py::min2(chunk, limit - done);
+        rnd += 1;
+        prim::track(h, Some("purging"), Some("unloading"), Some(old));
+        // NEW=old: the wipe follows the old filament; ROUNDS past this
+        // round: no brush (the swap's own purge ends with it)
+        let fs = ifs(h).cfg.flush_speed;
+        let mut p = old_new(old, old);
+        p.extend([
+            ("ROUND", Param::I(rnd)),
+            ("ROUNDS", Param::I(rnd + 1)),
+            ("FLUSH", Param::F(kiln_py::round_ndigits(step, 3))),
+            ("FLUSH_SPEED", Param::F(fs)),
+        ]);
+        template(h, T_PURGE, p)?;
+        done += step;
+        if head_settled(h)? == Some(false) {
+            log::info(&format!("ifs: {what}: toolhead clear after {} mm", fmt(done)));
+            return Ok(done);
+        }
+    }
 }
 
 // IFS._prime: a swap without purge: feed prime_length (plus the pre-cut
@@ -869,9 +944,20 @@ fn eject(h: &mut Host, chan: i64) -> Result<(), OpError> {
     prim::release(h, chan)
 }
 
-// IFS._tool_change: IFS_SWAP and IFS_LOAD
+// IFS._tool_change: IFS_SWAP and IFS_LOAD. changing is set for the whole
+// change (the queued-moves wait in _run included): no refill arms in it
 #[optimize(size)]
 pub(super) fn tool_change(h: &mut Host, gcmd: &GCodeCommand, new: i64) -> CResult {
+    ifs(h).changing = true;
+    let r = tool_change_run(h, gcmd, new);
+    // finally
+    ifs(h).changing = false;
+    r
+}
+
+// IFS._tool_change_run
+#[optimize(size)]
+fn tool_change_run(h: &mut Host, gcmd: &GCodeCommand, new: i64) -> CResult {
     let old = ifs(h).channel;
     h.ifs_refuse_blocked()?;
     prim::refuse_no_head_mcu(h)?;
@@ -888,6 +974,19 @@ pub(super) fn tool_change(h: &mut Host, gcmd: &GCodeCommand, new: i64) -> CResul
     let s = ifs(h);
     if s.st("silk_state").is_some() && !s.present().contains(&new) {
         return Err(cerr(format!("IFS: slot {new} has no filament, the swap is not done (nothing was cut)")));
+    }
+    if let Some((pold, backup)) = ifs(h).refill_pending
+        && pold == old
+    {
+        // A tool change away from a slot that ran out at the IFS before
+        // its end reached the toolhead: its tools go to the backup now and
+        // the refill is off; the swap purges the rest out first
+        super::refill::refill_disarm(h, &format!("tool change to slot {new}"));
+        let moved = super::refill::refill_map_tools(h, old, backup);
+        if !moved.is_empty() {
+            let tools: Vec<String> = moved.iter().map(|t| format!("T{t}")).collect();
+            h.respond_info(&format!("IFS: slot {old} ran out: {} now on slot {backup}", tools.join(", ")), true);
+        }
     }
     let flush = gcmd.get_float("FLUSH", Some(None), Check::minval(0.))?;
     let rounds = gcmd.get_int("ROUNDS", Some(None), int_check(1, 5))?.map(|r| r as i64);

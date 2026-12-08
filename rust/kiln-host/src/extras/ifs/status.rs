@@ -161,6 +161,12 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> Result<PyVal, String> {
         ("refill_match", PyVal::str(&s.refill_match)),
         ("refill_backups", PyVal::Dict(backups.iter().map(|(c, b)| (PyVal::Str(c.to_string()), ints(b))).collect())),
         ("refill_notice", PyVal::str(&s.refill_notice)),
+        // An armed auto-refill: the slot that ran out at the IFS and the
+        // one that takes over at the toolhead runout; null none
+        (
+            "refill_pending",
+            s.refill_pending.map_or(PyVal::None, |(o, b)| PyVal::dict(vec![("slot", PyVal::Int(o as i128)), ("backup", PyVal::Int(b as i128))])),
+        ),
         ("tool_map", PyVal::Dict(TOOLS.iter().map(|&t| (PyVal::Str(t.to_string()), PyVal::Int(s.tool_map[t] as i128))).collect())),
         // IFS_FIND_HEAD_SLOT: the last outcome, its slot, a blocked tube
         ("find_result", PyVal::str(&s.find_result)),

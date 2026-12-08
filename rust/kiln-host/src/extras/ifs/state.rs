@@ -178,6 +178,12 @@ pub struct Ifs {
     pub auto_refill: bool,
     pub refill_match: String,
     pub refill_busy: bool,
+    /// (old slot, backup slot) between the slot's IFS sensor going empty
+    /// and the toolhead runout (IFS_RUNOUT), else None
+    pub refill_pending: Option<(i64, i64)>,
+    // A tool change (IFS_SWAP, IFS_LOAD, T0-T3) from its start, queued
+    // moves waited for included, to its end: no refill arms meanwhile
+    pub changing: bool,
     pub refill_note: String,
     pub refill_warned: i64,
     pub refill_noticed: Vec<i64>,
@@ -264,6 +270,8 @@ impl Ifs {
             presence_timer: None,
             selector_homed: false,
             refill_busy: false,
+            refill_pending: None,
+            changing: false,
             refill_note: String::new(),
             refill_warned: 0,
             refill_noticed: Vec::new(),
@@ -615,6 +623,12 @@ impl Host {
         let s = ifs(self);
         s.channel = chan;
         s.channel_source = source.to_string();
+        if let Some((old, _)) = s.refill_pending
+            && chan != old
+        {
+            // The slot that ran out left the nozzle: nothing to take over from
+            super::refill::refill_disarm(self, &format!("slot {old} is no longer loaded"));
+        }
         self.ifs_save_variable("ifs_loaded", &PyVal::Int(chan as i128))?;
         let s = ifs(self);
         if chan != 0 && keep != s.saved_source {

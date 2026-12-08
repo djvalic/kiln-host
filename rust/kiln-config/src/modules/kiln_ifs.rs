@@ -173,7 +173,7 @@ fn ifs_new(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         "IFS_RESET_DRIVER", "IFS_STOP", "IFS_SET_CURRENT", "IFS_SWAP", "IFS_LOAD", "IFS_UNLOAD", "IFS_EJECT",
         "IFS_MAP_TOOL", "IFS_SET_CHANNEL", "IFS_SET_COLOR", "IFS_SET_MATERIAL", "IFS_MATERIALS", "IFS_PREFEED",
         "IFS_TUNE", "IFS_TUNE_SPEED", "IFS_TUNE_LOAD", "IFS_TUNE_UNLOAD", "IFS_TUNE_RESET", "IFS_SET_FLUSH",
-        "IFS_AUTO_REFILL", "IFS_MAP_MODE", "IFS_FIND_HEAD_SLOT", "IFS_LED",
+        "IFS_AUTO_REFILL", "IFS_RUNOUT", "IFS_MAP_MODE", "IFS_FIND_HEAD_SLOT", "IFS_LED",
     ] {
         p.register_command(cmd)?;
     }

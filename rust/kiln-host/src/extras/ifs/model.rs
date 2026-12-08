@@ -54,11 +54,14 @@ pub const FILAMENT_SCAN_BYTES: u64 = 128 * 1024;
 pub const PRINT_END_STATES: [&str; 4] = ["complete", "cancelled", "error", "standby"];
 
 /// ifs.PRIME_AT_PRINT_MARGIN, RECONNECT_INTERVAL, MCU_FEED_STEP_TIME,
-/// RUNOUT_SETTLE_TIME
+/// RUNOUT_SETTLE_TIME, PURGE_OUT_MARGIN
 pub const PRIME_AT_PRINT_MARGIN: f64 = 5.;
 pub const RECONNECT_INTERVAL: f64 = 10.;
 pub const MCU_FEED_STEP_TIME: f64 = 0.5;
 pub const RUNOUT_SETTLE_TIME: f64 = 2.;
+/// ifs.PURGE_OUT_MARGIN: how much more than the slot's tube (its tuned
+/// load distance, else load_length) _purge_out may push out
+pub const PURGE_OUT_MARGIN: f64 = 100.;
 
 /// ifs.LED_RED, LED_GREEN, LED_INTERVAL
 pub const LED_RED: &str = "output_pin _ifs_led_red";

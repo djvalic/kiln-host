@@ -60,9 +60,9 @@ use crate::printer::Host;
 use crate::pyval::PyVal;
 
 /// The commands package I0 ports (the others stay "not ported yet")
-pub const PORTED: [&str; 13] = [
+pub const PORTED: [&str; 14] = [
     "IFS_SEND", "IFS_STATUS", "IFS_SET_CURRENT", "IFS_MAP_TOOL", "IFS_SET_CHANNEL", "IFS_SET_COLOR", "IFS_SET_MATERIAL",
-    "IFS_MATERIALS", "IFS_TUNE_RESET", "IFS_SET_FLUSH", "IFS_AUTO_REFILL", "IFS_MAP_MODE", "IFS_LED",
+    "IFS_MATERIALS", "IFS_TUNE_RESET", "IFS_SET_FLUSH", "IFS_AUTO_REFILL", "IFS_RUNOUT", "IFS_MAP_MODE", "IFS_LED",
 ];
 
 /// The link to the IFS board: what differs between the IFS on Klipper
@@ -674,6 +674,7 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "IFS_SET_MATERIAL" => cmd_set_material(h, gcmd),
         "IFS_MATERIALS" => cmd_materials(h),
         "IFS_AUTO_REFILL" => cmd_auto_refill(h, gcmd),
+        "IFS_RUNOUT" => refill::cmd_runout(h, gcmd),
         "IFS_LED" => cmd_led(h, gcmd),
         "IFS_MAP_TOOL" => cmd_map_tool(h, gcmd),
         "IFS_MAP_MODE" => cmd_map_mode(h, gcmd),
@@ -881,6 +882,9 @@ fn cmd_auto_refill(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if let Some(e) = enable {
         ifs(h).auto_refill = e != 0;
         h.ifs_save_variable("ifs_auto_refill", &PyVal::Bool(e != 0))?;
+        if e == 0 {
+            refill::refill_disarm(h, "auto-refill switched off");
+        }
     }
     let s = ifs(h);
     let pairs: Vec<String> = s

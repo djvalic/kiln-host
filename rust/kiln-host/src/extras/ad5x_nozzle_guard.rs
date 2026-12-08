@@ -1,7 +1,9 @@
 //! Kiln's official nozzle-guard plugin, klipper/plugins/nozzle-guard/
 //! extras/ad5x_nozzle_guard.py (v1.0.1-next c783e3df, plugin 1.0.1: the
 //! baseline taken again when watching starts again; Kiln v1.1.0's 5c694bd0
-//! since stage 8 S0, plugin 1.0.2: one trip per pause): pause the print when
+//! since stage 8 S0, plugin 1.0.2: one trip per pause; v1.2.2-fixes
+//! 3633036a, plugin 1.1.0: PRINT_THRESHOLD=, arming while paused or as the
+//! SD reader starts, the peak per file): pause the print when
 //! the bed feels a push. Native in kiln-host (decision D5): kiln-config's
 //! kiln_plugins loader maps the plugin's module here
 //! (Registry::override_plugin). Stage 7 package W2.
@@ -51,6 +53,8 @@ pub struct Guard {
     connected: bool,
     enabled: bool,
     threshold: f64,
+    /// this print's own limit (PRINT_THRESHOLD=), None: the saved one
+    print_threshold: Option<f64>,
     armed: bool,
     homing: i64,
     suspended: Option<&'static str>,
@@ -82,6 +86,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             connected: false,
             enabled: c.enabled,
             threshold: c.threshold,
+            print_threshold: None,
             armed: false,
             homing: 0,
             suspended: None,
@@ -116,6 +121,12 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             Ok(())
         });
     }
+    // A file loaded for printing: the last print's own limit and its
+    // largest push go
+    load::on(p, "virtual_sdcard:reset_file", |h, _| {
+        new_print(g(h));
+        Ok(())
+    });
     load::ported(p, &["NOZZLE_GUARD"])?;
     Ok(o)
 }
@@ -198,6 +209,28 @@ fn homing_end(h: &mut Host) {
     gd.settle_until = now + gd.settle_time;
 }
 
+// NozzleGuard._forget_print_threshold
+#[optimize(size)]
+fn forget_print_threshold(gd: &mut Guard) {
+    if let Some(t) = gd.print_threshold {
+        log::info(&format!("nozzle-guard: this print's limit {} g forgotten", py::fmt_f(t, 0)));
+    }
+    gd.print_threshold = None;
+}
+
+// NozzleGuard._new_print
+#[optimize(size)]
+fn new_print(gd: &mut Guard) {
+    forget_print_threshold(gd);
+    gd.print_peak = 0.;
+}
+
+// NozzleGuard._limit
+#[optimize(size)]
+fn limit(gd: &Guard) -> f64 {
+    gd.print_threshold.unwrap_or(gd.threshold)
+}
+
 // NozzleGuard._print_state
 #[optimize(size)]
 fn print_state(h: &mut Host) -> String {
@@ -215,13 +248,29 @@ fn print_state(h: &mut Host) -> String {
     }
 }
 
+// NozzleGuard._running: or the SD reader started (print_stats says
+// "printing" once the reader takes the file's first line)
+#[optimize(size)]
+fn running(h: &Host, state: &str) -> bool {
+    // self.vsd is set by _handle_connect
+    state == "printing"
+        || state == "paused"
+        || (h.pkg_w2.guard.as_ref().is_some_and(|gd| gd.connected) && h.vsd.as_ref().is_some_and(|v| v.is_active()))
+}
+
+// NozzleGuard._paused
+#[optimize(size)]
+fn paused(h: &Host, state: &str) -> bool {
+    state == "paused" || h.pause.as_ref().is_some_and(|p| p.is_paused)
+}
+
 // NozzleGuard._suspend_reason
 #[optimize(size)]
-fn suspend_reason(h: &mut Host, now: f64) -> Option<&'static str> {
+fn suspend_reason(h: &mut Host, now: f64, state: &str) -> Option<&'static str> {
     if g(h).homing != 0 {
         return Some("homing");
     }
-    if h.pause.as_ref().is_some_and(|p| p.is_paused) {
+    if paused(h, state) {
         return Some("paused");
     }
     if g(h).pausing {
@@ -240,19 +289,27 @@ fn suspend_reason(h: &mut Host, now: f64) -> Option<&'static str> {
 
 // NozzleGuard._arm
 #[optimize(size)]
-fn arm(h: &mut Host) {
+fn arm(h: &mut Host, state: &str) {
+    let is_paused = paused(h, state);
     let now = h.monotonic();
     let gd = g(h);
     gd.armed = true;
     gd.pausing = false;
     gd.count = 0;
-    gd.print_peak = 0.;
-    gd.suspended = None;
+    // Paused: watching starts once the print resumes (the baseline is
+    // taken again then)
+    gd.suspended = if is_paused { Some("paused") } else { None };
     gd.settle_until = now + gd.settle_time;
-    let (rate, threshold, samples) = (gd.rate, gd.threshold, gd.samples);
+    let rate = gd.rate;
     ad5x_weight::monitor_start(h, Some(rate));
     ad5x_weight::monitor_rebase(h);
-    log::info(&format!("nozzle-guard: armed, limit {} g, {samples} readings", py::fmt_f(threshold, 0)));
+    let gd = g(h);
+    log::info(&format!(
+        "nozzle-guard: armed, limit {} g, {} readings{}",
+        py::fmt_f(limit(gd), 0),
+        gd.samples,
+        if gd.suspended.is_some() { ", watching after the resume" } else { "" }
+    ));
 }
 
 // NozzleGuard._disarm
@@ -277,12 +334,13 @@ fn handle_sample(h: &mut Host, _eventtime: f64, raw: i64, force: f64) {
         return;
     }
     let state = print_state(h);
-    if state != "printing" && state != "paused" {
+    if !running(h, &state) {
         disarm(h, &format!("print {state}"));
+        forget_print_threshold(g(h));
         return;
     }
     let now = h.monotonic();
-    if let Some(reason) = suspend_reason(h, now) {
+    if let Some(reason) = suspend_reason(h, now, &state) {
         if reason != "settling" && g(h).suspended != Some(reason) {
             // The bed may have been touched or the plate changed: start
             // the baseline again once watching resumes
@@ -309,7 +367,7 @@ fn handle_sample(h: &mut Host, _eventtime: f64, raw: i64, force: f64) {
     }
     gd.history.push_back((py::round_ndigits(now, 2), raw, py::round_ndigits(force, 1)));
     gd.print_peak = py::max2(gd.print_peak, force.abs());
-    if force.abs() < gd.threshold {
+    if force.abs() < limit(gd) {
         gd.count = 0;
         return;
     }
@@ -327,7 +385,8 @@ fn trip(h: &mut Host, now: f64, force: f64) {
     let gd = g(h);
     gd.count = 0;
     gd.trips += 1;
-    let t = Trip { time: now, force: py::round_ndigits(force, 1), threshold: gd.threshold, z: z.map(|z| py::round_ndigits(z, 2)) };
+    let limit = limit(gd);
+    let t = Trip { time: now, force: py::round_ndigits(force, 1), threshold: limit, z: z.map(|z| py::round_ndigits(z, 2)) };
     gd.last_trip = Some(t.clone());
     let hist = PyVal::List(
         gd.history.iter().map(|&(t, r, f)| PyVal::Tuple(vec![PyVal::Float(t), PyVal::Int(r as i128), PyVal::Float(f)])).collect(),
@@ -339,7 +398,7 @@ fn trip(h: &mut Host, now: f64, force: f64) {
     log::warning(&format!(
         "nozzle-guard: push of {} g (limit {} g) at Z={zs}; last readings (time, raw, g): {}",
         py::fmt_f(force, 0),
-        py::fmt_f(gd.threshold, 0),
+        py::fmt_f(limit, 0),
         pyval::repr(&hist)
     ));
     let at = match z {
@@ -349,7 +408,7 @@ fn trip(h: &mut Host, now: f64, force: f64) {
     let msg = format!(
         "Nozzle hit detected: the bed felt {} g (limit {} g){at}. Print paused: check the print and the nozzle, then resume or cancel.",
         py::fmt_f(force.abs(), 0),
-        py::fmt_f(gd.threshold, 0)
+        py::fmt_f(limit, 0)
     );
     g(h).pausing = true;
     // register_callback(lambda e: self._pause(msg))
@@ -379,6 +438,7 @@ struct Status {
     suspended: &'static str,
     threshold: f64,
     samples: i64,
+    print_threshold: Option<f64>,
     sensitivity: &'static str,
     print_peak: f64,
     trips: i64,
@@ -393,10 +453,18 @@ fn status_of(gd: &Guard) -> Status {
         suspended: gd.suspended.unwrap_or(""),
         threshold: gd.threshold,
         samples: gd.samples,
+        print_threshold: gd.print_threshold,
         sensitivity: SENSITIVITY.iter().find(|(_, v)| *v == gd.threshold).map(|(k, _)| *k).unwrap_or("custom"),
         print_peak: py::round_ndigits(gd.print_peak, 1),
         trips: gd.trips,
     }
+}
+
+/// lookup_object('ad5x_nozzle_guard', None) and its .enabled
+/// (ad5x_resume.py's resume_script)
+#[optimize(size)]
+pub fn loaded_and_enabled(h: &Host) -> bool {
+    h.pkg_w2.guard.as_ref().is_some_and(|gd| gd.enabled)
 }
 
 // NozzleGuard.get_status
@@ -420,6 +488,7 @@ pub fn get_status(h: &Host, _eventtime: f64) -> Option<PyVal> {
         ("suspended", PyVal::str(s.suspended)),
         ("threshold", PyVal::Float(s.threshold)),
         ("samples", PyVal::Int(s.samples as i128)),
+        ("print_threshold", s.print_threshold.map(PyVal::Float).unwrap_or(PyVal::None)),
         ("sensitivity", PyVal::str(s.sensitivity)),
         ("print_peak", PyVal::Float(s.print_peak)),
         ("trips", PyVal::Int(s.trips as i128)),
@@ -467,15 +536,36 @@ fn cmd_nozzle_guard(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         g(h).threshold = t;
         save(h, VAR_THRESHOLD, &py::repr(t))?;
     }
+    let pthr = gcmd.get_float("PRINT_THRESHOLD", Some(None), Check::minval(0.))?;
+    if let Some(t) = pthr {
+        if t == 0. {
+            g(h).print_threshold = None;
+        } else if t < 20. {
+            return Err(gcmd.error("NOZZLE_GUARD: PRINT_THRESHOLD is 20 g or more, or 0 for the saved limit".into()));
+        } else {
+            let state = print_state(h);
+            if !running(h, &state) {
+                return Err(gcmd.error(
+                    "NOZZLE_GUARD: PRINT_THRESHOLD is for the print running now (none is); THRESHOLD= saves a limit for every print"
+                        .into(),
+                ));
+            }
+            g(h).print_threshold = Some(t);
+        }
+    }
     let armv = gcmd.get_int("ARM", Some(None), c01)?;
     match armv {
         Some(a) if a != 0 => {
-            if g(h).enabled && print_state(h) == "printing" {
-                arm(h);
-            } else if !g(h).enabled {
+            let state = print_state(h);
+            if !g(h).enabled {
                 h.respond_info("Nozzle-hit guard is off (NOZZLE_GUARD ENABLE=1)", true);
                 return Ok(());
             }
+            if !running(h, &state) {
+                h.respond_info("NOZZLE_GUARD: not armed: no print running", true);
+                return Ok(());
+            }
+            arm(h, &state);
         }
         Some(_) => disarm(h, "ARM=0"),
         None => {}
@@ -486,11 +576,13 @@ fn cmd_nozzle_guard(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     } else {
         "not armed".to_string()
     };
+    let limit = match st.print_threshold {
+        Some(t) => format!("limit {} g for this print (saved {} g, {})", py::fmt_f(t, 0), py::fmt_f(st.threshold, 0), st.sensitivity),
+        None => format!("limit {} g ({})", py::fmt_f(st.threshold, 0), st.sensitivity),
+    };
     let msg = format!(
-        "Nozzle-hit guard {}, limit {} g ({}), {} readings in a row; {watch}; largest push this print {} g, {} hits",
+        "Nozzle-hit guard {}, {limit}, {} readings in a row; {watch}; largest push this print {} g, {} hits",
         if st.enabled { "on" } else { "off" },
-        py::fmt_f(st.threshold, 0),
-        st.sensitivity,
         st.samples,
         py::fmt_f(st.print_peak, 0),
         st.trips
@@ -514,6 +606,7 @@ mod tests {
             connected: true,
             enabled: true,
             threshold: 300.,
+            print_threshold: None,
             armed: false,
             homing: 0,
             suspended: None,
@@ -544,6 +637,31 @@ mod tests {
         let s = status_of(&gd);
         assert!(!s.watching);
         assert_eq!(s.suspended, "paused");
+    }
+
+    // _limit, _new_print and _forget_print_threshold (plugin 1.1.0): the
+    // print's own limit wins and goes with the file, the peak goes only
+    // with a new file; get_status reports it
+    #[test]
+    #[optimize(size)]
+    fn print_threshold() {
+        let mut gd = guard();
+        assert_eq!(limit(&gd), 300.);
+        assert_eq!(status_of(&gd).print_threshold, None);
+        gd.print_threshold = Some(450.);
+        gd.print_peak = 120.5;
+        assert_eq!(limit(&gd), 450.);
+        let s = status_of(&gd);
+        assert_eq!(s.print_threshold, Some(450.));
+        assert_eq!(s.threshold, 300.);
+        assert_eq!(s.sensitivity, "medium");
+        forget_print_threshold(&mut gd);
+        assert_eq!(gd.print_threshold, None);
+        assert_eq!(gd.print_peak, 120.5);
+        gd.print_threshold = Some(25.);
+        new_print(&mut gd);
+        assert_eq!((gd.print_threshold, gd.print_peak), (None, 0.));
+        assert_eq!(limit(&gd), 300.);
     }
 
     // bool() and float() of saved variables as Python's, and

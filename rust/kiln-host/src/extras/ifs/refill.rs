@@ -3,7 +3,8 @@
 //! `_prefeed_inserted`, `_prefeed_channels`, `_prefeed_channel` and its MCU
 //! branch, IFS_PREFEED's function), the toolhead runout switched off
 //! around MCU mode's feeds (`_runout_off`) and the auto-refill
-//! (`_check_refill`, `_do_refill`). Kiln's bugs kept (D7).
+//! (`_check_refill`, armed at the IFS; `cmd_IFS_RUNOUT` and `_refill_swap`
+//! at the toolhead runout, Kiln c1329db0). Kiln's bugs kept (D7).
 
 use kiln_serial::log;
 
@@ -14,7 +15,9 @@ use super::run;
 use super::serial::{self, fcode};
 use super::state::ifs;
 use super::{backend, exit_in_callback, skip_not_ported, stock};
+use crate::gcode::{cerr, CResult};
 use crate::printer::Host;
+use kiln_motion::gcode::GCodeCommand;
 use crate::pyval::PyVal;
 
 // IFS._printing: idle_timeout says "Printing"
@@ -295,18 +298,25 @@ fn prefeed_channel_mcu(h: &mut Host, chan: i64, use_head: bool, what: &str) -> R
     prim::release(h, chan)
 }
 
-// IFS._check_refill: from the status poll, the loaded slot ran empty in
-// a print
+// IFS._check_refill: from the status poll, the loaded slot ran empty at
+// the IFS in a print. Only arms the refill (refill_arm): the strand still
+// in the tube is printed, and IFS_RUNOUT swaps once its end has passed
+// the toolhead sensor
 #[optimize(size)]
 pub fn check_refill(h: &mut Host, eventtime: f64) {
     let s = ifs(h);
     let chan = s.channel;
-    if !s.auto_refill || chan == 0 || s.refill_busy || s.busy || s.st("silk_state").is_none() {
+    if !s.auto_refill || chan == 0 || s.refill_busy || s.busy || s.changing || s.st("silk_state").is_none() {
         return;
     }
     let present = s.present();
     if present.contains(&chan) {
         s.refill_warned = 0;
+        // A spool put back into the slot: it feeds on, nothing to do
+        refill_disarm(h, &format!("slot {chan} has filament again"));
+        return;
+    }
+    if s.refill_pending.is_some() {
         return;
     }
     if h.pstats.is_none() || h.ifs_print_state(eventtime).as_deref() != Some("printing") {
@@ -324,22 +334,47 @@ pub fn check_refill(h: &mut Host, eventtime: f64) {
         }
         return;
     };
-    ifs(h).refill_busy = true;
-    let old = chan;
-    h.reactor.register_callback("_do_refill_lambda", move |h: &mut Host, _e| do_refill(h, old, new), kiln_reactor::NOW);
+    refill_arm(h, chan, new);
 }
 
-// IFS._do_refill: pause, swap old -> new, point the tools at the new
-// slot, resume
+// IFS._refill_arm: slot old ran out at the IFS, new takes over at the
+// toolhead runout (printer.ifs.refill_pending); the print goes on
 #[optimize(size)]
-fn do_refill(h: &mut Host, old: i64, new: i64) {
+fn refill_arm(h: &mut Host, old: i64, new: i64) {
+    ifs(h).refill_pending = Some((old, new));
+    log::info(&format!("ifs: auto-refill armed: slot {old} ran out, slot {new} takes over at the toolhead runout"));
+    h.respond_info(&format!("IFS: slot {old} ran out: slot {new} takes over when the filament end reaches the toolhead"), true);
+}
+
+// IFS._refill_disarm
+#[optimize(size)]
+pub fn refill_disarm(h: &mut Host, why: &str) {
+    let Some((old, new)) = ifs(h).refill_pending.take() else { return };
+    log::info(&format!("ifs: auto-refill {old} -> {new} no longer armed: {why}"));
+}
+
+// IFS._refill_map_tools: the tools on slot old (the print's tool map) to
+// slot new
+#[optimize(size)]
+pub fn refill_map_tools(h: &mut Host, old: i64, new: i64) -> Vec<usize> {
+    let s = ifs(h);
+    let moved: Vec<usize> = TOOLS.into_iter().filter(|&t| s.tool_map[t] == old).collect();
+    for &t in &moved {
+        s.tool_map[t] = new;
+    }
+    moved
+}
+
+// IFS._refill_swap: swap old -> new in a paused print, point the tools at
+// new and resume. The toolhead is empty: the swap only loads new. A
+// failure leaves the print paused with the reason in printer.ifs.refill
+#[optimize(size)]
+fn refill_swap(h: &mut Host, old: i64, new: i64) {
+    ifs(h).refill_busy = true;
     let note = format!("slot {old} ran out: refilling from slot {new}");
     ifs(h).refill_note = note.clone();
     h.respond_info(&format!("IFS: {note}"), true);
-    if h.pause.is_some() {
-        h.send_pause_command();
-    }
-    let mut script = vec!["PAUSE".to_string()];
+    let mut script = Vec::new();
     // A spool put in during the print wasn't pre-fed: now, paused
     if ifs(h).st("ffs_channels_insert").unwrap_or(0) >> (new - 1) & 1 != 0 {
         script.push(format!("IFS_PREFEED CHANNEL={new}"));
@@ -351,7 +386,7 @@ fn do_refill(h: &mut Host, old: i64, new: i64) {
         }
     }
     script.push("RESUME".into());
-    match h.run_script(&script.join("\n")) {
+    match h.run_script_from_command(&script.join("\n")) {
         Ok(()) => ifs(h).refill_note = format!("slot {old} ran out: continued with slot {new}"),
         Err(e) => {
             let msg = e.0.strip_prefix(crate::gcode::INTERNAL).unwrap_or(&e.0).to_string();
@@ -363,4 +398,59 @@ fn do_refill(h: &mut Host, old: i64, new: i64) {
     }
     // finally
     ifs(h).refill_busy = false;
+}
+
+// IFS.cmd_IFS_RUNOUT: the toolhead sensor's runout (its runout_gcode,
+// after the pause): an armed auto-refill swaps to its backup and resumes;
+// else the print stays paused
+#[optimize(size)]
+pub fn cmd_runout(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
+    let Some((old, mut new)) = ifs(h).refill_pending.take() else { return Ok(()) };
+    let s = ifs(h);
+    let present = s.present();
+    let mut why: Option<String> = if !s.auto_refill {
+        Some("auto-refill is off".into())
+    } else if s.channel != old {
+        Some(format!("slot {old} is no longer loaded"))
+    } else if present.contains(&old) {
+        Some(format!("slot {old} has filament again"))
+    } else if s.busy || s.refill_busy {
+        Some("the IFS is busy".into())
+    } else {
+        None
+    };
+    if why.is_none() {
+        // The backup chosen at the IFS runout, or the nearest one now if
+        // it was taken out or changed since
+        let found = s.refill_candidates(old, &present);
+        if !found.contains(&new) {
+            match found.first() {
+                Some(&f) => new = f,
+                None => why = Some("no other slot has the same filament now".into()),
+            }
+        }
+    }
+    // _head_has_filament: an IfsError out of a command is klippy's
+    // internal error
+    if why.is_none()
+        && prim::head_has_filament(h).map_err(|e| if e.not_ported { cerr(e.msg) } else { crate::gcode::internal(format!("IfsError: {}", e.msg)) })?
+            == Some(true)
+    {
+        // The runout came from this sensor; filament there again is not
+        // what it ran out on: no swap that would have to cut
+        why = Some("the toolhead sensor sees filament".into());
+    }
+    if let Some(why) = why {
+        let note = format!("slot {old} ran out: no refill ({why})");
+        ifs(h).refill_note = note.clone();
+        h.respond_info(&format!("IFS: {note}, the print stays paused"), true);
+        return Ok(());
+    }
+    if h.pause.as_ref().is_some_and(|p| !p.is_paused) {
+        // Typed by hand while printing: pause the file first
+        h.send_pause_command();
+        h.run_script_from_command("PAUSE")?;
+    }
+    refill_swap(h, old, new);
+    Ok(())
 }

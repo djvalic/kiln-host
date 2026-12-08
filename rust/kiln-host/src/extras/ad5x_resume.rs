@@ -1,5 +1,6 @@
 //! Kiln's klipper/extras/ad5x_resume.py (v1.0.1-next c783e3df; Kiln
-//! v1.1.0's f3dc9ba1, 99dfb98e and d8036831 since stage 8 S0): power-loss
+//! v1.1.0's f3dc9ba1, 99dfb98e and d8036831 since stage 8 S0; v1.2.2-fixes
+//! 3633036a: the nozzle guard armed after M24): power-loss
 //! recovery. While an SD print runs its state is taken every `interval`
 //! (the `_tick` timer: virtual_sdcard, gcode_move, the toolhead, heaters,
 //! the part fan, bed_mesh, ifs) under the G-code mutex, between two lines,
@@ -842,6 +843,12 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
     out.push(format!("_KILN_RESUME_SELECT FILE=\"{rel}\""));
     out.push(format!("M26 S{}", pct_d(getk(st, "position")?)?));
     out.push("M24".into());
+    // The nozzle-hit guard plugin watches the rest of the print as it did
+    // before the power cut (PRINT_START armed it, and isn't run again):
+    // armed once M24 has the file running (plugin API 1.19)
+    if super::ad5x_nozzle_guard::loaded_and_enabled(h) {
+        out.push("NOZZLE_GUARD ARM=1".into());
+    }
     Ok(out)
 }
 

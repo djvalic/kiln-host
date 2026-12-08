@@ -330,6 +330,7 @@ impl Host {
             // A new print (not a resume): its first tool load purges
             let s = ifs(self);
             s.first_swap_pending = true;
+            s.refill_pending = None;
             s.refill_noticed.clear();
             s.refill_notice.clear();
             s.file_filaments_cache = None;
@@ -344,7 +345,9 @@ impl Host {
         if ended {
             s.file_filaments_cache = None;
             s.file_filaments_warned = None;
+            super::refill::refill_disarm(self, "the print ended");
         }
+        let s = ifs(self);
         if ended && s.tool_map != CHANNELS {
             s.tool_map = CHANNELS;
             self.respond_info("IFS: print ended, tool map reset", true);
