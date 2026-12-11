@@ -3,18 +3,20 @@
 An experimental port of Klipper's host software (klippy) from Python to
 Rust, for the Flashforge AD5X running [Kiln OS](https://github.com/djvalic/kiln-os).
 
-**It is experimental and off by default.** Kiln OS runs Python klippy.
-From the pre-release Kiln OS v1.2.0-rc2 on, the image also carries a
-kiln-host binary built from this source, for testers. It runs only after
-you switch it on (`/data/ad5x/kiln-host.enable`), and Kiln OS starts
-Python klippy instead whenever kiln-host can't run your config and
-plugins, or fails.
+**It is a test feature.** From the pre-release Kiln OS v1.2.0-rc2 on,
+the image carries a kiln-host binary built from this source, for testers.
+In Kiln OS v1.2.x it runs only after you switch it on
+(`/data/ad5x/kiln-host.enable`). From the v1.3 test releases on
+(v1.3.0-rc2), it is on by default on the AD5X; you can switch it off in
+Settings > System > Rust Klipper host (test) or with `KILN_HOST_OFF`.
+Either way, Kiln OS starts Python klippy instead whenever kiln-host can't
+run your config and plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-80dccce9. The `/usr/bin/kiln-host` of Kiln OS v1.2.2-rc1 is
-`rust/build.sh rust/kiln-host HOST_DIR` of this source, without features,
-5639552 bytes, sha256
-`b9f3c9ee7b63bd7c14abc5035345c2b5b82f7b620ae49b9814d0d60da690bdb7`.
+9356cafe. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
+this source from v1.3.0-rc3 on: `rust/build.sh rust/kiln-host HOST_DIR`,
+without features, 5770632 bytes, sha256
+`69d9597cc8cd50d62afee654357e2cbad7b200dfb0978ae28f37ddec5c74fc58`.
 
 ## What it is
 
@@ -28,7 +30,7 @@ where they are.
 The aim is that nobody can tell the difference: the same bytes to the
 boards, the same errors and log lines, the same answers to Moonraker,
 Fluidd, Mainsail and HelixScreen, the same macros. Python klippy is the
-reference for every test, and it stays on Kiln OS as the default.
+reference for every test, and it stays on Kiln OS as the fallback.
 
 ## Status
 
@@ -46,6 +48,14 @@ Kiln OS v1.2.2 adds a safe area for hand moves (jogs and console moves
 stay in X/Y 0-220 and above the bed). kiln-host's port of it
 (`ad5x_envelope`) is checked against klippy in batch mode, on x86-64 and
 under qemu, but it hasn't run on a printer yet.
+
+Kiln OS v1.3 adds plugin API 1.22: plugins say which printers they are
+for and what hardware they need, and on printers other than the AD5X a
+plugin not made for them stays off until its owner confirms it. kiln-host
+follows it (the plugin commands, the confirmations, the plugin list
+written before each config read). This is checked against klippy in batch
+mode, on x86-64 and under qemu, with oracle cases on a Creator 5 config,
+but it hasn't run on a printer yet.
 
 Measured on the printer (2026-11-30):
 

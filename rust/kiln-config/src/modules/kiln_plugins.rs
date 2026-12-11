@@ -28,7 +28,7 @@ use crate::py;
 use crate::pyconf::{OrderedMap, RawConfigParser};
 use crate::pyos;
 use serde_json::Value as Json;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -220,7 +220,12 @@ pub fn record_unported(table: Option<&Json>) -> Option<Unported> {
 pub struct CfgSection {
     pub at: (String, usize),
     pub sensor_type: Option<(String, String, usize)>,
+    /// device_file, device_features_file, features_file (config_device_files)
+    pub device_opts: [Option<String>; 3],
 }
+
+/// The options config_device_files reads, in read_device's order
+const DEVICE_OPTS: [&str; 3] = ["device_file", "device_features_file", "features_file"];
 
 /// ad5x_plugins.py CONFIG_HEADER_RE `^\[(?P<header>.+)\]` (greedy: to
 /// the last ']' with at least one character before it)
@@ -279,7 +284,7 @@ fn config_lines(path: &str, text: &str, sections: &mut OrderedMap<CfgSection>, s
                 continue;
             }
             if sections.get(header).is_none() {
-                sections.insert(header, CfgSection { at: (path.to_string(), lineno), sensor_type: None });
+                sections.insert(header, CfgSection { at: (path.to_string(), lineno), sensor_type: None, device_opts: [None, None, None] });
             }
             cur = Some(header.to_string());
             continue;
@@ -300,8 +305,12 @@ fn config_lines(path: &str, text: &str, sections: &mut OrderedMap<CfgSection>, s
                 prev_space = kiln_py::is_space(c);
             }
             let value = kiln_py::strip(&value[..end]);
-            if kiln_py::strip(key).to_lowercase() == "sensor_type" {
-                sections.get_mut(name).unwrap().sensor_type = Some((value.to_string(), path.to_string(), lineno));
+            let key = kiln_py::strip(key).to_lowercase();
+            let sec = sections.get_mut(name).unwrap();
+            if key == "sensor_type" {
+                sec.sensor_type = Some((value.to_string(), path.to_string(), lineno));
+            } else if let Some(k) = DEVICE_OPTS.iter().position(|o| *o == key) {
+                sec.device_opts[k] = Some(value.to_string());
             }
         }
     }
@@ -337,6 +346,84 @@ pub fn read_config_sections(config_file_: &str, extra_files: &[String]) -> Order
         config_file(f, &mut sections, &mut seen);
     }
     sections
+}
+
+/// ad5x_plugins.py config_device_files: the device files config_file's
+/// [ad5x_plugins] section, else its [kiln_plugins] one, names (each the
+/// default when not set)
+#[optimize(size)]
+pub fn config_device_files(config_file_: &str) -> (String, String, String) {
+    let sections = read_config_sections(config_file_, &[]);
+    let opts = sections.get("ad5x_plugins").or_else(|| sections.get("kiln_plugins")).map(|s| s.device_opts.clone()).unwrap_or_default();
+    let pick = |i: usize, d: &str| opts[i].clone().unwrap_or_else(|| d.to_string());
+    (pick(0, DEVICE_JSON), pick(1, DEVICE_FEATURES), pick(2, FEATURES_FILE))
+}
+
+/// ad5x_plugins.py _ACTIVE_SOURCE: plugins.cfg, the shipped and user dir,
+/// the factory config, the catalog, the IFS flag and the device files of
+/// the last start in this process (_start_active sets it)
+#[derive(Clone, Default)]
+struct ActiveSource {
+    plugins_file: String,
+    shipped_dir: String,
+    user_dir: String,
+    factory_cfg: String,
+    catalog_file: String,
+    ifs_flag: String,
+    device_files: (String, String, String),
+}
+
+thread_local! {
+    static ACTIVE_SOURCE: RefCell<Option<ActiveSource>> = const { RefCell::new(None) };
+    static BEFORE_READ: Cell<bool> = const { Cell::new(false) };
+}
+
+/// before_config_read writes plugins-active.cfg (kiln-host, as Kiln's
+/// klippy patch 0009); off: kiln-config alone, nothing written
+#[optimize(size)]
+pub fn set_before_read(on: bool) {
+    BEFORE_READ.with(|b| b.set(on));
+}
+
+/// ad5x_plugins.py before_config_read (Kiln's klippy patch 0009 calls it
+/// before each config read: start and RESTART): plugins-active.cfg from
+/// plugins.cfg as it is now, with the paths of the last start in this
+/// process, else the defaults and the device files config_file names.
+/// Only in kiln-host (set_before_read); kiln-config alone writes nothing.
+#[optimize(size)]
+pub fn before_config_read(config_file_: &str, log: &dyn Fn(Level, &str)) {
+    if !BEFORE_READ.with(|b| b.get()) {
+        return;
+    }
+    let src = ACTIVE_SOURCE.with(|a| a.borrow().clone());
+    let last = src.is_some();
+    let src = src.unwrap_or_else(|| ActiveSource {
+        plugins_file: pyos::join(CONFIG_DIR, "plugins.cfg"),
+        shipped_dir: SHIPPED_DIR.to_string(),
+        user_dir: USER_DIR.to_string(),
+        factory_cfg: FACTORY_CFG.to_string(),
+        catalog_file: CATALOG_FILE.to_string(),
+        // ifs_klipper(None): IFS_KLIPPER_FLAG
+        ifs_flag: IFS_KLIPPER_FLAG.to_string(),
+        device_files: Default::default(),
+    });
+    if !uses_active(&src.factory_cfg) {
+        return;
+    }
+    let files = if last {
+        src.device_files.clone()
+    } else {
+        // config_file or CONFIG_DIR/printer.cfg
+        let cfg = if config_file_.is_empty() { pyos::join(CONFIG_DIR, "printer.cfg") } else { config_file_.to_string() };
+        config_device_files(&cfg)
+    };
+    let device = read_device(&files.0, &files.1, &files.2);
+    // write_active(**src): scan with the default roots dir, no download
+    let found = scan(&src.shipped_dir, &src.user_dir, PLUGINS_ROOT_DIR, &src.catalog_file, None, &device);
+    let dirs = (src.shipped_dir.as_str(), src.user_dir.as_str());
+    if let Err(e) = write_active(&src.plugins_file, dirs, &found, &src.ifs_flag, &|m| log(Level::Warning, m)) {
+        log(Level::Info, &format!("ad5x_plugins: can't write {}: {e}", active_path(&src.plugins_file)));
+    }
 }
 
 /// ad5x_plugins.py _config_place: (plugin name or None, the file as the
@@ -505,54 +592,23 @@ pub fn native_check(module: &str, path: &str) -> std::result::Result<(), String>
 /// hashlib.sha256(data).hexdigest()
 #[optimize(size)]
 pub fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
-        0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
-        0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
-        0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-    ];
-    let mut hs: [u32; 8] = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    let mut msg = data.to_vec();
-    let bits = (data.len() as u64).wrapping_mul(8);
-    msg.push(0x80);
-    while msg.len() % 64 != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bits.to_be_bytes());
-    let mut w = [0u32; 64];
-    for chunk in msg.chunks(64) {
-        for (i, c) in chunk.chunks(4).enumerate() {
-            w[i] = u32::from_be_bytes([c[0], c[1], c[2], c[3]]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
-        }
-        let mut v = hs;
-        for i in 0..64 {
-            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
-            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
-            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
-            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
-            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
-            let t2 = s0.wrapping_add(maj);
-            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
-        }
-        for (h, x) in hs.iter_mut().zip(v) {
-            *h = h.wrapping_add(x);
-        }
-    }
-    hs.iter().map(|x| format!("{x:08x}")).collect()
+    let mut h = Sha256::new();
+    h.update(data);
+    h.hexdigest()
 }
 
 /// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
 /// version when the paired klippy's ad5x_plugins.py can't be read
-pub const PLUGIN_API_VERSION: &str = "1.19";
+pub const PLUGIN_API_VERSION: &str = "1.22";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
-const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/mcu-flashing.md)";
+// ad5x_plugins.py SHIPPED_DIR, USER_DIR, FACTORY_CFG, IFS_KLIPPER_FLAG,
+// PLUGINS_ROOT_DIR (before_config_read's defaults)
+const SHIPPED_DIR: &str = "/usr/share/ad5x/plugins";
+const USER_DIR: &str = "/data/ad5x/plugins";
+const FACTORY_CFG: &str = "/usr/share/ad5x/config/ad5x.cfg";
+const IFS_KLIPPER_FLAG: &str = "/run/ad5x/ifs-klipper";
+const PLUGINS_ROOT_DIR: &str = "/data/ad5x/plugins-root";
+const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper firmware, and the IFS didn't answer as Klipper at this boot: Kiln's IFS module runs it instead. To use the plugin: /data/ad5x/ifs-klipper.enable, then reboot (docs/ad5x/mcu-flashing.md)";
 const MODULE_DIRS_MAX: usize = 8;
 const MODULE_DIRS_KEPT: [&str; 4] = ["extras", "python", "moonraker", "root"];
 pub const RESERVED_PREFIXES: [&str; 2] = ["ad5x_", "kiln_"];
@@ -769,6 +825,8 @@ pub fn api_compatible_with(required: &str, offered: &str) -> bool {
 /// One plugin as read_metadata and scan describe it (the dict's keys)
 #[derive(Clone, Debug, Default)]
 pub struct Info {
+    /// the plugin's name (its folder)
+    pub name: String,
     pub description: String,
     pub version: String,
     pub author: String,
@@ -801,6 +859,26 @@ pub struct Info {
     /// plugin.json hosts (parse_hosts; None: the default rules)
     pub hosts: Option<Vec<String>>,
     // ---- H1 end ----
+    /// plugin API 1.22: the effective declaration (declaration) and where
+    /// it comes from ("catalog", "plugin", None)
+    pub devices: Option<Vec<String>>,
+    pub hardware: Option<Needs>,
+    pub parts: Option<Parts>,
+    pub declared_by: Option<String>,
+    /// written for the rules before 1.22 and not tagged by the catalog
+    pub legacy: bool,
+    /// it names its printers or its hardware
+    pub declared: bool,
+    /// on this printer: the group (sort_plugin), the confirmation it
+    /// needs ('', 'undeclared', 'other'), the key of this copy and whether
+    /// the owner confirmed it, why it can't run (gate_reason), the parts
+    /// that load (parts_on)
+    pub sort: Sort,
+    pub confirm: String,
+    pub confirm_key: String,
+    pub confirmed: bool,
+    pub blocked: Option<String>,
+    pub parts_on: Vec<String>,
 }
 
 /// str() of a JSON value as Python has it after json.loads
@@ -843,7 +921,7 @@ fn json_truthy(v: &Json) -> bool {
 /// ad5x_plugins.py read_metadata
 #[optimize(size)]
 pub fn read_metadata(plugin_dir: &str, name: &str) -> Info {
-    let mut meta = Info::default();
+    let mut meta = Info { name: name.to_string(), ..Info::default() };
     let path = pyos::join(plugin_dir, "plugin.json");
     let data: Json = match read_regular(&path, READ_LIMIT) {
         Err(ReadErr::NotFound(_)) => {
@@ -908,6 +986,24 @@ pub fn read_metadata(plugin_dir: &str, name: &str) -> Info {
                 meta.error = Some(format!("plugin.json: module_dirs: {e}"));
             }
         }
+    }
+    // plugin API 1.22: which printers; a legacy plugin's fields are not
+    // read (an older Kiln OS doesn't either), and a bad one is no error
+    if !is_legacy(&meta.requires_os) {
+        let d = declare_fields(&data);
+        let first = |key: &str, err: Option<String>, meta: &mut Info| {
+            if let Some(e) = err
+                && meta.error.is_none()
+            {
+                meta.error = Some(format!("plugin.json: {key}: {e}"));
+            }
+        };
+        meta.devices = d.devices.0;
+        first("devices", d.devices.1, &mut meta);
+        meta.hardware = d.hardware.0;
+        first("hardware", d.hardware.1, &mut meta);
+        meta.parts = d.parts.0;
+        first("parts", d.parts.1, &mut meta);
     }
     meta
 }
@@ -1052,6 +1148,11 @@ pub struct CatalogEntry {
     /// (UPDATE_PLUGIN moves a pinned install's origin from one of them to
     /// url); not in printer.ad5x_plugins
     pub old_urls: Vec<String>,
+    /// plugin API 1.22: Kiln's tags for the plugin (a malformed one left
+    /// out), which win over its plugin.json for a catalog install
+    pub devices: Option<Vec<String>>,
+    pub hardware: Option<Needs>,
+    pub parts: Option<Parts>,
 }
 
 /// CATALOG_FILE: the catalog the image carries
@@ -1227,6 +1328,7 @@ fn read_catalog_file(path: &str) -> OrderedMap<CatalogEntry> {
         }
         // str(p.get(k) or default)
         let field = |k: &str, d: &str| p.get(k).filter(|v| json_truthy(v)).map(json_str).unwrap_or_else(|| d.to_string());
+        let decl = declare_fields(p);
         out.insert(
             name,
             CatalogEntry {
@@ -1238,6 +1340,9 @@ fn read_catalog_file(path: &str) -> OrderedMap<CatalogEntry> {
                 commit: commit.to_string(),
                 community: !url.starts_with(OFFICIAL_URL_PREFIX),
                 old_urls: old_urls(p.get("old_urls")),
+                devices: decl.devices.0,
+                hardware: decl.hardware.0,
+                parts: decl.parts.0,
             },
         );
     }
@@ -1325,11 +1430,896 @@ pub fn is_pinned(plugin_dir: &str) -> bool {
     false
 }
 
-/// ad5x_plugins.py scan: name -> info (user plugins replace shipped ones)
+// ---- plugin API 1.22: which printers (Kiln plugin-api-122) ----
+// ad5x_plugins.py "Which printers": plugin.json and catalog "devices",
+// "hardware" and "parts", the printer from device.json, the three groups
+// (sort_plugin), the gate off the AD5X (confirm_kind, gate_reason) and the
+// owner's confirmations (CONFIRM_NAME). On the AD5X nothing here changes
+// what runs.
+
+/// DEVICE_JSON: the printer (kiln_device.py's device.json)
+pub const DEVICE_JSON: &str = "/etc/kiln/device.json";
+/// DEVICE_FEATURES: the answers of the printer's probe ("runtime" features)
+pub const DEVICE_FEATURES: &str = "/run/kiln/device-features.json";
+/// FEATURES_FILE: the feature registry (its addable names)
+pub const FEATURES_FILE: &str = "/usr/share/kiln/features.json";
+const AD5X_ID: &str = "ad5x";
+const AD5X_COMPATIBLE: [&str; 1] = ["flashforge,ad5x"];
+const RULES_API: (u64, u64) = (1, 22);
+const ANY_DEVICE: &str = "*";
+const HARDWARE_KEYS: [&str; 4] = ["requires", "requires_any", "uses", "params"];
+const PART_KEYS: [&str; 3] = ["requires", "requires_any", "params"];
+/// CONFIRM_NAME: the owner's confirmations, in the user plugin folder
+pub const CONFIRM_NAME: &str = ".confirmed.json";
+const CONFIRM_UNDECLARED: &str = "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.";
+/// PRINTER_NAMES: printers' names for the confirmation text
+const PRINTER_NAMES: [(&str, &str); 2] = [("flashforge,ad5x", "AD5X"), ("flashforge,creator5", "Creator 5")];
+
+/// A number of a "params" value or a device parameter (Python int or float)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Num {
+    Int(i128),
+    Float(f64),
+}
+
+/// A "params" value as parse_param reads it: a number or a word
+#[derive(Clone, Debug, PartialEq)]
+pub enum Want {
+    Num(Num),
+    Str(String),
+}
+
+impl Want {
+    /// str() of the value ("%s")
+    #[optimize(size)]
+    pub fn text(&self) -> String {
+        match self {
+            Want::Num(Num::Int(i)) => i.to_string(),
+            Want::Num(Num::Float(f)) => py::float_repr(*f),
+            Want::Str(s) => s.clone(),
+        }
+    }
+}
+
+/// requires / requires_any / uses / params of "hardware" or of a part
+/// (ad5x_plugins.py _needs; uses: hardware only)
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Needs {
+    pub requires: Vec<String>,
+    pub requires_any: Vec<Vec<String>>,
+    /// "feature.parameter" -> its value as written, in the file's order
+    pub params: Vec<(String, Json)>,
+    pub uses: Option<Vec<String>>,
+}
+
+/// sort_plugin's result: the plugin list's group on this printer
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sort {
+    /// "fits", "addable" or "other"
+    pub group: String,
+    pub missing: Vec<String>,
+    /// the same needs, each the list of its alternatives
+    pub missing_choices: Vec<Vec<String>>,
+    /// "device", "hardware" or ""
+    pub reason: String,
+    pub pending: Vec<String>,
+    pub uses_missing: Vec<String>,
+}
+
+impl Default for Sort {
+    #[optimize(size)]
+    fn default() -> Sort {
+        Sort { group: "fits".into(), missing: Vec::new(), missing_choices: Vec::new(), reason: String::new(), pending: Vec::new(), uses_missing: Vec::new() }
+    }
+}
+
+/// read_device: the printer, for the plugin rules
+#[derive(Clone, Debug, PartialEq)]
+pub struct Device {
+    pub id: String,
+    /// the AD5X: nothing of the rules changes anything
+    pub ad5x: bool,
+    pub compatible: Vec<String>,
+    /// name -> True, False, or None for a "runtime" one not answered yet
+    pub features: Vec<(String, Option<bool>)>,
+    /// feature -> its parameters (device.json feature_params)
+    pub params: Vec<(String, serde_json::Map<String, Json>)>,
+    /// the registry's addable names
+    pub addable: Vec<String>,
+    /// "device.json" or "none"
+    pub source: String,
+}
+
+impl Device {
+    /// device['features'].get(name, False)
+    #[optimize(size)]
+    fn feature(&self, name: &str) -> Option<bool> {
+        self.features.iter().find(|(n, _)| n == name).map_or(Some(false), |(_, v)| *v)
+    }
+    #[optimize(size)]
+    fn can_add(&self, name: &str) -> bool {
+        self.addable.iter().any(|a| a == name)
+    }
+}
+
+// COMPATIBLE_RE ^[a-z0-9][a-z0-9_-]*,[a-z0-9][a-z0-9_.-]*$
 #[optimize(size)]
-pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &str, catalog_download: Option<&str>) -> OrderedMap<Info> {
+fn compatible_ok(s: &str) -> bool {
+    let part = |t: &str, extra: &[u8]| {
+        let b = t.as_bytes();
+        !b.is_empty() && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit()) && b[1..].iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || extra.contains(c))
+    };
+    kiln_py::text::re_match_to_end(s, |t| t.split_once(',').is_some_and(|(a, b)| part(a, b"_-") && part(b, b"_.-")))
+}
+
+// FEATURE_RE ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$
+#[optimize(size)]
+fn feature_ok(s: &str) -> bool {
+    kiln_py::text::re_match_to_end(s, |t| {
+        t.split('.').all(|seg| {
+            let b = seg.as_bytes();
+            !b.is_empty() && b[0].is_ascii_lowercase() && b[1..].iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+        })
+    })
+}
+
+// PART_RE ^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\.cfg$
+#[optimize(size)]
+fn part_ok(s: &str) -> bool {
+    kiln_py::text::re_match_to_end(s, |t| {
+        let Some(stem) = t.strip_suffix(".cfg") else { return false };
+        stem.split('/').all(dir_part_ok)
+    })
+}
+
+// CONFIRM_KEY_RE ^(commit:[0-9a-f]{40}|files:[0-9a-f]{64})$
+#[optimize(size)]
+fn confirm_key_ok(s: &str) -> bool {
+    let hex = |t: &str, n: usize| t.len() == n && t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c));
+    kiln_py::text::re_match_to_end(s, |t| t.strip_prefix("commit:").is_some_and(|h| hex(h, 40)) || t.strip_prefix("files:").is_some_and(|h| hex(h, 64)))
+}
+
+/// ad5x_plugins.py is_legacy: requires_os below RULES_API, or none
+#[optimize(size)]
+pub fn is_legacy(requires_os: &str) -> bool {
+    parse_version(requires_os).is_none_or(|r| r < RULES_API)
+}
+
+/// ad5x_plugins.py parse_devices: (list, error); (None, None) when absent
+#[optimize(size)]
+pub fn parse_devices(val: Option<&Json>) -> (Option<Vec<String>>, Option<String>) {
+    let Some(val) = val.filter(|v| !v.is_null()) else { return (None, None) };
+    let ok = val.as_array().is_some_and(|a| !a.is_empty() && a.iter().all(|v| v.as_str().is_some_and(|s| s == ANY_DEVICE || compatible_ok(s))));
+    if !ok {
+        return (None, Some("a list of printers' compatible names (\"flashforge,ad5x\") or [\"*\"]".into()));
+    }
+    let mut out: Vec<String> = Vec::new();
+    for v in val.as_array().unwrap() {
+        let v = v.as_str().unwrap();
+        if !out.iter().any(|o| o == v) {
+            out.push(v.to_string());
+        }
+    }
+    (Some(out), None)
+}
+
+// ad5x_plugins.py _names
+#[optimize(size)]
+fn feature_names(val: &Json, what: &str) -> std::result::Result<Vec<String>, String> {
+    match val.as_array() {
+        Some(a) if a.iter().all(|v| v.as_str().is_some_and(feature_ok)) => Ok(a.iter().map(|v| v.as_str().unwrap().to_string()).collect()),
+        _ => Err(format!("{what}: a list of feature names")),
+    }
+}
+
+// ad5x_plugins.py _needs: Err the ValueError's text
+#[optimize(size)]
+fn parse_needs(val: &Json, keys: &[&str], what: &str) -> std::result::Result<Needs, String> {
+    let table;
+    let obj = match val {
+        Json::Array(_) => {
+            let mut m = serde_json::Map::new();
+            m.insert("requires".into(), val.clone());
+            table = m;
+            &table
+        }
+        Json::Object(o) => o,
+        _ => return Err(format!("a list of feature names or a table of {}", keys.join(", "))),
+    };
+    let mut unknown: Vec<&String> = obj.keys().filter(|k| !keys.contains(&k.as_str())).collect();
+    unknown.sort();
+    if !unknown.is_empty() {
+        return Err(format!("{what} can't have {}", unknown.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
+    }
+    let empty = Json::Array(Vec::new());
+    let mut out = Needs { requires: feature_names(obj.get("requires").unwrap_or(&empty), "requires")?, ..Needs::default() };
+    if keys.contains(&"uses") {
+        out.uses = Some(feature_names(obj.get("uses").unwrap_or(&empty), "uses")?);
+    }
+    let groups = obj.get("requires_any").unwrap_or(&empty);
+    let Some(groups) = groups.as_array() else { return Err("requires_any: a list of lists of feature names".into()) };
+    for g in groups {
+        let names = feature_names(g, "requires_any")?;
+        if names.is_empty() {
+            return Err("requires_any: an empty choice".into());
+        }
+        out.requires_any.push(names);
+    }
+    let no_params = Json::Object(serde_json::Map::new());
+    let Some(params) = obj.get("params").unwrap_or(&no_params).as_object() else {
+        return Err("params: a table of \"feature.parameter\": value".into());
+    };
+    for (k, v) in params {
+        let (feat, pname) = k.rsplit_once('.').unwrap_or(("", k));
+        if !feature_ok(feat) || pname.is_empty() || parse_param(v).is_none() {
+            return Err(format!("params: {k}: \"feature.parameter\": a number, a word or \">=4\""));
+        }
+        out.params.push((k.clone(), v.clone()));
+    }
+    Ok(out)
+}
+
+/// ad5x_plugins.py parse_hardware: (needs, error); a plain list means
+/// requires
+#[optimize(size)]
+pub fn parse_hardware(val: Option<&Json>) -> (Option<Needs>, Option<String>) {
+    match val.filter(|v| !v.is_null()) {
+        None => (None, None),
+        Some(v) => match parse_needs(v, &HARDWARE_KEYS, "hardware") {
+            Ok(n) => (Some(n), None),
+            Err(e) => (None, Some(e)),
+        },
+    }
+}
+
+/// A plugin's parts: file -> its needs, in the file's order
+pub type Parts = Vec<(String, Needs)>;
+
+/// ad5x_plugins.py parse_parts: (file -> needs, error)
+#[optimize(size)]
+pub fn parse_parts(val: Option<&Json>) -> (Option<Parts>, Option<String>) {
+    let Some(val) = val.filter(|v| !v.is_null()) else { return (None, None) };
+    let Some(obj) = val.as_object() else { return (None, Some("a table of \"file.cfg\": {\"requires\": [...]}".into())) };
+    let mut out = Vec::new();
+    for (f, needs) in obj {
+        if !part_ok(f) || f.split('/').any(|p| p == "..") || f == "plugin.cfg" {
+            return (None, Some(format!("{f}: a .cfg file inside the plugin")));
+        }
+        match parse_needs(needs, &PART_KEYS, "a part") {
+            Ok(n) => out.push((f.clone(), n)),
+            Err(e) => return (None, Some(format!("{f}: {e}"))),
+        }
+    }
+    (Some(out), None)
+}
+
+/// The three fields of declare_fields, each with its error
+pub struct Declared {
+    pub devices: (Option<Vec<String>>, Option<String>),
+    pub hardware: (Option<Needs>, Option<String>),
+    pub parts: (Option<Parts>, Option<String>),
+}
+
+/// ad5x_plugins.py declare_fields (of a plugin.json or a catalog entry)
+#[optimize(size)]
+pub fn declare_fields(data: &Json) -> Declared {
+    Declared { devices: parse_devices(data.get("devices")), hardware: parse_hardware(data.get("hardware")), parts: parse_parts(data.get("parts")) }
+}
+
+// PARAM_RE ^\s*(>=|<=|==|!=|>|<)?\s*(\S.*?)\s*$ as re matches it: the
+// operators in their order, then none; (operator, value)
+#[optimize(size)]
+fn param_re(s: &str) -> Option<(Option<&'static str>, String)> {
+    let t = s.trim_start_matches(py::isspace);
+    let mut tries: Vec<Option<&'static str>> = [">=", "<=", "==", "!=", ">", "<"].into_iter().filter(|op| t.starts_with(op)).map(Some).collect();
+    tries.push(None);
+    for op in tries {
+        let rest = t[op.map_or(0, str::len)..].trim_start_matches(py::isspace);
+        // \S.*? then \s*$: the shortest text up to trailing whitespace,
+        // '.' never crossing a "\n"
+        let v = py::rstrip(rest);
+        if !v.is_empty() && !v.contains('\n') {
+            return Some((op, v.to_string()));
+        }
+    }
+    None
+}
+
+// float() of a str: CPython turns any Unicode decimal digit into ASCII first
+#[optimize(size)]
+fn py_float(text: &str) -> Option<f64> {
+    let t: String = text.chars().map(|c| if !c.is_ascii() && kiln_py::text::is_re_digit(c) { char::from(b'0' + kiln_py::text::re_digit_value(c).unwrap() as u8) } else { c }).collect();
+    py::parse_float(&t).ok()
+}
+
+// ad5x_plugins.py _number: float() when the text has a '.', else int()
+#[optimize(size)]
+fn number(text: &str) -> Option<Num> {
+    if text.contains('.') {
+        return py_float(text).map(Num::Float);
+    }
+    let s = kiln_py::int_str(text).ok()?;
+    Some(Num::Int(s.parse::<i128>().unwrap_or(if s.starts_with('-') { i128::MIN } else { i128::MAX })))
+}
+
+/// ad5x_plugins.py parse_param: (op, value) of a "params" value, a bare
+/// number meaning at least (">="); None when it isn't one
+#[optimize(size)]
+pub fn parse_param(val: &Json) -> Option<(&'static str, Want)> {
+    match val {
+        Json::Number(n) => Some((">=", Want::Num(json_num(n)))),
+        Json::String(s) => {
+            let (op, v) = param_re(s)?;
+            let num = number(&v);
+            match op {
+                None => Some(match num {
+                    Some(n) => (">=", Want::Num(n)),
+                    None => ("==", Want::Str(v)),
+                }),
+                Some(op) if num.is_none() && matches!(op, ">=" | "<=" | ">" | "<") => None,
+                Some(op) => Some((op, num.map_or(Want::Str(v), Want::Num))),
+            }
+        }
+        _ => None,
+    }
+}
+
+// a JSON number as Python has it after json.loads
+#[optimize(size)]
+fn json_num(n: &serde_json::Number) -> Num {
+    match (n.as_i64(), n.as_u64()) {
+        (Some(i), _) if !n.is_f64() => Num::Int(i as i128),
+        (_, Some(u)) if !n.is_f64() => Num::Int(u as i128),
+        _ => Num::Float(n.as_f64().unwrap_or(0.)),
+    }
+}
+
+// Python's comparison of two numbers (an int and a float exactly)
+#[optimize(size)]
+fn num_cmp(a: Num, b: Num) -> Option<std::cmp::Ordering> {
+    use std::cmp::Ordering;
+    // int i against float f
+    #[optimize(size)]
+    fn int_float(i: i128, f: f64) -> Option<Ordering> {
+        if f.is_nan() {
+            return None;
+        }
+        if f.is_infinite() {
+            return Some(if f > 0. { Ordering::Less } else { Ordering::Greater });
+        }
+        let fl = f.floor();
+        if fl >= 1.7e38 {
+            return Some(Ordering::Less);
+        }
+        if fl <= -1.7e38 {
+            return Some(Ordering::Greater);
+        }
+        match i.cmp(&(fl as i128)) {
+            Ordering::Equal if f > fl => Some(Ordering::Less),
+            o => Some(o),
+        }
+    }
+    match (a, b) {
+        (Num::Int(x), Num::Int(y)) => Some(x.cmp(&y)),
+        (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y),
+        (Num::Int(x), Num::Float(y)) => int_float(x, y),
+        (Num::Float(x), Num::Int(y)) => int_float(y, x).map(Ordering::reverse),
+    }
+}
+
+// a device parameter as a Python number for ==/!= (a bool is an int);
+// None: not a number
+#[optimize(size)]
+fn have_num(have: &Json, bool_ok: bool) -> Option<Num> {
+    match have {
+        Json::Bool(b) if bool_ok => Some(Num::Int(*b as i128)),
+        Json::Number(n) => Some(json_num(n)),
+        _ => None,
+    }
+}
+
+// ad5x_plugins.py _param_holds
+#[optimize(size)]
+fn param_holds(op: &str, want: &Want, have: &Json) -> bool {
+    use std::cmp::Ordering::*;
+    let eq = || match want {
+        Want::Num(w) => have_num(have, true).is_some_and(|h| num_cmp(h, *w) == Some(Equal)),
+        Want::Str(w) => have.as_str() == Some(w.as_str()),
+    };
+    match op {
+        "==" => eq(),
+        "!=" => !eq(),
+        _ => {
+            let (Some(h), Want::Num(w)) = (have_num(have, false), want) else { return false };
+            let o = num_cmp(h, *w);
+            match op {
+                ">=" => matches!(o, Some(Greater | Equal)),
+                "<=" => matches!(o, Some(Less | Equal)),
+                ">" => o == Some(Greater),
+                _ => o == Some(Less),
+            }
+        }
+    }
+}
+
+/// ad5x_plugins.py needs_choices: (choices, pending, addable) for requires /
+/// requires_any / params on this printer; each need that doesn't hold as
+/// the list of its alternatives
+#[optimize(size)]
+pub fn needs_choices(needs: &Needs, device: &Device) -> (Vec<Vec<String>>, Vec<String>, bool) {
+    let (mut missing, mut pending, mut addable): (Vec<Vec<String>>, _, _) = (Vec::new(), Vec::new(), true);
+    for name in &needs.requires {
+        match device.feature(name) {
+            None => pending.push(name.clone()),
+            Some(false) => {
+                missing.push(vec![name.clone()]);
+                addable &= device.can_add(name);
+            }
+            Some(true) => {}
+        }
+    }
+    for group in &needs.requires_any {
+        let haves: Vec<Option<bool>> = group.iter().map(|n| device.feature(n)).collect();
+        if haves.contains(&Some(true)) {
+            continue;
+        }
+        if haves.contains(&None) {
+            pending.extend(group.iter().zip(&haves).filter(|(_, h)| h.is_none()).map(|(n, _)| n.clone()));
+            continue;
+        }
+        missing.push(group.clone());
+        addable &= group.iter().any(|n| device.can_add(n));
+    }
+    let mut params: Vec<&(String, Json)> = needs.params.iter().collect();
+    params.sort_by(|a, b| a.0.cmp(&b.0));
+    for (key, val) in params {
+        let (feat, pname) = key.rsplit_once('.').unwrap_or(("", key));
+        // the value was checked when it was read
+        let Some((op, want)) = parse_param(val) else { continue };
+        let have_feat = device.feature(feat);
+        let fparams = device.params.iter().find(|(f, _)| f == feat).map(|(_, p)| p);
+        let have = fparams.and_then(|p| p.get(pname));
+        if have_feat.is_none() || (have_feat == Some(true) && have.is_none()) {
+            pending.push(key.clone());
+        } else if have_feat == Some(false) || !param_holds(op, &want, have.unwrap()) {
+            missing.push(vec![format!("{key} {op} {}", want.text())]);
+            addable &= device.can_add(feat);
+        }
+    }
+    (missing, pending, addable)
+}
+
+/// ad5x_plugins.py choice_text: a missing need as English text ("a or b")
+#[optimize(size)]
+pub fn choice_text(choice: &[String]) -> String {
+    choice.join(" or ")
+}
+
+/// ad5x_plugins.py needs_check: needs_choices with each missing need as
+/// one English text
+#[optimize(size)]
+pub fn needs_check(needs: &Needs, device: &Device) -> (Vec<String>, Vec<String>, bool) {
+    let (choices, pending, addable) = needs_choices(needs, device);
+    (choices.iter().map(|c| choice_text(c)).collect(), pending, addable)
+}
+
+/// ad5x_plugins.py devices_match: "*", or any entry of the printer's
+/// compatible list; no list: any printer
+#[optimize(size)]
+pub fn devices_match(devices: Option<&[String]>, device: &Device) -> bool {
+    match devices {
+        None => true,
+        Some(d) => d.iter().any(|c| c == ANY_DEVICE) || d.iter().any(|c| device.compatible.contains(c)),
+    }
+}
+
+/// ad5x_plugins.py sort_plugin: fits, addable ("Needs extra hardware") or
+/// other, with the needs that don't hold, pending and uses_missing
+#[optimize(size)]
+pub fn sort_plugin(devices: Option<&[String]>, hardware: Option<&Needs>, device: &Device) -> Sort {
+    let mut out = Sort::default();
+    if let Some(hw) = hardware {
+        out.uses_missing = hw.uses.iter().flatten().filter(|u| device.feature(u) != Some(true)).cloned().collect();
+    }
+    if !devices_match(devices, device) {
+        out.group = "other".into();
+        out.reason = "device".into();
+        return out;
+    }
+    let Some(hw) = hardware else { return out };
+    let (choices, pending, addable) = needs_choices(hw, device);
+    if !choices.is_empty() {
+        out.group = if addable { "addable" } else { "other" }.into();
+        out.reason = if addable { "" } else { "hardware" }.into();
+    }
+    out.missing = choices.iter().map(|c| choice_text(c)).collect();
+    out.missing_choices = choices;
+    out.pending = pending;
+    out
+}
+
+/// ad5x_plugins.py read_features_file: the registry's addable names
+/// (empty when it can't be read)
+#[optimize(size)]
+pub fn read_features_file(path: &str) -> Vec<String> {
+    let Ok(text) = read_regular(path, READ_LIMIT) else { return Vec::new() };
+    let Ok(data) = crate::pyjson::loads(&text) else { return Vec::new() };
+    let Some(feats) = data.as_object().and_then(|d| d.get("features")).and_then(Json::as_object) else { return Vec::new() };
+    feats.iter().filter(|(_, e)| e.get("addable") == Some(&Json::Bool(true))).map(|(n, _)| n.clone()).collect()
+}
+
+/// ad5x_plugins.py read_device: the printer from device.json (its
+/// "runtime" features answered by features_file, None when not yet) and
+/// the registry's addable names; without a usable device_file the AD5X
+#[optimize(size)]
+pub fn read_device(device_file: &str, features_file: &str, registry_file: &str) -> Device {
+    let dev = read_regular(device_file, 1 << 16)
+        .ok()
+        .and_then(|t| crate::pyjson::loads(&t).ok())
+        .filter(|d| d.get("id").is_some_and(Json::is_string) && d.get("features").is_some_and(Json::is_object));
+    let Some(dev) = dev else {
+        return Device {
+            id: AD5X_ID.into(),
+            ad5x: true,
+            compatible: AD5X_COMPATIBLE.iter().map(|s| s.to_string()).collect(),
+            features: Vec::new(),
+            params: Vec::new(),
+            addable: read_features_file(registry_file),
+            source: "none".into(),
+        };
+    };
+    let found = read_regular(features_file, 1 << 16).ok().and_then(|t| crate::pyjson::loads(&t).ok()).filter(Json::is_object).unwrap_or(Json::Null);
+    let mut feats = Vec::new();
+    for (name, val) in dev["features"].as_object().unwrap() {
+        let v = if val.as_str() == Some("runtime") { found.get(name).and_then(Json::as_bool) } else { Some(val == &Json::Bool(true)) };
+        feats.push((name.clone(), v));
+    }
+    let id = dev["id"].as_str().unwrap().to_string();
+    let compatible = match dev.get("compatible").and_then(Json::as_array) {
+        Some(a) if a.iter().all(Json::is_string) => a.iter().map(|c| c.as_str().unwrap().to_string()).collect(),
+        _ if id == AD5X_ID => AD5X_COMPATIBLE.iter().map(|s| s.to_string()).collect(),
+        _ => Vec::new(),
+    };
+    let params = dev.get("feature_params").and_then(Json::as_object).map(|p| p.iter().filter_map(|(k, v)| v.as_object().map(|o| (k.clone(), o.clone()))).collect()).unwrap_or_default();
+    Device { ad5x: id == AD5X_ID, id, compatible, features: feats, params, addable: read_features_file(registry_file), source: "device.json".into() }
+}
+
+/// ad5x_plugins.py origin_url: the git install's remote.origin.url from
+/// .git/config; '' when there is none
+#[optimize(size)]
+pub fn origin_url(plugin_dir: &str) -> String {
+    let Ok(text) = read_regular(&pyos::join(&pyos::join(plugin_dir, ".git"), "config"), READ_LIMIT) else { return String::new() };
+    let mut inside = false;
+    for line in splitlines(&text) {
+        let line = py::strip(&line);
+        if line.starts_with('[') {
+            inside = line.replace(' ', "").to_lowercase() == "[remote\"origin\"]";
+        } else if inside && let Some((k, v)) = line.split_once('=') {
+            if py::strip(k).to_lowercase() == "url" {
+                return py::strip(v).to_string();
+            }
+        }
+    }
+    String::new()
+}
+
+/// same_repo: two git URLs naming the same repository (a trailing ".git"
+/// or "/" and the host's case aside); None when either is empty
+#[optimize(size)]
+pub fn same_repo(a: &str, b: &str) -> Option<bool> {
+    #[optimize(size)]
+    fn norm(u: &str) -> String {
+        let u = py::strip(u).trim_end_matches('/');
+        let u = u.strip_suffix(".git").unwrap_or(u);
+        let (head, sep, rest) = match u.find("://") {
+            Some(i) => (&u[..i], "://", &u[i + 3..]),
+            None => (u, "", ""),
+        };
+        let (host, slash, path) = match rest.find('/') {
+            Some(i) => (&rest[..i], "/", &rest[i + 1..]),
+            None => (rest, "", ""),
+        };
+        format!("{}{sep}{}{slash}{path}", head.to_lowercase(), host.to_lowercase())
+    }
+    if a.is_empty() || b.is_empty() {
+        return None;
+    }
+    Some(norm(a) == norm(b))
+}
+
+/// ad5x_plugins.py declaration: (devices, hardware, parts, source). A
+/// catalog install (pinned, from the entry's repository) takes each field
+/// its entry carries ("catalog"), the rest from plugin.json ("plugin")
+#[optimize(size)]
+pub fn declaration(info: &Info, entry: Option<&CatalogEntry>) -> (Option<Vec<String>>, Option<Needs>, Option<Parts>, Option<String>) {
+    let (mut devices, mut hardware, mut parts) = (info.devices.clone(), info.hardware.clone(), info.parts.clone());
+    let mut source = (devices.is_some() || hardware.is_some() || parts.is_some()).then(|| "plugin".to_string());
+    if let Some(e) = entry
+        && info.pinned
+        && same_repo(&origin_url(&info.dir), &e.url) == Some(true)
+    {
+        if e.devices.is_some() {
+            devices = e.devices.clone();
+            source = Some("catalog".into());
+        }
+        if e.hardware.is_some() {
+            hardware = e.hardware.clone();
+            source = Some("catalog".into());
+        }
+        if e.parts.is_some() {
+            parts = e.parts.clone();
+            source = Some("catalog".into());
+        }
+    }
+    (devices, hardware, parts, source)
+}
+
+/// Streaming hashlib.sha256
+pub struct Sha256 {
+    h: [u32; 8],
+    buf: Vec<u8>,
+    len: u64,
+}
+
+const SHA256_K: [u32; 64] = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+    0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+    0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+];
+
+impl Default for Sha256 {
+    #[optimize(size)]
+    fn default() -> Sha256 {
+        Sha256::new()
+    }
+}
+
+impl Sha256 {
+    #[optimize(size)]
+    pub fn new() -> Sha256 {
+        Sha256 { h: [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19], buf: Vec::with_capacity(64), len: 0 }
+    }
+
+    #[optimize(size)]
+    fn block(&mut self, chunk: &[u8]) {
+        let mut w = [0u32; 64];
+        for (i, c) in chunk.chunks(4).enumerate() {
+            w[i] = u32::from_be_bytes([c[0], c[1], c[2], c[3]]);
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let mut v = self.h;
+        for i in 0..64 {
+            let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
+            let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
+            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(SHA256_K[i]).wrapping_add(w[i]);
+            let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
+            let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+            let t2 = s0.wrapping_add(maj);
+            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+        }
+        for (h, x) in self.h.iter_mut().zip(v) {
+            *h = h.wrapping_add(x);
+        }
+    }
+
+    /// h.update(data)
+    #[optimize(size)]
+    pub fn update(&mut self, mut data: &[u8]) {
+        self.len = self.len.wrapping_add(data.len() as u64);
+        if !self.buf.is_empty() {
+            let n = (64 - self.buf.len()).min(data.len());
+            self.buf.extend_from_slice(&data[..n]);
+            data = &data[n..];
+            if self.buf.len() < 64 {
+                return;
+            }
+            let b = std::mem::take(&mut self.buf);
+            self.block(&b);
+            self.buf = b;
+            self.buf.clear();
+        }
+        let mut chunks = data.chunks_exact(64);
+        for c in &mut chunks {
+            self.block(c);
+        }
+        self.buf.extend_from_slice(chunks.remainder());
+    }
+
+    /// h.hexdigest()
+    #[optimize(size)]
+    pub fn hexdigest(mut self) -> String {
+        let bits = self.len.wrapping_mul(8);
+        let mut tail = vec![0x80u8];
+        while (self.buf.len() + tail.len()) % 64 != 56 {
+            tail.push(0);
+        }
+        tail.extend_from_slice(&bits.to_be_bytes());
+        let len = self.len;
+        self.update(&tail);
+        self.len = len;
+        debug_assert!(self.buf.is_empty());
+        self.h.iter().map(|x| format!("{x:08x}")).collect()
+    }
+}
+
+/// ad5x_plugins.py files_hash: sha256 over the plugin's files as
+/// lib/plugin-root.sh's pr_key makes it (each regular file, no links,
+/// nothing in .git or __pycache__, as sha256sum lines "HASH  ./path" in
+/// byte order). Err: str() of the OSError of a file that can't be read
+#[optimize(size)]
+pub fn files_hash(plugin_dir: &str) -> std::result::Result<String, String> {
+    use std::os::unix::ffi::OsStrExt;
+    // os.walk(plugin_dir): unreadable folders are left out; a link to a
+    // folder is a "dir" not walked into; parts: the relative path's
+    // components
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    let mut stack: Vec<(std::path::PathBuf, Vec<Vec<u8>>)> = vec![(std::path::PathBuf::from(plugin_dir), Vec::new())];
+    while let Some((top, parts)) = stack.pop() {
+        if parts.iter().any(|p| p == b".git" || p == b"__pycache__") {
+            continue;
+        }
+        let Ok(rd) = std::fs::read_dir(&top) else { continue };
+        for e in rd.flatten() {
+            let fname = e.file_name();
+            let full = top.join(&fname);
+            // DirEntry.is_dir(): follows a link
+            if std::fs::metadata(&full).is_ok_and(|m| m.is_dir()) {
+                if !std::fs::symlink_metadata(&full).is_ok_and(|m| m.file_type().is_symlink()) {
+                    let mut p = parts.clone();
+                    p.push(fname.as_bytes().to_vec());
+                    stack.push((full, p));
+                }
+                continue;
+            }
+            if fname.as_bytes() == b".git" {
+                continue;
+            }
+            let md = std::fs::symlink_metadata(&full).map_err(|e| kiln_py::os_error(&e, &full.to_string_lossy()))?;
+            if !md.file_type().is_file() {
+                continue;
+            }
+            let mut p = b"./".to_vec();
+            for part in &parts {
+                p.extend_from_slice(part);
+                p.push(b'/');
+            }
+            p.extend_from_slice(fname.as_bytes());
+            paths.push(p);
+        }
+    }
+    paths.sort();
+    let mut out = Sha256::new();
+    for p in &paths {
+        let full = std::path::Path::new(plugin_dir).join(std::ffi::OsStr::from_bytes(&p[2..]));
+        let mut f = std::fs::File::open(&full).map_err(|e| kiln_py::os_error(&e, &full.to_string_lossy()))?;
+        let mut h = Sha256::new();
+        let mut buf = vec![0u8; 1 << 16];
+        loop {
+            use std::io::Read;
+            let n = f.read(&mut buf).map_err(|e| kiln_py::os_error0(&e))?;
+            if n == 0 {
+                break;
+            }
+            h.update(&buf[..n]);
+        }
+        out.update(h.hexdigest().as_bytes());
+        out.update(b"  ");
+        out.update(p);
+        out.update(b"\n");
+    }
+    Ok(out.hexdigest())
+}
+
+/// ad5x_plugins.py plugin_key: "commit:..." of a git install, else
+/// "files:..." (files_hash); '' when it can't be made
+#[optimize(size)]
+pub fn plugin_key(info: &Info) -> String {
+    if !info.commit.is_empty() {
+        return format!("commit:{}", info.commit);
+    }
+    files_hash(&info.dir).map(|h| format!("files:{h}")).unwrap_or_default()
+}
+
+/// ad5x_plugins.py read_confirmed: plugin -> the confirmed key (empty
+/// when missing or unusable)
+#[optimize(size)]
+pub fn read_confirmed(path: &str) -> Vec<(String, String)> {
+    let Ok(text) = read_regular(path, READ_LIMIT) else { return Vec::new() };
+    let Ok(Json::Object(data)) = crate::pyjson::loads(&text) else { return Vec::new() };
+    data.iter().filter_map(|(k, v)| v.as_str().filter(|s| confirm_key_ok(s)).map(|s| (k.clone(), s.to_string()))).collect()
+}
+
+/// ad5x_plugins.py confirm_kind: '' (runs without a confirmation; always
+/// on the AD5X), 'undeclared' or 'other'
+#[optimize(size)]
+pub fn confirm_kind(info: &Info, device: &Device) -> &'static str {
+    if device.ad5x {
+        ""
+    } else if !info.declared {
+        "undeclared"
+    } else if !devices_match(info.devices.as_deref(), device) {
+        "other"
+    } else {
+        ""
+    }
+}
+
+/// ad5x_plugins.py made_for: who a "devices" list is for ("the AD5X",
+/// "the AD5X or the Creator 5"; "*" left out; none: "another printer")
+#[optimize(size)]
+pub fn made_for(devices: Option<&[String]>) -> String {
+    let names: Vec<String> = devices
+        .into_iter()
+        .flatten()
+        .filter(|d| *d != ANY_DEVICE)
+        .map(|d| format!("the {}", PRINTER_NAMES.iter().find(|(c, _)| c == d).map_or(d.as_str(), |(_, n)| n)))
+        .collect();
+    if names.is_empty() { "another printer".into() } else { names.join(" or ") }
+}
+
+/// ad5x_plugins.py confirm_text: what the owner reads before confirming
+#[optimize(size)]
+pub fn confirm_text(info: &Info) -> String {
+    if info.confirm == "other" {
+        return format!("Made for {}. It may drive the wrong pins on this printer.", made_for(info.devices.as_deref()));
+    }
+    CONFIRM_UNDECLARED.into()
+}
+
+/// ad5x_plugins.py gate_reason: why the plugin can't run on this printer
+/// now, or None (never on the AD5X)
+#[optimize(size)]
+pub fn gate_reason(info: &Info, device: &Device) -> Option<String> {
+    if device.ad5x {
+        return None;
+    }
+    let (missing, pending, _) = needs_check(info.hardware.as_ref().unwrap_or(&Needs::default()), device);
+    if !missing.is_empty() {
+        return Some(format!("needs {}; this printer has none", missing.join(", ")));
+    }
+    if !info.confirm.is_empty() && !info.confirmed {
+        return Some(format!("not confirmed for this printer: {} To run it anyway: ENABLE_PLUGIN NAME={} FORCE=1", confirm_text(info), info.name));
+    }
+    if !pending.is_empty() {
+        return Some(format!("waiting for {} to be detected", pending.join(", ")));
+    }
+    None
+}
+
+/// ad5x_plugins.py parts_on: the plugin's parts that load on this
+/// printer (their needs hold, their file is there), by file name
+#[optimize(size)]
+pub fn parts_on(info: &Info, device: &Device) -> Vec<String> {
+    let mut parts: Vec<&(String, Needs)> = info.parts.iter().flatten().collect();
+    parts.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut out = Vec::new();
+    for (f, needs) in parts {
+        let (missing, pending, _) = needs_check(needs, device);
+        if !missing.is_empty() || !pending.is_empty() {
+            continue;
+        }
+        if isfile(&f.split('/').fold(info.dir.clone(), |acc, p| pyos::join(&acc, p))) {
+            out.push(f.clone());
+        }
+    }
+    out
+}
+
+/// ad5x_plugins.py scan: name -> info (user plugins replace shipped ones);
+/// plugin API 1.22: on this printer (device) the group, the confirmation
+/// (CONFIRM_NAME in user_dir), why it is blocked, the parts that load
+#[optimize(size)]
+pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &str, catalog_download: Option<&str>, device: &Device) -> OrderedMap<Info> {
     let mut found = OrderedMap::new();
     let catalog = read_catalog(catalog_file, catalog_download);
+    let confirmed = read_confirmed(&pyos::join(user_dir, CONFIRM_NAME));
     for (source, base) in [("shipped", shipped_dir), ("user", user_dir)] {
         let Some(names) = listdir_sorted(base) else { continue };
         for name in names {
@@ -1368,6 +2358,18 @@ pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &s
             info.commit = if source == "user" { head_commit(&d) } else { String::new() };
             info.update = info.pinned && catalog.get(&name).is_some_and(|e| !e.commit.is_empty() && !info.commit.is_empty() && info.commit != e.commit);
             info.dir = d;
+            // plugin API 1.22: which printers (declaration). Legacy:
+            // written for the older rules and not tagged by the catalog
+            let (devices, hardware, parts, decl) = declaration(&info, catalog.get(&name));
+            info.legacy = is_legacy(&info.requires_os) && decl.as_deref() != Some("catalog");
+            info.declared = devices.is_some() || hardware.is_some();
+            info.sort = sort_plugin(devices.as_deref(), hardware.as_ref(), device);
+            (info.devices, info.hardware, info.parts, info.declared_by) = (devices, hardware, parts, decl);
+            info.confirm = confirm_kind(&info, device).to_string();
+            info.confirm_key = if info.confirm.is_empty() { String::new() } else { plugin_key(&info) };
+            info.confirmed = !info.confirm_key.is_empty() && confirmed.iter().any(|(n, k)| *n == name && *k == info.confirm_key);
+            info.blocked = gate_reason(&info, device);
+            info.parts_on = parts_on(&info, device);
             found.insert(&name, info);
         }
     }
@@ -1377,6 +2379,12 @@ pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &s
 /// INCLUDE_RE: [include <path>/<name>/plugi(n|[n]).cfg] -> name
 #[optimize(size)]
 pub fn include_name(line: &str) -> Option<String> {
+    include_match(line).map(|(_, n)| n)
+}
+
+/// INCLUDE_RE's groups: (path, name)
+#[optimize(size)]
+pub fn include_match(line: &str) -> Option<(String, String)> {
     let l = py::strip(line);
     let rest = l.strip_prefix("[include")?;
     if !rest.starts_with(py::isspace) {
@@ -1393,7 +2401,7 @@ pub fn include_name(line: &str) -> Option<String> {
     if name.is_empty() || !name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.' | b'-')) {
         return None;
     }
-    Some(name.to_string())
+    Some((path.to_string(), name.to_string()))
 }
 
 /// ad5x_plugins.py read_enabled: (names, lines); None lines: no file.
@@ -1443,6 +2451,9 @@ pub fn plan(names: &[String], found: &OrderedMap<Info>, dirs: Option<(&str, &str
                     skipped.insert(name, e.clone());
                 } else if !info.compatible {
                     skipped.insert(name, format!("needs plugin API {}, this system has {}", info.requires_os, plugin_api_version()));
+                } else if let Some(b) = &info.blocked {
+                    // plugin API 1.22: not for this printer (never on the AD5X)
+                    skipped.insert(name, b.clone());
                 } else if info.owns_ifs {
                     let k = *on_klipper.get_or_insert_with(|| Path::new(ifs_flag).exists());
                     if !k {
@@ -1494,17 +2505,27 @@ pub fn active_path(plugins_file: &str) -> String {
     pyos::join(&pyos::dirname(plugins_file), ACTIVE_NAME)
 }
 
-/// ad5x_plugins.py active_text
+/// ad5x_plugins.py active_text: plugins.cfg's lines, a skipped plugin's
+/// include line commented out with the reason; under a plugin's own line
+/// its parts that load on this printer (parts_on, plugin API 1.22)
 #[optimize(size)]
-pub fn active_text(lines: &Option<Vec<String>>, skipped: &OrderedMap<String>) -> String {
+pub fn active_text(lines: &Option<Vec<String>>, skipped: &OrderedMap<String>, found: &OrderedMap<Info>) -> String {
     let mut out: Vec<String> = splitlines(ACTIVE_HEADER);
     for line in lines.iter().flatten() {
-        match include_name(line) {
-            Some(n) if skipped.contains(&n) => {
-                let why: Vec<&str> = skipped.get(&n).unwrap().split(py::isspace).filter(|s| !s.is_empty()).collect();
-                out.push(format!("# skipped ({}): {}", why.join(" "), py::strip(line)));
-            }
-            _ => out.push(line.clone()),
+        let m = include_match(line);
+        if let Some((_, n)) = &m
+            && let Some(why) = skipped.get(n)
+        {
+            let why: Vec<&str> = why.split(py::isspace).filter(|s| !s.is_empty()).collect();
+            out.push(format!("# skipped ({}): {}", why.join(" "), py::strip(line)));
+            continue;
+        }
+        out.push(line.clone());
+        if let Some((path, n)) = &m
+            && let Some(info) = found.get(n)
+            && pyos::dirname(path) == info.dir
+        {
+            out.extend(info.parts_on.iter().map(|f| format!("[include {}/{f}]", info.dir)));
         }
     }
     out.join("\n") + "\n"
@@ -1560,7 +2581,7 @@ pub fn write_active(plugins_file: &str, dirs: (&str, &str), found: &OrderedMap<I
     let (active, skipped) = plan(&names, found, Some(dirs), ifs_flag);
     let path = active_path(plugins_file);
     let before = read_regular(&path, READ_LIMIT).ok();
-    let text = active_text(&lines, &skipped);
+    let text = active_text(&lines, &skipped, found);
     write_if_changed(&path, &text)?;
     Ok((active, skipped, before, text))
 }
@@ -1686,6 +2707,11 @@ pub struct AD5XPlugins {
     pub host: String,
     pub host_reason: String,
     pub host_record: Option<Json>,
+    /// plugin API 1.22: device.json, the probe's answers, the feature
+    /// registry; the printer read from them; the owner's confirmations
+    pub device_files: (String, String, String),
+    pub device: Device,
+    pub confirm_file: String,
 }
 
 struct Ctx<'a> {
@@ -1716,8 +2742,8 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     p.lookup_object("gcode")?;
     let plugins_file = config.get("plugins_file").d(pyos::join(CONFIG_DIR, "plugins.cfg")).s()?;
     let moonraker_file = config.get("moonraker_file").d(pyos::join(CONFIG_DIR, "moonraker-plugins.conf")).s()?;
-    let shipped_dir = config.get("shipped_dir").d("/usr/share/ad5x/plugins").s()?;
-    let user_dir = config.get("user_dir").d("/data/ad5x/plugins").s()?;
+    let shipped_dir = config.get("shipped_dir").d(SHIPPED_DIR).s()?;
+    let user_dir = config.get("user_dir").d(USER_DIR).s()?;
     let staging_dir = config.get("staging_dir").d("/home/klipper/printer_data/plugin-staging").s()?;
     let catalog_file = config.get("catalog_file").d(CATALOG_FILE).s()?;
     // plugin API 1.17: a fetched catalog (UPDATE_PLUGIN_CATALOG)
@@ -1725,18 +2751,27 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let catalog_key_file = config.get("catalog_key_file").d(CATALOG_KEY_FILE).s()?;
     let restart_file = config.get("moonraker_restart_file").d("/data/ad5x/kiln-update/restart-moonraker").s()?;
     let ifs_mcu_dir = config.get("ifs_mcu_dir").d("/run/ad5x/ifs-mcu").s()?;
-    let ifs_flag = config.get("ifs_klipper_flag").d("/run/ad5x/ifs-klipper").s()?;
+    let ifs_flag = config.get("ifs_klipper_flag").d(IFS_KLIPPER_FLAG).s()?;
     let generic_ifs_cfg = config.get("generic_ifs_cfg").d("/usr/share/ad5x/config/generic-flashforge-ifs.cfg").s()?;
-    let factory_cfg = config.get("factory_cfg").d("/usr/share/ad5x/config/ad5x.cfg").s()?;
-    let roots_dir = config.get("plugins_root_dir").d("/data/ad5x/plugins-root").s()?;
+    let factory_cfg = config.get("factory_cfg").d(FACTORY_CFG).s()?;
+    let roots_dir = config.get("plugins_root_dir").d(PLUGINS_ROOT_DIR).s()?;
     let agent_dir = config.get("agent_dir").d("/data/ad5x/kiln-update").s()?;
     // the Klipper host S61klipper started and why (stage 8 H1)
     let host_file = config.get("host_file").d(HOST_FILE).s()?;
     // PLUGIN_API_VERSION of the paired klippy, before the scan checks it
     init_plugin_api_version(&super::heaters::klippy_dir(p));
     let (host, host_reason, host_record) = read_host(&host_file);
+    // the printer (plugin API 1.22): device.json, the answers of its
+    // probe, the feature registry
+    let device_files = (
+        config.get("device_file").d(DEVICE_JSON).s()?,
+        config.get("device_features_file").d(DEVICE_FEATURES).s()?,
+        config.get("features_file").d(FEATURES_FILE).s()?,
+    );
+    let confirm_file = pyos::join(&user_dir, CONFIRM_NAME);
     let catalog = read_catalog(&catalog_file, catalog_download.as_deref());
-    let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file, catalog_download.as_deref());
+    let device = read_device(&device_files.0, &device_files.1, &device_files.2);
+    let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file, catalog_download.as_deref(), &device);
     let loaded = read_enabled(&p.shared, &plugins_file).0;
     let (active, skipped) = plan(&loaded, &found, Some((&shipped_dir, &user_dir)), &ifs_flag);
     let ifs_owner = ifs_owners(&active, &found).into_iter().next().unwrap_or_default();
@@ -1755,6 +2790,18 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     for msg in collisions(&loaded, &found, &ifs_flag) {
         cx.warn(&msg);
     }
+    // _ACTIVE_SOURCE.update(...): before_config_read's paths from now on
+    ACTIVE_SOURCE.with(|a| {
+        *a.borrow_mut() = Some(ActiveSource {
+            plugins_file: plugins_file.clone(),
+            shipped_dir: shipped_dir.clone(),
+            user_dir: user_dir.clone(),
+            factory_cfg: factory_cfg.clone(),
+            catalog_file: catalog_file.clone(),
+            ifs_flag: ifs_flag.clone(),
+            device_files: device_files.clone(),
+        })
+    });
     if uses_active {
         let dirs = (shipped_dir.as_str(), user_dir.as_str());
         let res = if runtime() {
@@ -1765,7 +2812,7 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
             // compared, not written
             let (names, lines) = read_enabled(&cx.p.shared, &plugins_file);
             let skipped2 = plan(&names, &found, Some(dirs), &ifs_flag).1;
-            Ok((read_regular(&active_path(&plugins_file), READ_LIMIT).ok(), active_text(&lines, &skipped2)))
+            Ok((read_regular(&active_path(&plugins_file), READ_LIMIT).ok(), active_text(&lines, &skipped2, &found)))
         };
         match res {
             Ok((Some(b), text)) if effective_lines(&b) != effective_lines(&text) => {
@@ -1776,10 +2823,15 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         }
     }
     // _start_host (stage 8 H1)
-    if host_record.is_some() {
-        if host == "klippy" && !host_reason.is_empty() {
-            let fallback = host_record.as_ref().and_then(|r| r.get("fallback")).is_some_and(json_truthy);
+    if let Some(rec) = &host_record {
+        let fallback = rec.get("fallback").is_some_and(json_truthy);
+        if host == "klippy" && !host_reason.is_empty() && (fallback || !rec.get("default").is_some_and(json_truthy)) {
             cx.warn(&host_warning_text(&host_reason, fallback));
+        } else if host == "klippy" && !host_reason.is_empty() {
+            // kiln-host on by the device's default only, and something
+            // keeps Python klippy: no warning for a choice the owner never
+            // made (Kiln 1.21)
+            cx.p.log(Level::Info, &format!("ad5x_plugins: Python klippy, not kiln-host (the device's default): {host_reason}"));
         } else {
             cx.p.log(Level::Info, &format!("ad5x_plugins: Klipper host {host} (S61klipper's choice)"));
         }
@@ -1817,7 +2869,7 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     for cmd in ["INSTALL_PLUGIN", "UPDATE_PLUGIN", "REMOVE_PLUGIN", "UPDATE_PLUGIN_CATALOG"] {
         p.register_command(cmd)?;
     }
-    Ok(Rc::new(AD5XPlugins {
+    let obj: Object = Rc::new(AD5XPlugins {
         plugins_file,
         moonraker_file,
         shipped_dir,
@@ -1846,7 +2898,16 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         host,
         host_reason,
         host_record,
-    }))
+        device_files,
+        device,
+        confirm_file,
+    });
+    // load_config: Kiln's name too, printer.kiln_plugins on the AD5X (Kiln
+    // 1.21, docs/devices.md "Kiln names")
+    if config.get_name() == "ad5x_plugins" {
+        p.add_object("kiln_plugins", obj.clone())?;
+    }
+    Ok(obj)
 }
 
 // ad5x_plugins.py AD5XPlugins._load_extras: the plugin modules ("wanted":
@@ -2208,7 +3269,7 @@ mod tests {
         )
         .unwrap();
         let none = format!("{d}/none");
-        let found = scan(&none, &user, &none, &cat, None);
+        let found = scan(&none, &user, &none, &cat, None, &read_device("", "", ""));
         let commits: Vec<&str> = found.iter().map(|(_, i)| i.commit.as_str()).collect();
         assert_eq!(commits, [a, b, a, "", a]);
         let got: Vec<(String, bool, bool)> = found.iter().map(|(n, i)| (n.clone(), i.pinned, i.update)).collect();
@@ -2491,7 +3552,7 @@ mod tests {
         mk("libs", r#"{"name": "libs"}"#, &[("python/lib/__init__.py", "")]);
         mk("afc", r#"{"name": "afc"}"#, &[]);
         mk("happy-hare", r#"{"name": "happy-hare", "hosts": ["kiln-host"]}"#, &[]);
-        let found = scan(&d, &format!("{d}/none"), &format!("{d}/none"), &format!("{d}/none.json"), None);
+        let found = scan(&d, &format!("{d}/none"), &format!("{d}/none"), &format!("{d}/none.json"), None, &read_device("", "", ""));
         let why = |n: &str| kiln_host_problem(n, found.get(n).unwrap(), &ports);
         assert_eq!(why("macros"), None);
         assert_eq!(why("spoolman"), None);
@@ -2575,5 +3636,184 @@ mod tests {
                 k => panic!("kind {k}"),
             }
         }
+    }
+
+    /// plugin API 1.22's rules against ad5x_plugins.py (CPython's answers
+    /// in kiln_plugins_devices_cases.json, made by
+    /// tools/edge-oracle/kiln/p_devices_cases.py): declare_fields,
+    /// parse_param, read_device, sort_plugin/needs_check/needs_choices,
+    /// made_for, confirm_kind,
+    /// confirm_text, gate_reason, read_confirmed, is_legacy, files_hash.
+    /// JSON compared as text, so key order counts
+    /// config_device_files as Kiln's test_plugin_devices (10bd443f): the
+    /// section's three files through an include (an inline comment cut),
+    /// [kiln_plugins] the same way, the defaults without either
+    #[test]
+    #[optimize(size)]
+    fn device_files_from_the_config() {
+        let d = std::env::temp_dir().join(format!("kiln-cfg-devfiles-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let cfg = d.join("printer.cfg");
+        std::fs::write(&cfg, "[include local.cfg]\n[printer]\nkinematics: none\n").unwrap();
+        let want = ("/x/device.json".to_string(), "/x/found.json".to_string(), "/x/features.json".to_string());
+        for section in ["ad5x_plugins", "kiln_plugins"] {
+            std::fs::write(d.join("local.cfg"), format!("[{section}]\ndevice_file: /x/device.json\nDevice_Features_File = /x/found.json\nfeatures_file: /x/features.json ; the registry\n")).unwrap();
+            assert_eq!(config_device_files(cfg.to_str().unwrap()), want, "[{section}]");
+        }
+        std::fs::remove_file(d.join("local.cfg")).unwrap();
+        let defaults = (DEVICE_JSON.to_string(), DEVICE_FEATURES.to_string(), FEATURES_FILE.to_string());
+        assert_eq!(config_device_files(cfg.to_str().unwrap()), defaults);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    #[optimize(size)]
+    fn devices_as_cpython() {
+        use serde_json::json;
+        #[optimize(size)]
+        fn strs(v: &[String]) -> Json {
+            Json::Array(v.iter().map(|x| Json::String(x.clone())).collect())
+        }
+        #[optimize(size)]
+        fn needs(n: &Needs) -> Json {
+            let mut m = serde_json::Map::new();
+            m.insert("requires".into(), strs(&n.requires));
+            m.insert("requires_any".into(), Json::Array(n.requires_any.iter().map(|g| strs(g)).collect()));
+            m.insert("params".into(), Json::Object(n.params.iter().cloned().collect()));
+            if let Some(u) = &n.uses {
+                m.insert("uses".into(), strs(u));
+            }
+            Json::Object(m)
+        }
+        #[optimize(size)]
+        fn opt<T>(v: &Option<T>, f: impl Fn(&T) -> Json) -> Json {
+            v.as_ref().map_or(Json::Null, f)
+        }
+        #[optimize(size)]
+        fn parts(p: &Parts) -> Json {
+            Json::Object(p.iter().map(|(f, n)| (f.clone(), needs(n))).collect())
+        }
+        #[optimize(size)]
+        fn errj(e: &Option<String>) -> Json {
+            opt(e, |e| Json::String(e.clone()))
+        }
+        let text = |j: &Json| serde_json::to_string(j).unwrap();
+        let want_text = |c: &Json| text(&crate::pyjson::loads(c["want"].as_str().unwrap()).unwrap());
+        let ostrs = |j: &Json| -> Option<Vec<String>> { j.as_array().map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect()) };
+        let hw = |c: &Json| -> Option<Needs> {
+            let h = crate::pyjson::loads(c["hardware"].as_str().unwrap()).unwrap();
+            if h.is_null() { None } else { Some(parse_hardware(Some(&h)).0.unwrap()) }
+        };
+        let cases = crate::pyjson::loads(include_str!("kiln_plugins_devices_cases.json")).unwrap();
+        let cases = cases.as_array().unwrap();
+        assert_eq!(cases.len(), 351);
+        let tmp = tmpdir("devices");
+        let mut devices: Vec<(String, Device)> = Vec::new();
+        for (i, c) in cases.iter().enumerate() {
+            match c["kind"].as_str().unwrap() {
+                "declare" => {
+                    let t = c["text"].as_str().unwrap();
+                    let d = declare_fields(&crate::pyjson::loads(t).unwrap());
+                    let got = json!({
+                        "devices": [opt(&d.devices.0, |v| strs(v)), errj(&d.devices.1)],
+                        "hardware": [opt(&d.hardware.0, needs), errj(&d.hardware.1)],
+                        "parts": [opt(&d.parts.0, parts), errj(&d.parts.1)],
+                    });
+                    assert_eq!(text(&got), want_text(c), "declare_fields({t})");
+                }
+                "param" => {
+                    let v = c["value"].as_str().unwrap();
+                    let got = parse_param(&crate::pyjson::loads(v).unwrap()).map(|(op, w)| {
+                        let kind = match w {
+                            Want::Num(Num::Int(_)) => "int",
+                            Want::Num(Num::Float(_)) => "float",
+                            Want::Str(_) => "str",
+                        };
+                        vec![op.to_string(), kind.to_string(), w.text()]
+                    });
+                    assert_eq!(got, ostrs(&c["want"]), "parse_param({v})");
+                }
+                "device" => {
+                    let name = c["name"].as_str().unwrap();
+                    let mut paths = Vec::new();
+                    for (k, f) in c["files"].as_array().unwrap().iter().enumerate() {
+                        let p = format!("{tmp}/{name}-{k}");
+                        if let Some(t) = f.as_str() {
+                            std::fs::write(&p, t).unwrap();
+                        }
+                        paths.push(p);
+                    }
+                    let d = read_device(&paths[0], &paths[1], &paths[2]);
+                    let mut addable = d.addable.clone();
+                    addable.sort();
+                    let got = json!({
+                        "id": d.id, "ad5x": d.ad5x, "compatible": d.compatible,
+                        "features": d.features.iter().map(|(n, v)| json!([n, v])).collect::<Vec<_>>(),
+                        "params": Json::Object(d.params.iter().map(|(k, m)| (k.clone(), Json::Object(m.clone()))).collect()),
+                        "addable": addable, "source": d.source,
+                    });
+                    assert_eq!(text(&got), want_text(c), "read_device {name}");
+                    devices.push((name.to_string(), d));
+                }
+                "sort" | "gate" => {
+                    let dn = c["device"].as_str().unwrap();
+                    let dev = &devices.iter().find(|(n, _)| n == dn).unwrap().1;
+                    let devs = ostrs(&c["devices"]);
+                    let h = hw(c);
+                    if c["kind"] == "sort" {
+                        let r = sort_plugin(devs.as_deref(), h.as_ref(), dev);
+                        let got = json!({"group": r.group, "missing": r.missing, "missing_choices": r.missing_choices, "reason": r.reason, "pending": r.pending, "uses_missing": r.uses_missing});
+                        assert_eq!(text(&got), want_text(c), "sort_plugin case {i}");
+                        let (m, p, a) = needs_check(h.as_ref().unwrap_or(&Needs::default()), dev);
+                        let want = text(&crate::pyjson::loads(c["needs"].as_str().unwrap()).unwrap());
+                        assert_eq!(text(&json!([m, p, a])), want, "needs_check case {i}");
+                        let (m, p, a) = needs_choices(h.as_ref().unwrap_or(&Needs::default()), dev);
+                        let want = text(&crate::pyjson::loads(c["choices"].as_str().unwrap()).unwrap());
+                        assert_eq!(text(&json!([m, p, a])), want, "needs_choices case {i}");
+                    } else {
+                        let mut info = Info { name: "pl".into(), declared: c["declared"].as_bool().unwrap(), devices: devs, hardware: h, ..Info::default() };
+                        info.confirm = confirm_kind(&info, dev).to_string();
+                        info.confirmed = c["confirmed"].as_bool().unwrap();
+                        assert_eq!(info.confirm, c["confirm"].as_str().unwrap(), "confirm_kind case {i}");
+                        assert_eq!(confirm_text(&info), c["text"].as_str().unwrap(), "confirm_text case {i}");
+                        assert_eq!(gate_reason(&info, dev).as_deref(), c["blocked"].as_str(), "gate_reason case {i}");
+                    }
+                }
+                "confirmed" => {
+                    let p = format!("{tmp}/confirmed.json");
+                    std::fs::write(&p, c["text"].as_str().unwrap()).unwrap();
+                    let want: Vec<(String, String)> = c["want"].as_array().unwrap().iter().map(|e| (e[0].as_str().unwrap().into(), e[1].as_str().unwrap().into())).collect();
+                    assert_eq!(read_confirmed(&p), want, "read_confirmed case {i}");
+                }
+                "made_for" => assert_eq!(made_for(ostrs(&c["devices"]).as_deref()), c["want"].as_str().unwrap(), "made_for case {i}"),
+                "legacy" => assert_eq!(is_legacy(c["value"].as_str().unwrap()), c["want"].as_bool().unwrap(), "is_legacy case {i}"),
+                "hash" => {
+                    use std::os::unix::ffi::OsStrExt;
+                    let d = format!("{tmp}/tree{i}");
+                    std::fs::create_dir_all(&d).unwrap();
+                    for e in c["tree"].as_array().unwrap() {
+                        let hex = e[0].as_str().unwrap();
+                        let raw: Vec<u8> = (0..hex.len()).step_by(2).map(|k| u8::from_str_radix(&hex[k..k + 2], 16).unwrap()).collect();
+                        let full = std::path::Path::new(&d).join(std::ffi::OsStr::from_bytes(&raw));
+                        let content = e[2].as_str().unwrap();
+                        match e[1].as_str().unwrap() {
+                            "dir" => std::fs::create_dir_all(&full).unwrap(),
+                            kind => {
+                                std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+                                if kind == "link" {
+                                    std::os::unix::fs::symlink(content, &full).unwrap();
+                                } else {
+                                    std::fs::write(&full, content).unwrap();
+                                }
+                            }
+                        }
+                    }
+                    assert_eq!(files_hash(&d).unwrap(), c["want"].as_str().unwrap(), "files_hash case {i}");
+                }
+                k => panic!("kind {k}"),
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

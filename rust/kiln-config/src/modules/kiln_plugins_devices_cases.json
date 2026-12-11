@@ -1,0 +1,3126 @@
+[
+ {
+  "kind": "declare",
+  "text": "{}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": null, \"hardware\": null, \"parts\": null}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"*\"]}",
+  "want": "{\"devices\": [[\"*\"], null], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"flashforge,ad5x\", \"flashforge,ad5x\", \"*\"]}",
+  "want": "{\"devices\": [[\"flashforge,ad5x\", \"*\"], null], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": []}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": \"flashforge,ad5x\"}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"AD5X\"]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"flashforge,ad5x\\n\"]}",
+  "want": "{\"devices\": [[\"flashforge,ad5x\\n\"], null], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"flashforge,ad5x\\n\\n\"]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"a,b,c\"]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"-a,b\"]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"a_,b.c-d\"]}",
+  "want": "{\"devices\": [[\"a_,b.c-d\"], null], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"a,.b\"]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [5]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": [\"a,b\", null]}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": [\"camera\", \"probe.load_cell\"]}",
+  "want": "{\"devices\": [null, null], \"hardware\": [{\"requires\": [\"camera\", \"probe.load_cell\"], \"requires_any\": [], \"params\": {}, \"uses\": []}, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": []}",
+  "want": "{\"devices\": [null, null], \"hardware\": [{\"requires\": [], \"requires_any\": [], \"params\": {}, \"uses\": []}, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [{\"requires\": [], \"requires_any\": [], \"params\": {}, \"uses\": []}, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": \"camera\"}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"a list of feature names or a table of requires, requires_any, uses, params\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": 5}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"a list of feature names or a table of requires, requires_any, uses, params\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": [\"Camera\"]}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires: a list of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": [\"a.b.c_1\", \"a..b\"]}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires: a list of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": [\"a\\n\"]}",
+  "want": "{\"devices\": [null, null], \"hardware\": [{\"requires\": [\"a\\n\"], \"requires_any\": [], \"params\": {}, \"uses\": []}, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": [\"a.\\n\"]}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires: a list of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"requires\": [\"camera\"], \"uses\": [\"light.chamber\"], \"requires_any\": [[\"probe.eddy\", \"probe.load_cell\"]], \"params\": {\"filament.lanes.count\": 4}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [{\"requires\": [\"camera\"], \"requires_any\": [[\"probe.eddy\", \"probe.load_cell\"]], \"params\": {\"filament.lanes.count\": 4}, \"uses\": [\"light.chamber\"]}, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"filament.lanes.count\": \">=4\", \"a.b\": \"== x\", \"a.c\": \"!= 2.5\", \"a.d\": 2.5, \"a.e\": \"word\", \"a.f\": \"1_000\", \"a.g\": \"< 3\"}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [{\"requires\": [], \"requires_any\": [], \"params\": {\"filament.lanes.count\": \">=4\", \"a.b\": \"== x\", \"a.c\": \"!= 2.5\", \"a.d\": 2.5, \"a.e\": \"word\", \"a.f\": \"1_000\", \"a.g\": \"< 3\"}, \"uses\": []}, null], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"filament.lanes.count\": \">= word\"}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: filament.lanes.count: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"count\": 4}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: count: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"a.\": 4}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a.: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"A.b\": 4}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: A.b: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"a.b\": true}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a.b: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"a.b\": null}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a.b: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"a.b\": [4]}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a.b: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"a.b\": \"\"}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a.b: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": {\"a.b\": \"  \"}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a.b: \\\"feature.parameter\\\": a number, a word or \\\">=4\\\"\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"params\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"params: a table of \\\"feature.parameter\\\": value\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"requires\": null}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires: a list of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"requires_any\": [[]]}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires_any: an empty choice\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"requires_any\": [[\"a\"], \"b\"]}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires_any: a list of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"requires_any\": \"a\"}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires_any: a list of lists of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"requires_any\": null}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"requires_any: a list of lists of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"uses\": [1]}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"uses: a list of feature names\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"zz\": 1, \"aa\": 2, \"requires\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"hardware can't have aa, zz\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"hardware\": {\"devices\": [\"*\"]}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, \"hardware can't have devices\"], \"parts\": [null, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"ifs.cfg\": [\"filament.ifs\"], \"sub/dir/x.cfg\": {\"requires_any\": [[\"a\", \"b\"]]}, \"p.cfg\": {\"params\": {\"a.b\": 2}}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [{\"ifs.cfg\": {\"requires\": [\"filament.ifs\"], \"requires_any\": [], \"params\": {}}, \"sub/dir/x.cfg\": {\"requires\": [], \"requires_any\": [[\"a\", \"b\"]], \"params\": {}}, \"p.cfg\": {\"requires\": [], \"requires_any\": [], \"params\": {\"a.b\": 2}}}, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"plugin.cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"plugin.cfg: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"../x.cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"../x.cfg: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"a/../x.cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"a/../x.cfg: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\".cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \".cfg: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"a/.cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"a/.cfg: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"_.cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [{\"_.cfg\": {\"requires\": [], \"requires_any\": [], \"params\": {}}}, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"x.cfg\\n\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [{\"x.cfg\\n\": {\"requires\": [], \"requires_any\": [], \"params\": {}}}, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"x.CFG\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"x.CFG: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"/x.cfg\": []}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"/x.cfg: a .cfg file inside the plugin\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"x.cfg\": {\"uses\": [\"a\"]}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"x.cfg: a part can't have uses\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"x.cfg\": 5}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"x.cfg: a list of feature names or a table of requires, requires_any, params\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": [\"x.cfg\"]}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"a table of \\\"file.cfg\\\": {\\\"requires\\\": [...]}\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [{}, null]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"parts\": {\"a.cfg\": [], \"b.cfg\": {\"requires\": \"x\"}}}",
+  "want": "{\"devices\": [null, null], \"hardware\": [null, null], \"parts\": [null, \"b.cfg: requires: a list of feature names\"]}"
+ },
+ {
+  "kind": "declare",
+  "text": "{\"devices\": 5, \"hardware\": 5, \"parts\": 5}",
+  "want": "{\"devices\": [null, \"a list of printers' compatible names (\\\"flashforge,ad5x\\\") or [\\\"*\\\"]\"], \"hardware\": [null, \"a list of feature names or a table of requires, requires_any, uses, params\"], \"parts\": [null, \"a table of \\\"file.cfg\\\": {\\\"requires\\\": [...]}\"]}"
+ },
+ {
+  "kind": "param",
+  "value": "4",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "0",
+  "want": [
+   ">=",
+   "int",
+   "0"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "-3",
+  "want": [
+   ">=",
+   "int",
+   "-3"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "2.5",
+  "want": [
+   ">=",
+   "float",
+   "2.5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "true",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "false",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "null",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "[1]",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"4\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\" 4 \"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\">=4\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\">= 4\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"<=2.5\"",
+  "want": [
+   "<=",
+   "float",
+   "2.5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"==x\"",
+  "want": [
+   "==",
+   "str",
+   "x"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"!=x\"",
+  "want": [
+   "!=",
+   "str",
+   "x"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"== 4\"",
+  "want": [
+   "==",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\">x\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\">=\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"<=\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"<\"",
+  "want": [
+   "==",
+   "str",
+   "<"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\">\"",
+  "want": [
+   "==",
+   "str",
+   ">"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"=4\"",
+  "want": [
+   "==",
+   "str",
+   "=4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"= 4\"",
+  "want": [
+   "==",
+   "str",
+   "= 4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"word\"",
+  "want": [
+   "==",
+   "str",
+   "word"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"two words\"",
+  "want": [
+   "==",
+   "str",
+   "two words"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"a\\nb\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"4\\n\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\" \\t4\\t \"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"1_000\"",
+  "want": [
+   ">=",
+   "int",
+   "1000"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"1__0\"",
+  "want": [
+   "==",
+   "str",
+   "1__0"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"_1\"",
+  "want": [
+   "==",
+   "str",
+   "_1"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"+5\"",
+  "want": [
+   ">=",
+   "int",
+   "5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"-5\"",
+  "want": [
+   ">=",
+   "int",
+   "-5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"0005\"",
+  "want": [
+   ">=",
+   "int",
+   "5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"1.5e3\"",
+  "want": [
+   ">=",
+   "float",
+   "1500.0"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"1e3\"",
+  "want": [
+   "==",
+   "str",
+   "1e3"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"inf\"",
+  "want": [
+   "==",
+   "str",
+   "inf"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"nan\"",
+  "want": [
+   "==",
+   "str",
+   "nan"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"1.\"",
+  "want": [
+   ">=",
+   "float",
+   "1.0"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\".5\"",
+  "want": [
+   ">=",
+   "float",
+   "0.5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"\\u0665\"",
+  "want": [
+   ">=",
+   "int",
+   "5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"\\u0665.5\"",
+  "want": [
+   ">=",
+   "float",
+   "5.5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\">=\\u0665\"",
+  "want": [
+   ">=",
+   "int",
+   "5"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"\\u00a04\\u00a0\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"\\u001c4\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"> =4\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\">==4\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"<>4\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"!4\"",
+  "want": [
+   "==",
+   "str",
+   "!4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"==\"",
+  "want": [
+   "==",
+   "str",
+   "=="
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"!=\"",
+  "want": [
+   "==",
+   "str",
+   "!="
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"1.2.3\"",
+  "want": [
+   "==",
+   "str",
+   "1.2.3"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"\"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"   \"",
+  "want": null
+ },
+ {
+  "kind": "param",
+  "value": "\"\\n4\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\">=\\n4\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"4 \\n\"",
+  "want": [
+   ">=",
+   "int",
+   "4"
+  ]
+ },
+ {
+  "kind": "param",
+  "value": "\"x\\n \"",
+  "want": [
+   "==",
+   "str",
+   "x"
+  ]
+ },
+ {
+  "kind": "device",
+  "name": "c5",
+  "files": [
+   "{\"schema\": 1, \"id\": \"creator5\", \"codename\": \"Creator5\", \"compatible\": [\"flashforge,creator5\", \"ingenic,x2600\"], \"features\": {\"filament.ifs\": false, \"filament.lanes\": true, \"tool.multi\": true, \"probe.bed\": true, \"power.relay\": false, \"camera\": true, \"chamber.heater\": \"runtime\", \"chamber.door\": \"runtime\", \"probe.load_cell\": false, \"probe.eddy\": false, \"odd\": 1}, \"feature_params\": {\"filament.lanes\": {\"count\": 4, \"kind\": \"x\", \"flag\": true, \"ratio\": 2.5}, \"camera\": 5}}",
+   "{\"chamber.heater\": true, \"chamber.door\": \"yes\"}",
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"creator5\", \"ad5x\": false, \"compatible\": [\"flashforge,creator5\", \"ingenic,x2600\"], \"features\": [[\"filament.ifs\", false], [\"filament.lanes\", true], [\"tool.multi\", true], [\"probe.bed\", true], [\"power.relay\", false], [\"camera\", true], [\"chamber.heater\", true], [\"chamber.door\", null], [\"probe.load_cell\", false], [\"probe.eddy\", false], [\"odd\", false]], \"params\": {\"filament.lanes\": {\"count\": 4, \"kind\": \"x\", \"flag\": true, \"ratio\": 2.5}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "c5-noprobe",
+  "files": [
+   "{\"schema\": 1, \"id\": \"creator5\", \"codename\": \"Creator5\", \"compatible\": [\"flashforge,creator5\", \"ingenic,x2600\"], \"features\": {\"filament.ifs\": false, \"filament.lanes\": true, \"tool.multi\": true, \"probe.bed\": true, \"power.relay\": false, \"camera\": true, \"chamber.heater\": \"runtime\", \"chamber.door\": \"runtime\", \"probe.load_cell\": false, \"probe.eddy\": false, \"odd\": 1}, \"feature_params\": {\"filament.lanes\": {\"count\": 4, \"kind\": \"x\", \"flag\": true, \"ratio\": 2.5}, \"camera\": 5}}",
+   "not json",
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"creator5\", \"ad5x\": false, \"compatible\": [\"flashforge,creator5\", \"ingenic,x2600\"], \"features\": [[\"filament.ifs\", false], [\"filament.lanes\", true], [\"tool.multi\", true], [\"probe.bed\", true], [\"power.relay\", false], [\"camera\", true], [\"chamber.heater\", null], [\"chamber.door\", null], [\"probe.load_cell\", false], [\"probe.eddy\", false], [\"odd\", false]], \"params\": {\"filament.lanes\": {\"count\": 4, \"kind\": \"x\", \"flag\": true, \"ratio\": 2.5}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "c5-noreg",
+  "files": [
+   "{\"schema\": 1, \"id\": \"creator5\", \"codename\": \"Creator5\", \"compatible\": [\"flashforge,creator5\", \"ingenic,x2600\"], \"features\": {\"filament.ifs\": false, \"filament.lanes\": true, \"tool.multi\": true, \"probe.bed\": true, \"power.relay\": false, \"camera\": true, \"chamber.heater\": \"runtime\", \"chamber.door\": \"runtime\", \"probe.load_cell\": false, \"probe.eddy\": false, \"odd\": 1}, \"feature_params\": {\"filament.lanes\": {\"count\": 4, \"kind\": \"x\", \"flag\": true, \"ratio\": 2.5}, \"camera\": 5}}",
+   "[]",
+   "{\"features\": []}"
+  ],
+  "want": "{\"id\": \"creator5\", \"ad5x\": false, \"compatible\": [\"flashforge,creator5\", \"ingenic,x2600\"], \"features\": [[\"filament.ifs\", false], [\"filament.lanes\", true], [\"tool.multi\", true], [\"probe.bed\", true], [\"power.relay\", false], [\"camera\", true], [\"chamber.heater\", null], [\"chamber.door\", null], [\"probe.load_cell\", false], [\"probe.eddy\", false], [\"odd\", false]], \"params\": {\"filament.lanes\": {\"count\": 4, \"kind\": \"x\", \"flag\": true, \"ratio\": 2.5}}, \"addable\": [], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "ad5x",
+  "files": [
+   "{\"schema\": 1, \"id\": \"ad5x\", \"compatible\": [\"flashforge,ad5x\"], \"features\": {\"filament.ifs\": true}}",
+   "",
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"filament.ifs\", true]], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "missing",
+  "files": [
+   null,
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
+ },
+ {
+  "kind": "device",
+  "name": "notdict",
+  "files": [
+   "[1]",
+   null,
+   "x"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [], \"source\": \"none\"}"
+ },
+ {
+  "kind": "device",
+  "name": "noid",
+  "files": [
+   "{\"features\": {}}",
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
+ },
+ {
+  "kind": "device",
+  "name": "badcomp",
+  "files": [
+   "{\"id\": \"ad5x\", \"features\": {}, \"compatible\": \"x\"}",
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "badcomp2",
+  "files": [
+   "{\"id\": \"other\", \"features\": {}, \"compatible\": [\"a\", 1]}",
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"other\", \"ad5x\": false, \"compatible\": [], \"features\": [], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "other",
+  "files": [
+   "{\"id\": \"other\", \"features\": {\"a\": true}, \"feature_params\": []}",
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"other\", \"ad5x\": false, \"compatible\": [], \"features\": [[\"a\", true]], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\"], \"missing_choices\": [[\"power.relay\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs\"], \"missing_choices\": [[\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\"], [], false]",
+  "choices": "[[[\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.ifs\"], \"missing_choices\": [[\"power.relay\"], [\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.ifs\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"nothing.here\"], \"missing_choices\": [[\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"nothing.here\"], [], false]",
+  "choices": "[[[\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.door\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.door\"], true]",
+  "choices": "[[], [\"chamber.door\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"probe.load_cell or probe.eddy\"], \"missing_choices\": [[\"probe.load_cell\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or probe.eddy\"], [], true]",
+  "choices": "[[[\"probe.load_cell\", \"probe.eddy\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.load_cell or filament.ifs\"], \"missing_choices\": [[\"probe.load_cell\", \"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or filament.ifs\"], [], false]",
+  "choices": "[[[\"probe.load_cell\", \"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.door\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.door\"], true]",
+  "choices": "[[], [\"chamber.door\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count != 4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\"], [], true]",
+  "choices": "[[[\"filament.lanes.count != 4\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"filament.lanes.other\"], \"uses_missing\": []}",
+  "needs": "[[], [\"filament.lanes.other\"], true]",
+  "choices": "[[], [\"filament.lanes.other\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.heater.size\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.heater.size\"], true]",
+  "choices": "[[], [\"chamber.heater.size\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"camera.n\"], \"uses_missing\": []}",
+  "needs": "[[], [\"camera.n\"], true]",
+  "choices": "[[], [\"camera.n\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\", \"filament.lanes.count >= 8\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.count >= 8\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.door\", \"x\"]}",
+  "needs": "[[\"power.relay\", \"filament.lanes.count >= 8\"], [], true]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.count >= 8\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\"], \"missing_choices\": [[\"power.relay\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs\"], \"missing_choices\": [[\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\"], [], false]",
+  "choices": "[[[\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.ifs\"], \"missing_choices\": [[\"power.relay\"], [\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.ifs\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"nothing.here\"], \"missing_choices\": [[\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"nothing.here\"], [], false]",
+  "choices": "[[[\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.heater\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.heater\"], true]",
+  "choices": "[[], [\"chamber.heater\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.door\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.door\"], true]",
+  "choices": "[[], [\"chamber.door\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"probe.load_cell or probe.eddy\"], \"missing_choices\": [[\"probe.load_cell\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or probe.eddy\"], [], true]",
+  "choices": "[[[\"probe.load_cell\", \"probe.eddy\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.load_cell or filament.ifs\"], \"missing_choices\": [[\"probe.load_cell\", \"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or filament.ifs\"], [], false]",
+  "choices": "[[[\"probe.load_cell\", \"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.door\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.door\"], true]",
+  "choices": "[[], [\"chamber.door\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count != 4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\"], [], true]",
+  "choices": "[[[\"filament.lanes.count != 4\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"filament.lanes.other\"], \"uses_missing\": []}",
+  "needs": "[[], [\"filament.lanes.other\"], true]",
+  "choices": "[[], [\"filament.lanes.other\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.heater.size\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.heater.size\"], true]",
+  "choices": "[[], [\"chamber.heater.size\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"camera.n\"], \"uses_missing\": []}",
+  "needs": "[[], [\"camera.n\"], true]",
+  "choices": "[[], [\"camera.n\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\", \"filament.lanes.count >= 8\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.count >= 8\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.door\", \"x\"]}",
+  "needs": "[[\"power.relay\", \"filament.lanes.count >= 8\"], [], true]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.count >= 8\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\"], \"missing_choices\": [[\"power.relay\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\"], [], false]",
+  "choices": "[[[\"power.relay\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs\"], \"missing_choices\": [[\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\"], [], false]",
+  "choices": "[[[\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.ifs\"], \"missing_choices\": [[\"power.relay\"], [\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.ifs\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"nothing.here\"], \"missing_choices\": [[\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"nothing.here\"], [], false]",
+  "choices": "[[[\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.heater\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.heater\"], true]",
+  "choices": "[[], [\"chamber.heater\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.door\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.door\"], true]",
+  "choices": "[[], [\"chamber.door\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.load_cell or probe.eddy\"], \"missing_choices\": [[\"probe.load_cell\", \"probe.eddy\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or probe.eddy\"], [], false]",
+  "choices": "[[[\"probe.load_cell\", \"probe.eddy\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.load_cell or filament.ifs\"], \"missing_choices\": [[\"probe.load_cell\", \"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or filament.ifs\"], [], false]",
+  "choices": "[[[\"probe.load_cell\", \"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.door\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.door\"], true]",
+  "choices": "[[], [\"chamber.door\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], false]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.count != 4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\"], [], false]",
+  "choices": "[[[\"filament.lanes.count != 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"filament.lanes.other\"], \"uses_missing\": []}",
+  "needs": "[[], [\"filament.lanes.other\"], true]",
+  "choices": "[[], [\"filament.lanes.other\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.heater.size\"], \"uses_missing\": []}",
+  "needs": "[[], [\"chamber.heater.size\"], true]",
+  "choices": "[[], [\"chamber.heater.size\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"camera.n\"], \"uses_missing\": []}",
+  "needs": "[[], [\"camera.n\"], true]",
+  "choices": "[[], [\"camera.n\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.lanes.count >= 8\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.count >= 8\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": [\"chamber.door\", \"x\"]}",
+  "needs": "[[\"power.relay\", \"filament.lanes.count >= 8\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.count >= 8\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[\"power.relay\"], [], false]",
+  "choices": "[[[\"power.relay\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\"], \"missing_choices\": [[\"power.relay\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\"], \"missing_choices\": [[\"power.relay\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"addable\", \"missing\": [\"camera\"], \"missing_choices\": [[\"camera\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera\"], [], true]",
+  "choices": "[[[\"camera\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"camera\", \"nothing.here\"], \"missing_choices\": [[\"camera\"], [\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera\", \"nothing.here\"], [], false]",
+  "choices": "[[[\"camera\"], [\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater\"], \"missing_choices\": [[\"chamber.heater\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater\"], [], false]",
+  "choices": "[[[\"chamber.heater\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door\"], \"missing_choices\": [[\"chamber.door\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door\"], [], false]",
+  "choices": "[[[\"chamber.door\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"probe.load_cell or probe.eddy\"], \"missing_choices\": [[\"probe.load_cell\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or probe.eddy\"], [], true]",
+  "choices": "[[[\"probe.load_cell\", \"probe.eddy\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.bed or nope\"], \"missing_choices\": [[\"probe.bed\", \"nope\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.bed or nope\"], [], false]",
+  "choices": "[[[\"probe.bed\", \"nope\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door or nope\", \"chamber.heater or probe.bed\"], \"missing_choices\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door or nope\", \"chamber.heater or probe.bed\"], [], false]",
+  "choices": "[[[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 4\"], \"missing_choices\": [[\"filament.lanes.count >= 4\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 4\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 4\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count < 5\", \"filament.lanes.kind == x\"], \"missing_choices\": [[\"filament.lanes.count < 5\"], [\"filament.lanes.kind == x\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count < 5\", \"filament.lanes.kind == x\"], [], true]",
+  "choices": "[[[\"filament.lanes.count < 5\"], [\"filament.lanes.kind == x\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count == 4.0\", \"filament.lanes.flag == 1\"], \"missing_choices\": [[\"filament.lanes.count == 4.0\"], [\"filament.lanes.flag == 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count == 4.0\", \"filament.lanes.flag == 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.count == 4.0\"], [\"filament.lanes.flag == 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], [], true]",
+  "choices": "[[[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater.size >= 1\"], \"missing_choices\": [[\"chamber.heater.size >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater.size >= 1\"], [], false]",
+  "choices": "[[[\"chamber.heater.size >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay.n >= 1\"], \"missing_choices\": [[\"power.relay.n >= 1\"]], \"reason\": \"\", \"pending\": [\"filament.ifs.n\"], \"uses_missing\": []}",
+  "needs": "[[\"power.relay.n >= 1\"], [\"filament.ifs.n\"], true]",
+  "choices": "[[[\"power.relay.n >= 1\"]], [\"filament.ifs.n\"], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], true]",
+  "choices": "[[[\"camera.n >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 2.5\"], \"missing_choices\": [[\"filament.lanes.count >= 2.5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 2.5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 2.5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\", \"filament.lanes.count >= 8\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.count >= 8\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"camera\", \"chamber.door\", \"x\"]}",
+  "needs": "[[\"power.relay\", \"filament.lanes.count >= 8\"], [], true]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.count >= 8\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\"], \"missing_choices\": [[\"power.relay\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs\"], \"missing_choices\": [[\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\"], [], false]",
+  "choices": "[[[\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.ifs\"], \"missing_choices\": [[\"power.relay\"], [\"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.ifs\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera\"], [], true]",
+  "choices": "[[[\"camera\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"camera\", \"nothing.here\"], \"missing_choices\": [[\"camera\"], [\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera\", \"nothing.here\"], [], false]",
+  "choices": "[[[\"camera\"], [\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater\"], \"missing_choices\": [[\"chamber.heater\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater\"], [], false]",
+  "choices": "[[[\"chamber.heater\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door\"], \"missing_choices\": [[\"chamber.door\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door\"], [], false]",
+  "choices": "[[[\"chamber.door\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"probe.load_cell or probe.eddy\"], \"missing_choices\": [[\"probe.load_cell\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or probe.eddy\"], [], true]",
+  "choices": "[[[\"probe.load_cell\", \"probe.eddy\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.load_cell or filament.ifs\"], \"missing_choices\": [[\"probe.load_cell\", \"filament.ifs\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell or filament.ifs\"], [], false]",
+  "choices": "[[[\"probe.load_cell\", \"filament.ifs\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.bed or nope\"], \"missing_choices\": [[\"probe.bed\", \"nope\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.bed or nope\"], [], false]",
+  "choices": "[[[\"probe.bed\", \"nope\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door or nope\", \"chamber.heater or probe.bed\"], \"missing_choices\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door or nope\", \"chamber.heater or probe.bed\"], [], false]",
+  "choices": "[[[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 4\"], \"missing_choices\": [[\"filament.lanes.count >= 4\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 4\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 4\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count < 5\", \"filament.lanes.kind == x\"], \"missing_choices\": [[\"filament.lanes.count < 5\"], [\"filament.lanes.kind == x\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count < 5\", \"filament.lanes.kind == x\"], [], true]",
+  "choices": "[[[\"filament.lanes.count < 5\"], [\"filament.lanes.kind == x\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count == 4.0\", \"filament.lanes.flag == 1\"], \"missing_choices\": [[\"filament.lanes.count == 4.0\"], [\"filament.lanes.flag == 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count == 4.0\", \"filament.lanes.flag == 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.count == 4.0\"], [\"filament.lanes.flag == 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], [], true]",
+  "choices": "[[[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], true]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater.size >= 1\"], \"missing_choices\": [[\"chamber.heater.size >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater.size >= 1\"], [], false]",
+  "choices": "[[[\"chamber.heater.size >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], true]",
+  "choices": "[[[\"camera.n >= 1\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 2.5\"], \"missing_choices\": [[\"filament.lanes.count >= 2.5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 2.5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 2.5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\", \"filament.lanes.count >= 8\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.count >= 8\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"camera\", \"chamber.door\", \"x\"]}",
+  "needs": "[[\"power.relay\", \"filament.lanes.count >= 8\"], [], true]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.count >= 8\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[\"power.relay\"], [], true]",
+  "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "made_for",
+  "devices": null,
+  "want": "another printer"
+ },
+ {
+  "kind": "made_for",
+  "devices": [],
+  "want": "another printer"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "*"
+  ],
+  "want": "another printer"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "want": "the AD5X"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "*",
+   "flashforge,ad5x"
+  ],
+  "want": "the AD5X"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "flashforge,ad5x",
+   "flashforge,creator5"
+  ],
+  "want": "the AD5X or the Creator 5"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "a,b",
+   "flashforge,creator5",
+   "*"
+  ],
+  "want": "the a,b or the Creator 5"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "undeclared",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "not confirmed for this printer: This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "undeclared",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the AD5X. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x",
+   "x,y"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the AD5X or the x,y. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the AD5X or the x,y. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs power.relay; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "waiting for chamber.door to be detected"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": true,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "needs power.relay; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"camera\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "*",
+   "a,b"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5",
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "undeclared",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "not confirmed for this printer: This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "undeclared",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the AD5X. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x",
+   "x,y"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the AD5X or the x,y. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the AD5X or the x,y. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs power.relay; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "waiting for chamber.heater to be detected"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "waiting for chamber.door to be detected"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": true,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "needs power.relay; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"camera\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "*",
+   "a,b"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5",
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x",
+   "x,y"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"camera\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "*",
+   "a,b"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5",
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "undeclared",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "not confirmed for this printer: This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "undeclared",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the AD5X. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x",
+   "x,y"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the AD5X or the x,y. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the AD5X or the x,y. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the Creator 5. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the Creator 5. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs power.relay; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs chamber.heater; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs chamber.door; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": true,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "needs power.relay; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "other",
+  "text": "Made for the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"camera\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs camera; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "*",
+   "a,b"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5",
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "other",
+  "text": "Made for the Creator 5 or the AD5X. It may drive the wrong pins on this printer.",
+  "blocked": "not confirmed for this printer: Made for the Creator 5 or the AD5X. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "confirmed",
+  "text": "{\"a\": \"commit:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"b\": \"files:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"c\": \"commit:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"d\": 5, \"e\": \"x\"}",
+  "want": [
+   [
+    "a",
+    "commit:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   [
+    "b",
+    "files:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ]
+  ]
+ },
+ {
+  "kind": "confirmed",
+  "text": "{\"a\": \"commit:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\n\"}",
+  "want": [
+   [
+    "a",
+    "commit:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+   ]
+  ]
+ },
+ {
+  "kind": "confirmed",
+  "text": "{\"a\": \"files:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}",
+  "want": []
+ },
+ {
+  "kind": "confirmed",
+  "text": "[]",
+  "want": []
+ },
+ {
+  "kind": "confirmed",
+  "text": "x",
+  "want": []
+ },
+ {
+  "kind": "confirmed",
+  "text": "",
+  "want": []
+ },
+ {
+  "kind": "legacy",
+  "value": "",
+  "want": true
+ },
+ {
+  "kind": "legacy",
+  "value": "1.21",
+  "want": true
+ },
+ {
+  "kind": "legacy",
+  "value": "1.22",
+  "want": false
+ },
+ {
+  "kind": "legacy",
+  "value": "1.23",
+  "want": false
+ },
+ {
+  "kind": "legacy",
+  "value": "2.0",
+  "want": false
+ },
+ {
+  "kind": "legacy",
+  "value": "0.99",
+  "want": true
+ },
+ {
+  "kind": "legacy",
+  "value": "x",
+  "want": true
+ },
+ {
+  "kind": "legacy",
+  "value": "1.022",
+  "want": false
+ },
+ {
+  "kind": "legacy",
+  "value": " 1.22 ",
+  "want": false
+ },
+ {
+  "kind": "hash",
+  "tree": [],
+  "want": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ {
+  "kind": "hash",
+  "tree": [
+   [
+    "706c7567696e2e636667",
+    "file",
+    "[x]\n"
+   ],
+   [
+    "706c7567696e2e6a736f6e",
+    "file",
+    "{}"
+   ]
+  ],
+  "want": "93df48c32b2c54b2299193f0611b098d78f4073e04347c6efac8e5c8dc48e72e"
+ },
+ {
+  "kind": "hash",
+  "tree": [
+   [
+    "612e747874",
+    "file",
+    "a"
+   ],
+   [
+    "612f62",
+    "file",
+    "b"
+   ],
+   [
+    "42",
+    "file",
+    "B"
+   ],
+   [
+    "612d",
+    "file",
+    "-"
+   ],
+   [
+    "2e6769742f48454144",
+    "file",
+    "ref"
+   ],
+   [
+    "7375622f2e676974",
+    "file",
+    "gitdir: x"
+   ],
+   [
+    "7375622f5f5f707963616368655f5f2f782e707963",
+    "file",
+    "pyc"
+   ],
+   [
+    "782f5f5f707963616368655f5f2f792f7a",
+    "file",
+    "z"
+   ],
+   [
+    "6c696e6b",
+    "link",
+    "a.txt"
+   ],
+   [
+    "6469726c696e6b",
+    "link",
+    "a"
+   ],
+   [
+    "62726f6b656e",
+    "link",
+    "nowhere"
+   ],
+   [
+    "656d707479",
+    "dir",
+    ""
+   ],
+   [
+    "7370206163652f74096162",
+    "file",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ]
+  ],
+  "want": "8b3f313dae9558819ad6cf1045b506a841f8d486ddaaa5060c9bbecad98c248d"
+ },
+ {
+  "kind": "hash",
+  "tree": [
+   [
+    "6ec3bf",
+    "file",
+    "raw"
+   ],
+   [
+    "6ec3a9",
+    "file",
+    "e"
+   ],
+   [
+    "6e7a",
+    "file",
+    "z"
+   ]
+  ],
+  "want": "9baa5bc22122e28cacf6844c07d5e6c3133130f3c3162416d4f90c8eaff1b531"
+ }
+]

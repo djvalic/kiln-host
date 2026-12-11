@@ -84,6 +84,8 @@ struct Install {
     entry: CatalogEntry,
     enable: bool,
     root: bool,
+    /// plugin API 1.22: FORCE=1, passed on to ENABLE_PLUGIN
+    force: bool,
     tmp: String,
     dest: String,
 }
@@ -100,6 +102,9 @@ struct Update {
     /// plugin API 1.17: one of Kiln's own plugins, installed before it
     /// was pinned; kiln.pinned set after the catalog's commit is out
     pin_now: bool,
+    /// plugin API 1.22: switched off for the update (a confirmed plugin):
+    /// Klipper restarts even when nothing changed
+    reask: bool,
 }
 
 /// `_pin`'s then()
@@ -133,8 +138,16 @@ enum Done {
 enum RootDone {
     /// _update_done
     Update,
-    /// ENABLE_PLUGIN's done: install.sh, then plugins.cfg
-    Install { name: String, version: String, source: String, restart: bool },
+    /// ENABLE_PLUGIN's done: install.sh, then plugins.cfg (plugin API
+    /// 1.22: confirm_key saved when this ENABLE_PLUGIN confirms it)
+    Install { name: String, version: String, source: String, restart: bool, confirm_key: Option<String> },
+    /// ENABLE_PLUGIN FORCE=1 of a plugin on but not confirmed (plugin API
+    /// 1.22, _confirm_enabled's done): install.sh or update.sh, then the
+    /// confirmation
+    Confirm { name: String, action: &'static str, key: String, restart: bool },
+    /// UPDATE_PLUGIN of a confirmed plugin (plugin API 1.22): uninstall.sh,
+    /// off, then the update
+    UpdateOff { name: String, d: String, msg: String },
     /// DISABLE_PLUGIN's done: uninstall.sh, then off
     Disable { name: String, restart: bool },
     /// DISABLE_PLUGIN's done for a plugin off already
@@ -188,6 +201,12 @@ pub struct Plugins {
     pub host: String,
     pub host_reason: String,
     pub host_record: Option<serde_json::Value>,
+    /// plugin API 1.22: device.json, the probe's answers, the registry;
+    /// the printer as last read (_scan, INSTALL_PLUGIN); the owner's
+    /// confirmations
+    pub device_files: (String, String, String),
+    pub device: kp::Device,
+    pub confirm_file: String,
 }
 
 #[optimize(size)]
@@ -252,6 +271,9 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         host: c.host.clone(),
         host_reason: c.host_reason.clone(),
         host_record: c.host_record.clone(),
+        device_files: c.device_files.clone(),
+        device: c.device.clone(),
+        confirm_file: c.confirm_file.clone(),
     };
     super::modules(p).borrow_mut().x.pkg_p.plugins = Some(pl);
     load::on(p, "klippy:ready", |h, _| {
@@ -288,11 +310,18 @@ fn dir_mtime(path: &str) -> Option<i128> {
 
 // ---- small helpers ----
 
-// AD5XPlugins._scan
+// AD5XPlugins._scan (the device read again first)
 #[optimize(size)]
 fn rescan(h: &mut Host) {
     let p = pl(h);
-    p.found = kp::scan(&p.shipped_dir, &p.user_dir, &p.roots_dir, &p.catalog_file, p.catalog_download.as_deref());
+    p.device = read_device(p);
+    p.found = kp::scan(&p.shipped_dir, &p.user_dir, &p.roots_dir, &p.catalog_file, p.catalog_download.as_deref(), &p.device);
+}
+
+// read_device(*self.device_files)
+#[optimize(size)]
+fn read_device(p: &Plugins) -> kp::Device {
+    kp::read_device(&p.device_files.0, &p.device_files.1, &p.device_files.2)
 }
 
 // AD5XPlugins._warn
@@ -1500,13 +1529,20 @@ fn root_request(h: &mut Host, name: &str, action: &str, done: RootDone) -> CResu
             Err(e) => return Err(cerr(format!("Plugin {name}: its root/ folder can't be packed: {e}"))),
         }
     }
+    // plugin API 1.22: for a plugin that runs on this printer by its
+    // owner's confirmation, the key of the confirmed copy (root marks its
+    // copy with it; lib/plugin-root.sh)
+    let key = match p.found.get(name) {
+        Some(i) if !i.confirm.is_empty() && action != "uninstall" && !i.confirm_key.is_empty() => format!("{}\n", i.confirm_key),
+        _ => String::new(),
+    };
     // an answer to an older request (Klipper restarted meanwhile)
     unlink_quiet(&pyos::join(&p.agent_dir, "plugin-status"));
     let w = (|| {
         if action != "uninstall" {
             write_new(&tar, &data)?;
         }
-        write_new(&request, format!("{action}\n{name}\n{sha}\n").as_bytes())
+        write_new(&request, format!("{action}\n{name}\n{sha}\n{key}").as_bytes())
     })();
     if let Err(e) = w {
         unlink_quiet(&tar);
@@ -1564,12 +1600,31 @@ fn run_root_done(h: &mut Host, done: RootDone, answer: &str) -> Result<(), Strin
             }
             Ok(())
         }
-        RootDone::Install { name, version, source, restart } => {
+        RootDone::Install { name, version, source, restart, confirm_key } => {
             if !ok {
                 return Err(format!("root/install.sh {answer}; the plugin stays off"));
             }
+            if let Some(k) = &confirm_key {
+                save_confirm(h, &name, Some(k))?;
+                rescan(h);
+            }
             end_job(h, "done", &format!("root/install.sh ok; {name} {version} enabled ({source})"));
             apply(h, None, &[name], &[], Some(restart)).map_err(Fail::text)
+        }
+        RootDone::Confirm { name, action, key, restart } => {
+            if !ok {
+                return Err(format!("root/{action}.sh {answer}; not confirmed"));
+            }
+            save_confirm(h, &name, Some(&key))?;
+            // scanned again: the confirmed plugin runs (plan)
+            rescan(h);
+            end_job(h, "done", &format!("root/{action}.sh ok; {name} confirmed for this printer"));
+            apply(h, None, &[], &[], Some(restart)).map_err(Fail::text)
+        }
+        RootDone::UpdateOff { name, d, msg } => {
+            update_off(h, &name)?;
+            end_job(h, if ok { "done" } else { "failed" }, &format!("root/uninstall.sh {answer}; {msg}"));
+            update(h, false, &name, &d, true, true).map_err(Fail::text)
         }
         RootDone::Disable { name, restart } => {
             let mut msg = if ok { "disabled".to_string() } else { format!("disabled; root/uninstall.sh {answer}") };
@@ -1784,6 +1839,24 @@ fn cmd_install(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if !kp::api_compatible(&entry.requires_os) {
         return Err(cerr(format!("Plugin {name} needs plugin API {}; this system has {}", entry.requires_os, kp::plugin_api_version())));
     }
+    let force = int_param(gcmd, "FORCE", 0)? != 0;
+    // plugin API 1.22: the catalog's plugins that don't fit this printer
+    // aren't installed from it (never on the AD5X)
+    let p = pl(h);
+    p.device = read_device(p);
+    if !p.device.ad5x {
+        let srt = kp::sort_plugin(entry.devices.as_deref(), entry.hardware.as_ref(), &p.device);
+        if srt.group == "addable" {
+            return Err(cerr(format!("Plugin {name} needs {}; this printer has none", srt.missing.join(", "))));
+        }
+        if srt.group == "other" {
+            return Err(cerr(if srt.reason == "device" {
+                format!("Plugin {name} is made for {}", kp::made_for(entry.devices.as_deref()))
+            } else {
+                format!("Plugin {name} is not for this printer's hardware ({})", srt.missing.join(", "))
+            }));
+        }
+    }
     if enable {
         check_idle(h)?;
     }
@@ -1799,7 +1872,7 @@ fn cmd_install(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         }
     }
     let url = entry.url.clone();
-    let c = Rc::new(Install { name: name.clone(), entry, enable, root, tmp: tmp.clone(), dest });
+    let c = Rc::new(Install { name: name.clone(), entry, enable, root, force, tmp: tmp.clone(), dest });
     start_job(h, &name, "install", argv(&["git", "clone", "-q", &url, &tmp]), Done::Clone(c))
 }
 
@@ -1883,7 +1956,8 @@ fn installed(h: &mut Host, c: &Install) -> Result<String, String> {
         p.job.state = "done".into();
         p.job.message = "installed and enabled".into();
         save_job(h);
-        h.run_script(&format!("ENABLE_PLUGIN NAME={name}{}", if c.root { " ROOT=1" } else { "" })).map_err(|e| Fail::Cmd(e).text())?;
+        h.run_script(&format!("ENABLE_PLUGIN NAME={name}{}{}", if c.root { " ROOT=1" } else { "" }, if c.force { " FORCE=1" } else { "" }))
+            .map_err(|e| Fail::Cmd(e).text())?;
         return Ok(if has_root { "installed, enabling".into() } else { "installed and enabled".into() });
     }
     if has_root {
@@ -1909,6 +1983,45 @@ fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if on {
         check_idle(h)?;
     }
+    // plugin API 1.22: a plugin that runs on this printer by its owner's
+    // confirmation is switched off first (its root/uninstall.sh runs), so
+    // the owner is asked again for the new copy
+    rescan(h);
+    let confirmed = pl(h).found.get(&name).is_some_and(|i| !i.confirm.is_empty() && i.confirmed);
+    if on && confirmed {
+        let msg = format!("Plugin {name} runs here by your confirmation: switched off for the update; ENABLE_PLUGIN NAME={name} FORCE=1 after it confirms the new copy");
+        if std::path::Path::new(&root_copy(h, &name)).is_dir() {
+            return root_request(h, &name, "uninstall", RootDone::UpdateOff { name: name.clone(), d, msg });
+        }
+        if let Err(e) = update_off(h, &name) {
+            return Err(cerr(format!("Can't switch plugin {name} off: {e}")));
+        }
+        h.respond_info(&msg, true);
+        return update(h, true, &name, &d, true, true).map_err(Fail::cmd);
+    }
+    update(h, true, &name, &d, on, false).map_err(Fail::cmd)
+}
+
+// UPDATE_PLUGIN of a confirmed plugin: its confirmation dropped, off,
+// the Moonraker list written (off() in cmd_UPDATE_PLUGIN); Err the
+// OSError's str()
+#[optimize(size)]
+fn update_off(h: &mut Host, name: &str) -> Result<(), String> {
+    save_confirm(h, name, None)?;
+    write_enabled(h, &[], &[name.to_string()])?;
+    let names = read_enabled(&pl(h).plugins_file).0;
+    write_moonraker_rt(h, &names);
+    Ok(())
+}
+
+// AD5XPlugins._update: UPDATE_PLUGIN's work; from_cmd false: from root's
+// answer (a background step: errors are the job's, the first message in
+// the console). on: Klipper restarts after a change; reask: also when
+// nothing changed
+#[optimize(size)]
+fn update(h: &mut Host, from_cmd: bool, name: &str, d: &str, on: bool, reask: bool) -> Result<(), Fail> {
+    let error = |msg: String| if from_cmd { Fail::Cmd(cerr(msg)) } else { Fail::Exc(msg) };
+    let (name, d) = (name.to_string(), d.to_string());
     let p = pl(h);
     p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
     let entry = p.catalog.get(&name).cloned();
@@ -1930,7 +2043,7 @@ fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
             let (rc2, out) = git(&["git", "-C", &d, "remote", "set-url", "origin", &e.url]);
             rc = rc2;
             if rc != Some(0) {
-                return Err(cerr(format!("Plugin {name}: can't move its origin to {}: {}", e.url, tail(&out, 200))));
+                return Err(error(format!("Plugin {name}: can't move its origin to {}: {}", e.url, tail(&out, 200))));
             }
             h.respond_info(&format!("Plugin {name} moved: {} -> {}", strip(&origin), e.url), true);
             origin = e.url.clone();
@@ -1942,12 +2055,22 @@ fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let before = rev(&d, "--short");
     let before_full = rev(&d, "--verify");
     let subs_before = submodule_state(&d);
-    let u = Rc::new(Update { name: name.clone(), d: d.clone(), on, before, before_full, subs_before, after: RefCell::new(None), pin_now });
-    if !commit.is_empty() {
-        return start_job(h, &name, "update", argv(&["git", "-C", &d, "fetch", "-q", "--no-recurse-submodules", "origin"]), Done::Fetch(u, commit));
+    let u = Rc::new(Update { name: name.clone(), d: d.clone(), on, before, before_full, subs_before, after: RefCell::new(None), pin_now, reask });
+    let (a, done) = if !commit.is_empty() {
+        (argv(&["git", "-C", &d, "fetch", "-q", "--no-recurse-submodules", "origin"]), Done::Fetch(u, commit))
+    } else {
+        // submodules only in the step after, with only https allowed
+        (argv(&["git", "-C", &d, "pull", "-q", "--ff-only", "--no-recurse-submodules"]), Done::Pull(u))
+    };
+    // AD5XPlugins._job: _start_job, or from a background step the job
+    // started here (an OSError is the step's), its first message shown
+    if from_cmd {
+        return start_job(h, &name, "update", a, done).map_err(Fail::Cmd);
     }
-    // submodules only in the step after, with only https allowed
-    start_job(h, &name, "update", argv(&["git", "-C", &d, "pull", "-q", "--ff-only", "--no-recurse-submodules"]), Done::Pull(u))
+    spawn_job(h, &name, "update", a, done, &[], None).map_err(Fail::Exc)?;
+    let m = pl(h).job.message.clone();
+    h.respond_info(&m, true);
+    Ok(())
 }
 
 // ---- UPDATE_PLUGIN_CATALOG ----
@@ -1985,29 +2108,8 @@ fn catalog_done(h: &mut Host, rc: i32, out: &str) -> Result<String, String> {
     Ok(out.to_string())
 }
 
-/// same_repo: two git URLs naming the same repository; None when either
-/// is empty
-#[optimize(size)]
-pub fn same_repo(a: &str, b: &str) -> Option<bool> {
-    #[optimize(size)]
-    fn norm(u: &str) -> String {
-        let u = strip(u).trim_end_matches('/');
-        let u = u.strip_suffix(".git").unwrap_or(u);
-        let (head, sep, rest) = match u.find("://") {
-            Some(i) => (&u[..i], "://", &u[i + 3..]),
-            None => (u, "", ""),
-        };
-        let (host, slash, path) = match rest.find('/') {
-            Some(i) => (&rest[..i], "/", &rest[i + 1..]),
-            None => (rest, "", ""),
-        };
-        format!("{}{sep}{}{slash}{path}", head.to_lowercase(), host.to_lowercase())
-    }
-    if a.is_empty() || b.is_empty() {
-        return None;
-    }
-    Some(norm(a) == norm(b))
-}
+/// same_repo (kiln-config's, which the scan uses too)
+pub use kp::same_repo;
 
 // UPDATE_PLUGIN's back(): the previous version back after a failed
 // submodule step ("" when nothing was pulled)
@@ -2060,6 +2162,10 @@ fn updated(h: &mut Host, u: &Update) -> Result<String, String> {
     let subs_changed = submodule_state(&u.d) != u.subs_before;
     let after = u.after.borrow().clone().unwrap_or_default();
     if after == u.before && !subs_changed {
+        if u.reask {
+            let info = pl(h).found.get(&u.name).cloned();
+            return restart_after(h, info, &format!("up to date ({after})"));
+        }
         return Ok(format!("up to date ({after})"));
     }
     let msg = if after == u.before { format!("submodules updated ({after})") } else { format!("updated {} -> {after}", u.before) };
@@ -2147,6 +2253,9 @@ fn remove_now(h: &mut Host, from_cmd: bool, name: &str, info: Option<&Info>, on:
         msg = format!("{}not deleted: {d} can't be deleted ({e}); delete it as root: rm -rf {d}{rest}", if on { "switched off, " } else { "" });
         state = "failed".into();
         log::warning(&format!("ad5x_plugins: REMOVE_PLUGIN {name}: {e}"));
+    } else if let Err(e) = save_confirm(h, name, None) {
+        // plugin API 1.22: its confirmation goes with it
+        log::info(&format!("ad5x_plugins: {}: {e}", pl(h).confirm_file));
     }
     rescan(h);
     let p = pl(h);
@@ -2184,6 +2293,13 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     };
     let enabled = read_enabled(&p.plugins_file).0;
     if enabled.contains(&name) {
+        if !info.confirm.is_empty() && !info.confirmed && info.error.is_none() && info.compatible {
+            // plugin API 1.22: on, but skipped on this printer until its
+            // owner confirms it (FORCE=1)
+            device_gate(h, gcmd, &name, &info)?;
+            check_idle(h)?;
+            return confirm_enabled(h, gcmd, &name, &info);
+        }
         // root/ changed in a way that doesn't run by itself: ROOT=1 runs
         // update.sh now (_root_changed's errors are not caught: klippy's
         // internal error)
@@ -2201,6 +2317,8 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if !info.compatible {
         return Err(cerr(format!("Plugin {name} needs plugin API {}; this system has {}", info.requires_os, kp::plugin_api_version())));
     }
+    // plugin API 1.22: its hardware, its printers (never on the AD5X)
+    let confirm = device_gate(h, gcmd, &name, &info)?;
     let missing: Vec<&String> = info.requires.iter().filter(|r| !enabled.contains(r)).collect();
     if !missing.is_empty() {
         return Err(cerr(format!("Plugin {name} needs {}: enable it first", join(&missing))));
@@ -2228,11 +2346,127 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if info.root {
         // root/install.sh first; plugins.cfg only after it said ok
         let restart = int_param(gcmd, "RESTART", 1)? != 0;
-        let done = RootDone::Install { name: name.clone(), version: info.version.clone(), source: info.source.clone(), restart };
+        let confirm_key = confirm.then(|| info.confirm_key.clone());
+        let done = RootDone::Install { name: name.clone(), version: info.version.clone(), source: info.source.clone(), restart, confirm_key };
         return root_request(h, &name, "install", done);
     }
-    h.respond_info(&format!("Plugin {name} {} enabled ({})", info.version, info.source), true);
+    if confirm {
+        if let Err(e) = save_confirm(h, &name, Some(&info.confirm_key)) {
+            return Err(cerr(format!("Can't save the confirmation in {}: {e}", pl(h).confirm_file)));
+        }
+        // scanned again: plugins-active.cfg has it from now on
+        rescan(h);
+    }
+    h.respond_info(&format!("Plugin {name} {} enabled ({}){}", info.version, info.source, if confirm { ", confirmed for this printer" } else { "" }), true);
     apply(h, Some(gcmd), &[name], &[], None).map_err(Fail::cmd)
+}
+
+// ---- plugin API 1.22: which printers ----
+
+// AD5XPlugins._save_confirm: the owner's confirmation of this copy of the
+// plugin (key), or none (key None); Err the OSError's str()
+#[optimize(size)]
+fn save_confirm(h: &mut Host, name: &str, key: Option<&str>) -> Result<(), String> {
+    let file = pl(h).confirm_file.clone();
+    let mut data = kp::read_confirmed(&file);
+    match key.filter(|k| !k.is_empty()) {
+        Some(k) => match data.iter_mut().find(|(n, _)| n == name) {
+            Some(e) => e.1 = k.to_string(),
+            None => data.push((name.to_string(), k.to_string())),
+        },
+        None => {
+            if !data.iter().any(|(n, _)| n == name) {
+                return Ok(());
+            }
+            data.retain(|(n, _)| n != name);
+        }
+    }
+    // json.dumps(data, indent=2, sort_keys=True) + "\n"
+    data.sort();
+    let mut text = String::from("{");
+    for (i, (k, v)) in data.iter().enumerate() {
+        text.push_str(if i == 0 { "\n  " } else { ",\n  " });
+        pyval::json_str(k, &mut text);
+        text.push_str(": ");
+        pyval::json_str(v, &mut text);
+    }
+    text.push_str(if data.is_empty() { "}\n" } else { "\n}\n" });
+    kp::write_if_changed(&file, &text).map(|_| ())
+}
+
+// AD5XPlugins._device_gate: ENABLE_PLUGIN off the AD5X refused when a need
+// doesn't hold (FORCE=1 doesn't change that), when it needs its owner's
+// confirmation without FORCE=1, or while a feature it needs isn't known
+// yet; true when this ENABLE_PLUGIN confirms it
+#[optimize(size)]
+fn device_gate(h: &mut Host, gcmd: &GCodeCommand, name: &str, info: &Info) -> Result<bool, kiln_motion::CommandError> {
+    let p = pl(h);
+    if p.device.ad5x {
+        return Ok(false);
+    }
+    let (missing, pending, _) = kp::needs_check(info.hardware.as_ref().unwrap_or(&kp::Needs::default()), &p.device);
+    if !missing.is_empty() {
+        return Err(cerr(format!("Plugin {name} needs {}; this printer has none", missing.join(", "))));
+    }
+    let confirm = !info.confirm.is_empty() && !info.confirmed;
+    if confirm && int_param(gcmd, "FORCE", 0)? == 0 {
+        return Err(cerr(format!("Plugin {name}: {} To turn it on anyway: ENABLE_PLUGIN NAME={name} FORCE=1", kp::confirm_text(info))));
+    }
+    if !pending.is_empty() {
+        return Err(cerr(format!("Plugin {name}: waiting for {} to be detected; try again once it is", pending.join(", "))));
+    }
+    if confirm && info.confirm_key.is_empty() {
+        return Err(cerr(format!("Plugin {name}: its files can't be read, so this copy can't be confirmed")));
+    }
+    Ok(confirm)
+}
+
+// AD5XPlugins._confirm_enabled: FORCE=1 for a plugin on in plugins.cfg but
+// skipped until confirmed: the confirmation saved (with root scripts after
+// root's install.sh, or update.sh when root has a copy, said ok), then
+// Klipper restarts
+#[optimize(size)]
+fn confirm_enabled(h: &mut Host, gcmd: &GCodeCommand, name: &str, info: &Info) -> CResult {
+    if info.root {
+        root_gate(gcmd, name, info)?;
+        let restart = int_param(gcmd, "RESTART", 1)? != 0;
+        let action = if info.root_installed { "update" } else { "install" };
+        let done = RootDone::Confirm { name: name.to_string(), action, key: info.confirm_key.clone(), restart };
+        return root_request(h, name, action, done);
+    }
+    if let Err(e) = save_confirm(h, name, Some(&info.confirm_key)) {
+        return Err(cerr(format!("Can't save the confirmation in {}: {e}", pl(h).confirm_file)));
+    }
+    // scanned again: plugins-active.cfg has it from now on
+    rescan(h);
+    h.respond_info(&format!("Plugin {name} confirmed for this printer"), true);
+    apply(h, Some(gcmd), &[], &[], None).map_err(Fail::cmd)
+}
+
+// AD5XPlugins._printer_notes: LIST_PLUGINS' notes on this printer (never
+// on the AD5X)
+#[optimize(size)]
+fn printer_notes(info: &Info) -> Vec<String> {
+    let (srt, mut notes) = (&info.sort, Vec::new());
+    if srt.group == "addable" {
+        notes.push(format!("needs extra hardware: {}", srt.missing.join(", ")));
+    } else if srt.group == "other" {
+        notes.push(if srt.reason == "device" { format!("made for {}", kp::made_for(info.devices.as_deref())) } else { format!("not for this printer's hardware: {}", srt.missing.join(", ")) });
+    }
+    if !srt.pending.is_empty() {
+        notes.push(format!("waiting for {}", srt.pending.join(", ")));
+    }
+    if info.confirm == "undeclared" && !info.confirmed {
+        notes.push("doesn't say which printers: ENABLE_PLUGIN FORCE=1".into());
+    } else if info.confirm == "other" && !info.confirmed {
+        notes.push("ENABLE_PLUGIN FORCE=1".into());
+    } else if info.confirmed {
+        notes.push("confirmed for this printer".into());
+    }
+    if !info.parts_on.is_empty() {
+        notes.push(format!("parts {}", info.parts_on.join(", ")));
+    }
+    notes
 }
 
 #[optimize(size)]
@@ -2313,6 +2547,9 @@ fn cmd_list(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
         }
         if info.root {
             notes.push(if info.root_installed { "root scripts installed".into() } else { "runs code as root: ENABLE_PLUGIN ROOT=1".into() });
+        }
+        if !p.device.ad5x {
+            notes.extend(printer_notes(info));
         }
         if let Some(why) = p.skipped.get(&name)
             && on
@@ -2396,6 +2633,23 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
                     ("commit", s(&i.commit)),
                     ("community", PyVal::Bool(!kp::is_official(n, &i.source, &p.catalog))),
                 ]);
+                // plugin API 1.22: on this printer
+                let mut v = v;
+                if let PyVal::Dict(d) = &mut v {
+                    d.extend(sort_keys(&i.sort));
+                    let mut parts: Vec<&String> = i.parts.iter().flatten().map(|(f, _)| f).collect();
+                    parts.sort();
+                    d.extend([
+                        // the effective declaration (Kiln a00ceb98)
+                        (s("devices"), i.devices.as_ref().map_or(PyVal::None, |v| strs(v))),
+                        (s("legacy"), PyVal::Bool(i.legacy)),
+                        (s("declared"), PyVal::Bool(i.declared)),
+                        (s("confirm"), s(&i.confirm)),
+                        (s("confirmed"), PyVal::Bool(i.confirmed)),
+                        (s("blocked"), s(i.blocked.as_deref().unwrap_or(""))),
+                        (s("parts"), PyVal::Dict(parts.into_iter().map(|f| (s(f), PyVal::Bool(i.parts_on.contains(f)))).collect())),
+                    ]);
+                }
                 (s(n), v)
             })
             .collect(),
@@ -2412,9 +2666,21 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
                     ("author", s(&e.author)),
                     ("commit", s(&e.commit)),
                     ("community", PyVal::Bool(e.community)),
+                    // plugin API 1.22: the fields as read
+                    ("devices", e.devices.as_ref().map_or(PyVal::None, |d| strs(d))),
+                    ("hardware", e.hardware.as_ref().map_or(PyVal::None, needs_py)),
+                    ("parts", e.parts.as_ref().map_or(PyVal::None, |ps| PyVal::Dict(ps.iter().map(|(f, n)| (s(f), needs_py(n))).collect()))),
                     ("compatible", PyVal::Bool(kp::api_compatible(&e.requires_os))),
                     ("installed", PyVal::Bool(p.found.get(n).is_some_and(|i| i.source == "user"))),
                 ]);
+                // plugin API 1.22: its group on this printer; declared: an
+                // entry with devices or hardware (owner 2026-12-10)
+                let mut v = v;
+                if let PyVal::Dict(d) = &mut v {
+                    let declared = e.devices.is_some() || e.hardware.is_some();
+                    d.extend(sort_keys(&kp::sort_plugin(e.devices.as_deref(), e.hardware.as_ref(), &p.device)));
+                    d.extend([(s("declared"), PyVal::Bool(declared)), (s("legacy"), PyVal::Bool(!declared && kp::is_legacy(&e.requires_os)))]);
+                }
                 (s(n), v)
             })
             .collect(),
@@ -2439,7 +2705,43 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
         // plugin API 1.13 (stage 8 H1): the Klipper host of this start and why
         ("host", s(&p.host)),
         ("host_reason", s(&p.host_reason)),
+        // plugin API 1.22: the printer the groups are for
+        ("device", PyVal::dict(vec![("id", s(&p.device.id)), ("ad5x", PyVal::Bool(p.device.ad5x)), ("compatible", strs(&p.device.compatible))])),
     ])
+}
+
+// a list of str
+#[optimize(size)]
+fn strs(v: &[String]) -> PyVal {
+    PyVal::List(v.iter().map(|x| PyVal::str(x)).collect())
+}
+
+// AD5XPlugins._sort_keys
+#[optimize(size)]
+fn sort_keys(srt: &kp::Sort) -> Vec<(PyVal, PyVal)> {
+    vec![
+        (PyVal::str("group"), PyVal::str(&srt.group)),
+        (PyVal::str("missing"), strs(&srt.missing)),
+        // each missing need's alternatives (Kiln a00ceb98)
+        (PyVal::str("missing_choices"), PyVal::List(srt.missing_choices.iter().map(|c| strs(c)).collect())),
+        (PyVal::str("reason"), PyVal::str(&srt.reason)),
+        (PyVal::str("pending"), strs(&srt.pending)),
+        (PyVal::str("uses_missing"), strs(&srt.uses_missing)),
+    ]
+}
+
+// "hardware" or a part's needs as read (_needs' dict)
+#[optimize(size)]
+fn needs_py(n: &kp::Needs) -> PyVal {
+    let mut d = vec![
+        ("requires", strs(&n.requires)),
+        ("requires_any", PyVal::List(n.requires_any.iter().map(|g| strs(g)).collect())),
+        ("params", PyVal::Dict(n.params.iter().map(|(k, v)| (PyVal::str(k), super::pkg_w::from_json(v))).collect())),
+    ];
+    if let Some(u) = &n.uses {
+        d.push(("uses", strs(u)));
+    }
+    PyVal::dict(d)
 }
 
 /// The job's state for the oracle's test module (edge_p): running, and

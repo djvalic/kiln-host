@@ -414,7 +414,7 @@ pub fn type_name(v: &PyVal) -> &'static str {
 /// _json.c's escape_unicode with ensure_ascii (ascii_escape_unichar):
 /// `"`, `\`, \b \f \n \r \t, other chars below ' ' and from 0x7f on as
 /// \uXXXX (lower-case hex, surrogate pairs above the BMP)
-fn json_str(s: &str, out: &mut String) {
+pub fn json_str(s: &str, out: &mut String) {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     out.push('"');
     for c in s.chars() {

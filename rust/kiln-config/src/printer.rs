@@ -538,6 +538,8 @@ impl Printer {
         // PrinterConfig.__init__: SAVE_CONFIG (before the trace starts)
         self.gcode.register_untraced("SAVE_CONFIG")?;
         let filename = self.start_args.get("config_file").cloned().unwrap_or_default();
+        // Kiln's patch 0009: ad5x_plugins.before_config_read first
+        crate::modules::kiln_plugins::before_config_read(&filename, &|l, m| self.log(l, m));
         let config = pconfig.borrow_mut().read_main_config(&filename)?;
         // `if self.bglogger is not None: pconfig.log_config(config)`
         if let Some(f) = self.log_config.clone() {

@@ -39,7 +39,8 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
 #[optimize(size)]
 pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, String>> {
     match name {
-        "ad5x_plugins" if h.pkg_p.plugins.is_some() => Some(Ok(super::ad5x_plugins::get_status(h, eventtime))),
+        // printer.kiln_plugins: Kiln's name of the same object (Kiln 1.21)
+        "ad5x_plugins" | "kiln_plugins" if h.pkg_p.plugins.is_some() => Some(Ok(super::ad5x_plugins::get_status(h, eventtime))),
         _ => None,
     }
 }

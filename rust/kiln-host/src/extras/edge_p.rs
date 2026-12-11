@@ -3,7 +3,8 @@
 //! ANSWER=TEXT (root's answer to the request), BACK=DIR (a clone one
 //! commit back), SHOW=PATH (a file's lines), ORIGIN=DIR URL=URL (the
 //! clone's origin set to URL), LOCK=PATH / UNLOCK=PATH (an empty file made
-//! / removed), CHECKOUT=DIR REF=REF (the clone at REF). The batch clock
+//! / removed), CHECKOUT=DIR REF=REF (the clone at REF), COPY=SRC TO=DST
+//! (a file written over another: a hand edit). The batch clock
 //! is not wall time: before each pause the running git process is waited
 //! for (wall time), as klippy's poll timer would see it end in wall time.
 
@@ -76,6 +77,13 @@ pub fn cmd_edge_p(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
             _ => return Err(cerr(format!("EDGE_P: git checkout in {d} failed"))),
         }
         h.respond_info(&format!("edge_p: {d} at {r}"), true);
+        return Ok(());
+    }
+    if let Some(src) = gcmd.get("COPY", Some("\0"))?.filter(|s| s != "\0") {
+        let dst = gcmd.get("TO", None)?.unwrap_or_default();
+        let data = std::fs::read(&src).map_err(|e| cerr(e.to_string()))?;
+        std::fs::write(&dst, data).map_err(|e| cerr(e.to_string()))?;
+        h.respond_info(&format!("edge_p: {dst} written from {src}"), true);
         return Ok(());
     }
     if let Some(path) = gcmd.get("LOCK", Some("\0"))?.filter(|s| s != "\0") {

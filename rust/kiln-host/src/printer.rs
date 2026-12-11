@@ -302,6 +302,10 @@ impl Host {
         printer.host = Some(build.clone());
         crate::gcode::add_early_printer_objects(&mut printer);
         let t0 = std::time::Instant::now();
+        // plugins-active.cfg written before the config read, as klippy's
+        // patch 0009 does (start and RESTART); not in --live-replay
+        // (live_replay.py stubs before_config_read)
+        kiln_config::modules::kiln_plugins::set_before_read(!crate::live::replay::active());
         let r = printer.read_config();
         let t_load = t0.elapsed().as_secs_f64();
         printer.host = None;
