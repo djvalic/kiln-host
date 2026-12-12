@@ -817,7 +817,7 @@
    null,
    "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
   ],
-  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
  },
  {
   "kind": "device",
@@ -827,7 +827,7 @@
    null,
    "x"
   ],
-  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [], \"source\": \"none\"}"
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [], \"source\": \"none\"}"
  },
  {
   "kind": "device",
@@ -837,7 +837,7 @@
    null,
    "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
   ],
-  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
  },
  {
   "kind": "device",
@@ -868,6 +868,46 @@
    "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
   ],
   "want": "{\"id\": \"other\", \"ad5x\": false, \"compatible\": [], \"features\": [[\"a\", true]], \"params\": {}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"device.json\"}"
+ },
+ {
+  "kind": "device",
+  "name": "broken",
+  "files": [
+   "{",
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
+ },
+ {
+  "kind": "device",
+  "name": "badid",
+  "files": [
+   "{\"id\": 5, \"features\": {}}",
+   null,
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
+ },
+ {
+  "kind": "device",
+  "name": "badfeats",
+  "files": [
+   "{\"id\": \"creator5\", \"features\": [\"a\"]}",
+   null,
+   null
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [], \"source\": \"none\"}"
+ },
+ {
+  "kind": "device",
+  "name": "nofeats",
+  "files": [
+   "{\"id\": \"ad5x\"}",
+   "{\"camera\": false}",
+   "{\"features\": {\"power.relay\": {\"addable\": true}, \"camera\": {\"addable\": true}, \"probe.eddy\": {\"addable\": true}, \"filament.lanes\": {\"addable\": true}, \"filament.ifs\": {\"addable\": false}, \"odd\": [], \"x\": {\"addable\": 1}}}"
+  ],
+  "want": "{\"id\": \"ad5x\", \"ad5x\": true, \"compatible\": [\"flashforge,ad5x\"], \"features\": [[\"air.quality\", false], [\"bed.mesh\", true], [\"bed.plate_detect\", false], [\"camera\", true], [\"chamber.door\", false], [\"chamber.filter\", false], [\"chamber.heater\", false], [\"chamber.sensor\", false], [\"display.touch\", true], [\"fan.aux\", false], [\"fan.board\", true], [\"fan.circulation\", false], [\"fan.exhaust\", false], [\"fan.part\", true], [\"filament.ifs\", true], [\"filament.lanes\", true], [\"filament.runout\", true], [\"home.z\", true], [\"light.chamber\", true], [\"motion.accelerometer\", true], [\"motion.belt_adjust\", false], [\"motion.belt_measure\", true], [\"motion.current_control\", true], [\"motion.drivers\", true], [\"motion.stall_detect\", true], [\"net.ethernet\", true], [\"net.wifi\", true], [\"nozzle.clean\", true], [\"os.boot_recovery\", true], [\"os.extended_memory\", true], [\"os.own_bootloader\", true], [\"os.return_stock\", true], [\"power.button\", true], [\"power.relay\", true], [\"print.power_loss_resume\", true], [\"probe.bed\", true], [\"probe.eddy\", false], [\"probe.load_cell\", true], [\"probe.tare\", true], [\"probe.tool_offset\", false], [\"probe.z_reference\", false], [\"purge.location\", true], [\"safety.nozzle_force\", true], [\"sound.buzzer\", true], [\"tool.multi\", false], [\"z.multi\", false]], \"params\": {\"filament.lanes\": {\"count\": 4}}, \"addable\": [\"camera\", \"filament.lanes\", \"power.relay\", \"probe.eddy\"], \"source\": \"none\"}"
  },
  {
   "kind": "sort",
@@ -1080,18 +1120,18 @@
   "device": "c5",
   "devices": null,
   "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"filament.lanes.other\"], \"uses_missing\": []}",
-  "needs": "[[], [\"filament.lanes.other\"], true]",
-  "choices": "[[], [\"filament.lanes.other\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
   "device": "c5",
   "devices": null,
   "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"chamber.heater.size\"], \"uses_missing\": []}",
-  "needs": "[[], [\"chamber.heater.size\"], true]",
-  "choices": "[[], [\"chamber.heater.size\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater.size >= 1\"], \"missing_choices\": [[\"chamber.heater.size >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater.size >= 1\"], [], false]",
+  "choices": "[[[\"chamber.heater.size >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1107,9 +1147,9 @@
   "device": "c5",
   "devices": null,
   "hardware": "{\"params\": {\"camera.n\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"camera.n\"], \"uses_missing\": []}",
-  "needs": "[[], [\"camera.n\"], true]",
-  "choices": "[[], [\"camera.n\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], false]",
+  "choices": "[[[\"camera.n >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1139,6 +1179,53 @@
   "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
   "needs": "[[\"power.relay\"], [], true]",
   "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.lanes.speed == fast\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.speed == fast\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.lanes.speed == fast\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.speed == fast\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\", \"probe.load_cell\"], [], false]",
+  "choices": "[[[\"filament.ifs\"], [\"probe.load_cell\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"filament.ifs\"]}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
  },
  {
   "kind": "sort",
@@ -1351,9 +1438,9 @@
   "device": "c5-noprobe",
   "devices": null,
   "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"filament.lanes.other\"], \"uses_missing\": []}",
-  "needs": "[[], [\"filament.lanes.other\"], true]",
-  "choices": "[[], [\"filament.lanes.other\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1378,9 +1465,9 @@
   "device": "c5-noprobe",
   "devices": null,
   "hardware": "{\"params\": {\"camera.n\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"camera.n\"], \"uses_missing\": []}",
-  "needs": "[[], [\"camera.n\"], true]",
-  "choices": "[[], [\"camera.n\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], false]",
+  "choices": "[[[\"camera.n >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1410,6 +1497,53 @@
   "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
   "needs": "[[\"power.relay\"], [], true]",
   "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.lanes.speed == fast\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.speed == fast\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.lanes.speed == fast\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.speed == fast\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\", \"probe.load_cell\"], [], false]",
+  "choices": "[[[\"filament.ifs\"], [\"probe.load_cell\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noprobe",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
  },
  {
   "kind": "sort",
@@ -1622,9 +1756,9 @@
   "device": "c5-noreg",
   "devices": null,
   "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"filament.lanes.other\"], \"uses_missing\": []}",
-  "needs": "[[], [\"filament.lanes.other\"], true]",
-  "choices": "[[], [\"filament.lanes.other\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1649,9 +1783,9 @@
   "device": "c5-noreg",
   "devices": null,
   "hardware": "{\"params\": {\"camera.n\": 1}}",
-  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [\"camera.n\"], \"uses_missing\": []}",
-  "needs": "[[], [\"camera.n\"], true]",
-  "choices": "[[], [\"camera.n\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], false]",
+  "choices": "[[[\"camera.n >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1681,6 +1815,53 @@
   "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
   "needs": "[[\"power.relay\"], [], false]",
   "choices": "[[[\"power.relay\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"power.relay\", \"filament.lanes.speed == fast\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.speed == fast\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.lanes.speed == fast\"], [], false]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.speed == fast\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\", \"probe.load_cell\"], [], false]",
+  "choices": "[[[\"filament.ifs\"], [\"probe.load_cell\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "c5-noreg",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
  },
  {
   "kind": "sort",
@@ -1911,9 +2092,9 @@
   "device": "ad5x",
   "devices": null,
   "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
-  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay.n >= 1\"], \"missing_choices\": [[\"power.relay.n >= 1\"]], \"reason\": \"\", \"pending\": [\"filament.ifs.n\"], \"uses_missing\": []}",
-  "needs": "[[\"power.relay.n >= 1\"], [\"filament.ifs.n\"], true]",
-  "choices": "[[[\"power.relay.n >= 1\"]], [\"filament.ifs.n\"], true]"
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
  },
  {
   "kind": "sort",
@@ -1952,6 +2133,53 @@
   "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
   "needs": "[[\"power.relay\"], [], true]",
   "choices": "[[[\"power.relay\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\", \"filament.lanes.speed == fast\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.speed == fast\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.lanes.speed == fast\"], [], true]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.speed == fast\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"camera or probe.eddy\", \"filament.lanes.count >= 4\", \"tool.multi.count >= 4\"], \"missing_choices\": [[\"camera\", \"probe.eddy\"], [\"filament.lanes.count >= 4\"], [\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera or probe.eddy\", \"filament.lanes.count >= 4\", \"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"camera\", \"probe.eddy\"], [\"filament.lanes.count >= 4\"], [\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"probe.load_cell\", \"filament.lanes.count >= 4\"], \"missing_choices\": [[\"probe.load_cell\"], [\"filament.lanes.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"probe.load_cell\", \"filament.lanes.count >= 4\"], [], false]",
+  "choices": "[[[\"probe.load_cell\"], [\"filament.lanes.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "ad5x",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"tool.multi or probe.eddy\"], \"missing_choices\": [[\"tool.multi\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.heater\"]}",
+  "needs": "[[\"tool.multi or probe.eddy\"], [], true]",
+  "choices": "[[[\"tool.multi\", \"probe.eddy\"]], [], true]"
  },
  {
   "kind": "sort",
@@ -2225,6 +2453,689 @@
   "choices": "[[[\"power.relay\"]], [], true]"
  },
  {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"power.relay\", \"filament.lanes.speed == fast\"], \"missing_choices\": [[\"power.relay\"], [\"filament.lanes.speed == fast\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"power.relay\", \"filament.lanes.speed == fast\"], [], true]",
+  "choices": "[[[\"power.relay\"], [\"filament.lanes.speed == fast\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"camera or probe.eddy\", \"filament.lanes.count >= 4\", \"tool.multi.count >= 4\"], \"missing_choices\": [[\"camera\", \"probe.eddy\"], [\"filament.lanes.count >= 4\"], [\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera or probe.eddy\", \"filament.lanes.count >= 4\", \"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"camera\", \"probe.eddy\"], [\"filament.lanes.count >= 4\"], [\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs\", \"probe.load_cell\", \"filament.lanes.count >= 4\"], [], false]",
+  "choices": "[[[\"filament.ifs\"], [\"probe.load_cell\"], [\"filament.lanes.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "other",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"tool.multi or probe.eddy\"], \"missing_choices\": [[\"tool.multi\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "needs": "[[\"tool.multi or probe.eddy\"], [], true]",
+  "choices": "[[[\"tool.multi\", \"probe.eddy\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"nothing.here\"], \"missing_choices\": [[\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"nothing.here\"], [], false]",
+  "choices": "[[[\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater\"], \"missing_choices\": [[\"chamber.heater\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater\"], [], false]",
+  "choices": "[[[\"chamber.heater\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door\"], \"missing_choices\": [[\"chamber.door\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door\"], [], false]",
+  "choices": "[[[\"chamber.door\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door or nope\"], \"missing_choices\": [[\"chamber.door\", \"nope\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door or nope\"], [], false]",
+  "choices": "[[[\"chamber.door\", \"nope\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.kind == x\"], \"missing_choices\": [[\"filament.lanes.kind == x\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.kind == x\"], [], false]",
+  "choices": "[[[\"filament.lanes.kind == x\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag == 1\"], \"missing_choices\": [[\"filament.lanes.flag == 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag == 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag == 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], [], false]",
+  "choices": "[[[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater.size >= 1\"], \"missing_choices\": [[\"chamber.heater.size >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater.size >= 1\"], [], false]",
+  "choices": "[[[\"chamber.heater.size >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], false]",
+  "choices": "[[[\"camera.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 8\"], \"missing_choices\": [[\"filament.lanes.count >= 8\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.door\", \"x\"]}",
+  "needs": "[[\"filament.lanes.count >= 8\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 8\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.speed == fast\"], \"missing_choices\": [[\"filament.lanes.speed == fast\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.speed == fast\"], [], false]",
+  "choices": "[[[\"filament.lanes.speed == fast\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "missing",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"tool.multi or probe.eddy\"], \"missing_choices\": [[\"tool.multi\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.heater\"]}",
+  "needs": "[[\"tool.multi or probe.eddy\"], [], true]",
+  "choices": "[[[\"tool.multi\", \"probe.eddy\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": [
+   "*"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": [
+   "ingenic,x2600"
+  ],
+  "hardware": "null",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "[\"power.relay\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "[\"filament.ifs\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "[\"power.relay\", \"filament.ifs\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"camera\"]",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "[\"camera\", \"nothing.here\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"nothing.here\"], \"missing_choices\": [[\"nothing.here\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"nothing.here\"], [], false]",
+  "choices": "[[[\"nothing.here\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater\"], \"missing_choices\": [[\"chamber.heater\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater\"], [], false]",
+  "choices": "[[[\"chamber.heater\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door\"], \"missing_choices\": [[\"chamber.door\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door\"], [], false]",
+  "choices": "[[[\"chamber.door\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"probe.eddy\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.load_cell\", \"filament.ifs\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"probe.bed\", \"nope\"]]}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"chamber.door\", \"nope\"], [\"chamber.heater\", \"probe.bed\"]]}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.door or nope\"], \"missing_choices\": [[\"chamber.door\", \"nope\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.door or nope\"], [], false]",
+  "choices": "[[[\"chamber.door\", \"nope\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \">=5\"}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 5\"], \"missing_choices\": [[\"filament.lanes.count >= 5\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count >= 5\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 5\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": \"<5\", \"filament.lanes.kind\": \"x\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.kind == x\"], \"missing_choices\": [[\"filament.lanes.kind == x\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.kind == x\"], [], false]",
+  "choices": "[[[\"filament.lanes.kind == x\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \"y\", \"filament.lanes.flag\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind == y\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind == y\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.flag\": \"==1\", \"filament.lanes.count\": \"==4.0\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag == 1\"], \"missing_choices\": [[\"filament.lanes.flag == 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag == 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag == 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.ratio\": \">2.4\", \"filament.lanes.count\": \"!=4\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], \"missing_choices\": [[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.count != 4\", \"filament.lanes.ratio > 2.4\"], [], false]",
+  "choices": "[[[\"filament.lanes.count != 4\"], [\"filament.lanes.ratio > 2.4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.kind\": \">=1\", \"filament.lanes.flag\": \">=1\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], \"missing_choices\": [[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.flag >= 1\", \"filament.lanes.kind >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.flag >= 1\"], [\"filament.lanes.kind >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.other\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.other >= 1\"], \"missing_choices\": [[\"filament.lanes.other >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.other >= 1\"], [], false]",
+  "choices": "[[[\"filament.lanes.other >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"chamber.heater.size >= 1\"], \"missing_choices\": [[\"chamber.heater.size >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"chamber.heater.size >= 1\"], [], false]",
+  "choices": "[[[\"chamber.heater.size >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"power.relay.n\": 1, \"filament.ifs.n\": 2}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], \"missing_choices\": [[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.ifs.n >= 2\", \"power.relay.n >= 1\"], [], false]",
+  "choices": "[[[\"filament.ifs.n >= 2\"], [\"power.relay.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"camera.n\": 1}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"camera.n >= 1\"], \"missing_choices\": [[\"camera.n >= 1\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"camera.n >= 1\"], [], false]",
+  "choices": "[[[\"camera.n >= 1\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"filament.lanes.count\": 2.5}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"uses\": [\"camera\", \"chamber.door\", \"x\"], \"params\": {\"filament.lanes.count\": 8}}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"filament.lanes.count >= 8\"], \"missing_choices\": [[\"filament.lanes.count >= 8\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.door\", \"x\"]}",
+  "needs": "[[\"filament.lanes.count >= 8\"], [], true]",
+  "choices": "[[[\"filament.lanes.count >= 8\"]], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": [
+   "other,printer"
+  ],
+  "hardware": "{\"uses\": [\"x\"], \"requires\": [\"power.relay\"]}",
+  "want": "{\"group\": \"other\", \"missing\": [], \"missing_choices\": [], \"reason\": \"device\", \"pending\": [], \"uses_missing\": [\"x\"]}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires\": [\"power.relay\"], \"params\": {\"filament.lanes.speed\": \"==fast\"}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"filament.lanes.speed == fast\"], \"missing_choices\": [[\"filament.lanes.speed == fast\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"filament.lanes.speed == fast\"], [], false]",
+  "choices": "[[[\"filament.lanes.speed == fast\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"camera\", \"probe.eddy\"]], \"params\": {\"tool.multi.count\": 4, \"filament.lanes.count\": 4}}",
+  "want": "{\"group\": \"other\", \"missing\": [\"tool.multi.count >= 4\"], \"missing_choices\": [[\"tool.multi.count >= 4\"]], \"reason\": \"hardware\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[\"tool.multi.count >= 4\"], [], false]",
+  "choices": "[[[\"tool.multi.count >= 4\"]], [], false]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "{\"requires\": [\"filament.ifs\", \"probe.load_cell\"], \"params\": {\"filament.lanes.count\": \">=4\"}}",
+  "want": "{\"group\": \"fits\", \"missing\": [], \"missing_choices\": [], \"reason\": \"\", \"pending\": [], \"uses_missing\": []}",
+  "needs": "[[], [], true]",
+  "choices": "[[], [], true]"
+ },
+ {
+  "kind": "sort",
+  "device": "broken",
+  "devices": null,
+  "hardware": "{\"requires_any\": [[\"tool.multi\", \"probe.eddy\"]], \"uses\": [\"filament.ifs\", \"chamber.heater\"]}",
+  "want": "{\"group\": \"addable\", \"missing\": [\"tool.multi or probe.eddy\"], \"missing_choices\": [[\"tool.multi\", \"probe.eddy\"]], \"reason\": \"\", \"pending\": [], \"uses_missing\": [\"chamber.heater\"]}",
+  "needs": "[[\"tool.multi or probe.eddy\"], [], true]",
+  "choices": "[[[\"tool.multi\", \"probe.eddy\"]], [], true]"
+ },
+ {
   "kind": "made_for",
   "devices": null,
   "want": "another printer"
@@ -2437,6 +3348,30 @@
  },
  {
   "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs tool.multi.count >= 4; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "c5",
+  "declared": true,
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs chamber.heater.size >= 1; this printer has none"
+ },
+ {
+  "kind": "gate",
   "device": "c5-noprobe",
   "declared": false,
   "devices": null,
@@ -2599,6 +3534,30 @@
  },
  {
   "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs tool.multi.count >= 4; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "c5-noprobe",
+  "declared": true,
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "waiting for chamber.heater.size to be detected"
+ },
+ {
+  "kind": "gate",
   "device": "ad5x",
   "declared": false,
   "devices": null,
@@ -2754,6 +3713,30 @@
    "flashforge,ad5x"
   ],
   "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "ad5x",
+  "declared": true,
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
   "confirmed": false,
   "confirm": "",
   "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
@@ -2920,6 +3903,216 @@
   "confirm": "other",
   "text": "Made for the Creator 5 or the AD5X. It may drive the wrong pins on this printer.",
   "blocked": "not confirmed for this printer: Made for the Creator 5 or the AD5X. It may drive the wrong pins on this printer. To run it anyway: ENABLE_PLUGIN NAME=pl FORCE=1"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs tool.multi.count >= 4; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "other",
+  "declared": true,
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": "needs chamber.heater.size >= 1; this printer has none"
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": false,
+  "devices": null,
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x",
+   "x,y"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.heater\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"chamber.door\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "[\"power.relay\"]",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": null,
+  "hardware": "[\"camera\"]",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "*",
+   "a,b"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "flashforge,creator5",
+   "flashforge,ad5x"
+  ],
+  "hardware": "null",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": [
+   "*"
+  ],
+  "hardware": "{\"params\": {\"tool.multi.count\": 4}}",
+  "confirmed": true,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
+ },
+ {
+  "kind": "gate",
+  "device": "missing",
+  "declared": true,
+  "devices": null,
+  "hardware": "{\"params\": {\"chamber.heater.size\": 1}}",
+  "confirmed": false,
+  "confirm": "",
+  "text": "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.",
+  "blocked": null
  },
  {
   "kind": "confirmed",

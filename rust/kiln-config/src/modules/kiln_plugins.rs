@@ -1445,6 +1445,25 @@ pub const DEVICE_FEATURES: &str = "/run/kiln/device-features.json";
 pub const FEATURES_FILE: &str = "/usr/share/kiln/features.json";
 const AD5X_ID: &str = "ad5x";
 const AD5X_COMPATIBLE: [&str; 1] = ["flashforge,ad5x"];
+/// AD5X_FEATURES: the AD5X's features as read_device reads them from its
+/// device.json, for when there is none (buildroot/board/ad5x/device.toml)
+const AD5X_FEATURES: [(&str, bool); 46] = [
+    ("air.quality", false), ("bed.mesh", true), ("bed.plate_detect", false), ("camera", true),
+    ("chamber.door", false), ("chamber.filter", false), ("chamber.heater", false), ("chamber.sensor", false),
+    ("display.touch", true), ("fan.aux", false), ("fan.board", true), ("fan.circulation", false),
+    ("fan.exhaust", false), ("fan.part", true), ("filament.ifs", true), ("filament.lanes", true),
+    ("filament.runout", true), ("home.z", true), ("light.chamber", true), ("motion.accelerometer", true),
+    ("motion.belt_adjust", false), ("motion.belt_measure", true), ("motion.current_control", true),
+    ("motion.drivers", true), ("motion.stall_detect", true), ("net.ethernet", true), ("net.wifi", true),
+    ("nozzle.clean", true), ("os.boot_recovery", true), ("os.extended_memory", true),
+    ("os.own_bootloader", true), ("os.return_stock", true), ("power.button", true), ("power.relay", true),
+    ("print.power_loss_resume", true), ("probe.bed", true), ("probe.eddy", false), ("probe.load_cell", true),
+    ("probe.tare", true), ("probe.tool_offset", false), ("probe.z_reference", false),
+    ("purge.location", true), ("safety.nozzle_force", true), ("sound.buzzer", true), ("tool.multi", false),
+    ("z.multi", false),
+];
+/// AD5X_FEATURE_PARAMS: the AD5X's feature parameters (filament.lanes: count 4)
+const AD5X_FEATURE_PARAMS: [(&str, &str, i64); 1] = [("filament.lanes", "count", 4)];
 const RULES_API: (u64, u64) = (1, 22);
 const ANY_DEVICE: &str = "*";
 const HARDWARE_KEYS: [&str; 4] = ["requires", "requires_any", "uses", "params"];
@@ -1879,8 +1898,13 @@ pub fn needs_choices(needs: &Needs, device: &Device) -> (Vec<Vec<String>>, Vec<S
         let have_feat = device.feature(feat);
         let fparams = device.params.iter().find(|(f, _)| f == feat).map(|(_, p)| p);
         let have = fparams.and_then(|p| p.get(pname));
-        if have_feat.is_none() || (have_feat == Some(true) && have.is_none()) {
+        if have_feat.is_none() {
             pending.push(key.clone());
+        } else if have_feat == Some(true) && have.is_none() {
+            // a parameter device.json doesn't publish for a feature it has:
+            // missing, and the owner can't add it
+            missing.push(vec![format!("{key} {op} {}", want.text())]);
+            addable = false;
         } else if have_feat == Some(false) || !param_holds(op, &want, have.unwrap()) {
             missing.push(vec![format!("{key} {op} {}", want.text())]);
             addable &= device.can_add(feat);
@@ -1951,6 +1975,7 @@ pub fn read_features_file(path: &str) -> Vec<String> {
 /// ad5x_plugins.py read_device: the printer from device.json (its
 /// "runtime" features answered by features_file, None when not yet) and
 /// the registry's addable names; without a usable device_file the AD5X
+/// with its own features and parameters (AD5X_FEATURES, AD5X_FEATURE_PARAMS)
 #[optimize(size)]
 pub fn read_device(device_file: &str, features_file: &str, registry_file: &str) -> Device {
     let dev = read_regular(device_file, 1 << 16)
@@ -1962,8 +1987,8 @@ pub fn read_device(device_file: &str, features_file: &str, registry_file: &str) 
             id: AD5X_ID.into(),
             ad5x: true,
             compatible: AD5X_COMPATIBLE.iter().map(|s| s.to_string()).collect(),
-            features: Vec::new(),
-            params: Vec::new(),
+            features: AD5X_FEATURES.iter().map(|&(n, v)| (n.to_string(), Some(v))).collect(),
+            params: AD5X_FEATURE_PARAMS.iter().map(|&(f, p, v)| (f.to_string(), serde_json::Map::from_iter([(p.to_string(), Json::from(v))]))).collect(),
             addable: read_features_file(registry_file),
             source: "none".into(),
         };
@@ -3707,7 +3732,7 @@ mod tests {
         };
         let cases = crate::pyjson::loads(include_str!("kiln_plugins_devices_cases.json")).unwrap();
         let cases = cases.as_array().unwrap();
-        assert_eq!(cases.len(), 351);
+        assert_eq!(cases.len(), 471);
         let tmp = tmpdir("devices");
         let mut devices: Vec<(String, Device)> = Vec::new();
         for (i, c) in cases.iter().enumerate() {

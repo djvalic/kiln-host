@@ -374,13 +374,39 @@ KLIPPY_ONLY = {
 # The device: DEVICE_JSON (compatible, features, feature_params) with its
 # "runtime" features answered by DEVICE_FEATURES (no answer yet: None,
 # unknown); which features an owner can add: FEATURES_FILE. Without a
-# usable DEVICE_JSON the printer is the AD5X (an image from before it).
+# usable DEVICE_JSON the printer is the AD5X (an image from before it, or
+# a broken one), with the AD5X's features and parameters (AD5X_FEATURES,
+# AD5X_FEATURE_PARAMS).
 # A plugin whose requires_os is below RULES_API, with no catalog entry
 # carrying the fields, is a legacy plugin: today's rules.
 DEVICE_FEATURES = "/run/kiln/device-features.json"
 FEATURES_FILE = "/usr/share/kiln/features.json"
 AD5X_ID = "ad5x"
 AD5X_COMPATIBLE = ("flashforge,ad5x",)
+# The AD5X's features and their parameters as read_device reads them from
+# the AD5X's device.json, for when there is none (buildroot/board/ad5x/
+# device.toml is the source; tools/test_plugin_devices.py checks these
+# equal what it builds to)
+AD5X_FEATURES = {
+    'air.quality': False, 'bed.mesh': True, 'bed.plate_detect': False,
+    'camera': True, 'chamber.door': False, 'chamber.filter': False,
+    'chamber.heater': False, 'chamber.sensor': False, 'display.touch': True,
+    'fan.aux': False, 'fan.board': True, 'fan.circulation': False,
+    'fan.exhaust': False, 'fan.part': True, 'filament.ifs': True,
+    'filament.lanes': True, 'filament.runout': True, 'home.z': True,
+    'light.chamber': True, 'motion.accelerometer': True,
+    'motion.belt_adjust': False, 'motion.belt_measure': True,
+    'motion.current_control': True, 'motion.drivers': True,
+    'motion.stall_detect': True, 'net.ethernet': True, 'net.wifi': True,
+    'nozzle.clean': True, 'os.boot_recovery': True,
+    'os.extended_memory': True, 'os.own_bootloader': True,
+    'os.return_stock': True, 'power.button': True, 'power.relay': True,
+    'print.power_loss_resume': True, 'probe.bed': True, 'probe.eddy': False,
+    'probe.load_cell': True, 'probe.tare': True, 'probe.tool_offset': False,
+    'probe.z_reference': False, 'purge.location': True,
+    'safety.nozzle_force': True, 'sound.buzzer': True, 'tool.multi': False,
+    'z.multi': False}
+AD5X_FEATURE_PARAMS = {'filament.lanes': {'count': 4}}
 RULES_API = (1, 22)
 ANY_DEVICE = "*"
 COMPATIBLE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*,[a-z0-9][a-z0-9_.-]*$")
@@ -621,7 +647,8 @@ def read_device(device_file=DEVICE_JSON, features_file=DEVICE_FEATURES,
     where nothing of the rules changes anything), compatible, features
     (name -> True, False, or None for a "runtime" one with no answer yet
     in features_file), params (feature -> its parameters) and addable.
-    Without a usable device_file: the AD5X (source 'none')."""
+    Without a usable device_file: the AD5X with its own features and
+    parameters (AD5X_FEATURES, AD5X_FEATURE_PARAMS; source 'none')."""
     try:
         dev = json.loads(read_regular(device_file, 1 << 16))
         if not isinstance(dev, dict) or not isinstance(dev.get('id'), str) \
@@ -629,8 +656,11 @@ def read_device(device_file=DEVICE_JSON, features_file=DEVICE_FEATURES,
             raise ValueError("not a device.json")
     except (OSError, ValueError):
         return {'id': AD5X_ID, 'ad5x': True,
-                'compatible': list(AD5X_COMPATIBLE), 'features': {},
-                'params': {}, 'addable': read_features_file(registry_file),
+                'compatible': list(AD5X_COMPATIBLE),
+                'features': dict(AD5X_FEATURES),
+                'params': {k: dict(v)
+                           for k, v in AD5X_FEATURE_PARAMS.items()},
+                'addable': read_features_file(registry_file),
                 'source': 'none'}
     try:
         found = json.loads(read_regular(features_file, 1 << 16))
@@ -681,11 +711,13 @@ def needs_choices(needs, device):
     """(choices, pending, addable) for requires / requires_any / params on
     this printer: choices, the needs that don't hold, each a list of its
     alternatives (["power.relay"], ["probe.load_cell", "probe.eddy"] for a
-    requires_any group, ["filament.lanes.count >= 4"]); pending, the
-    features not known yet (a "runtime" feature without an answer, a
-    parameter device.json doesn't publish); addable, whether every missing
-    need could be fitted (a requires_any group when one of its choices
-    could, a parameter when its feature could)."""
+    requires_any group, ["filament.lanes.count >= 4"]; a parameter
+    device.json doesn't publish for a feature it has is missing too);
+    pending, the features not known yet (a "runtime" feature without an
+    answer, and a parameter of one); addable, whether every missing need
+    could be fitted (a requires_any group when one of its choices could, a
+    parameter when its feature could; never a parameter the printer's
+    feature doesn't publish: the owner can't add that)."""
     feats, can_add = device['features'], device['addable']
     choices, pending, addable = [], [], True
     for name in needs.get('requires', []):
@@ -709,8 +741,11 @@ def needs_choices(needs, device):
         op, want = parse_param(val)
         have_feat = feats.get(feat, False)
         params = device['params'].get(feat, {})
-        if have_feat is None or (have_feat and pname not in params):
+        if have_feat is None:
             pending.append(key)
+        elif have_feat and pname not in params:
+            choices.append(["%s %s %s" % (key, op, want)])
+            addable = False
         elif not have_feat or not _param_holds(op, want, params[pname]):
             choices.append(["%s %s %s" % (key, op, want)])
             addable &= feat in can_add
