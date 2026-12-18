@@ -164,6 +164,16 @@ pub fn create_nofollow(p: &str, mode: u32) -> io::Result<File> {
         .open(p)
 }
 
+/// A new file (O_EXCL: nothing there before, not even a link)
+pub fn create_new_nofollow(p: &str, mode: u32) -> io::Result<File> {
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(p)
+}
+
 /// The log, appended, never through a link
 pub fn append_nofollow(p: &str) -> io::Result<File> {
     OpenOptions::new()

@@ -93,7 +93,9 @@ pub struct Agent {
 
 const POWER_GRACE: i64 = 600;
 const MOONRAKER: &str = "http://127.0.0.1:7125";
-const STARTED_UP: &str = ". \"$1/slot.sh\"; [ -z \"$SLOT\" ] || start_done";
+/// S68's slot.sh sourcing and started_up: without a readable slot.sh
+/// (the platform layer's) no slot, so no boot flag is needed
+const STARTED_UP: &str = "SLOT=''; [ -r \"$1/slot.sh\" ] && . \"$1/slot.sh\"; [ -z \"$SLOT\" ] || start_done";
 const REFUSE_DURING_IFS: &[&str] = &[
     "kernel-retry",
     "boot-recovery",
@@ -681,7 +683,13 @@ impl Agent {
             if exists(kh) {
                 self.rename_logged(kh, &off);
             }
-            !exists(kh)
+            // neither file: an empty .off, the owner's off over the
+            // device's default (the shell's `printf '' > $KHOST.off`, its
+            // error dropped); a new file only, never through a link
+            if !exists(&off) && !exists(kh) {
+                let _ = sys::create_new_nofollow(&off, 0o644);
+            }
+            !exists(kh) && sys::is_file(&off)
         };
         if !ok {
             self.log(format!("kiln-host {r} failed: {kh} could not be changed"));
@@ -1051,5 +1059,65 @@ impl Agent {
             self.step(&["plugin-request"]);
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmpdir(tag: &str) -> String {
+        let base = std::env::temp_dir().join(format!("kiln-agent-ut-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        base.to_str().unwrap().to_string()
+    }
+
+    fn started(lib: &str) -> bool {
+        let r = Command::new("/bin/sh")
+            .args(["-c", STARTED_UP, "kiln-agent", lib])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        r.success()
+    }
+
+    // S68: no slot.sh (5a58e6a2) means no slot, so started up
+    #[test]
+    fn started_up_without_slot_sh() {
+        let d = tmpdir("noslot");
+        assert!(started(&d));
+        fs::write(format!("{d}/slot.sh"), "SLOT=B; start_done() { return 1; }\n").unwrap();
+        assert!(!started(&d));
+        fs::write(format!("{d}/slot.sh"), "SLOT=B; start_done() { return 0; }\n").unwrap();
+        assert!(started(&d));
+        fs::write(format!("{d}/slot.sh"), "SLOT=; start_done() { return 1; }\n").unwrap();
+        assert!(started(&d));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    // the empty kiln-host.enable.off: new only, 0644 under S68's umask,
+    // never through a link
+    #[test]
+    fn create_new_nofollow_rules() {
+        let d = tmpdir("excl");
+        let p = format!("{d}/kiln-host.enable.off");
+        let old = sys_umask(0o022);
+        assert!(sys::create_new_nofollow(&p, 0o644).is_ok());
+        sys_umask(old);
+        let m = fs::symlink_metadata(&p).unwrap();
+        assert!(m.is_file() && m.len() == 0 && m.permissions().mode() & 0o777 == 0o644);
+        assert!(sys::create_new_nofollow(&p, 0o644).is_err());
+        fs::remove_file(&p).unwrap();
+        std::os::unix::fs::symlink(format!("{d}/target"), &p).unwrap();
+        assert!(sys::create_new_nofollow(&p, 0o644).is_err());
+        assert!(fs::metadata(format!("{d}/target")).is_err());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    fn sys_umask(m: u32) -> u32 {
+        unsafe { libc::umask(m as libc::mode_t) as u32 }
     }
 }
