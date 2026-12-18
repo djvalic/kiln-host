@@ -106,7 +106,8 @@ pub fn clear_inserted(h: &mut Host, chan: i64) -> Result<(), OpError> {
 // IFS._unload_start (serial), after its _track: F11
 #[optimize(size)]
 pub fn unload_start(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<(), OpError> {
-    command(h, &fcode::retract(chan, length, speed))
+    let cmd = ifs(h).retract_cmd(chan, length, speed);
+    command(h, &cmd)
 }
 
 // IFS._feed_until_head (serial): F10, the head sensor watched every
@@ -114,7 +115,8 @@ pub fn unload_start(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<
 // filament
 #[optimize(size)]
 pub fn feed_until_head(h: &mut Host, chan: i64, length: f64, speed: f64, what: &str, start: f64) -> Result<bool, OpError> {
-    command(h, &fcode::feed(chan, length, speed))?;
+    let cmd = ifs(h).feed_cmd(chan, length, speed);
+    command(h, &cmd)?;
     let (lt, pi, sp, st) = {
         let c = &ifs(h).cfg;
         (c.load_timeout, c.poll_interval, c.sensor_poll, c.select_timeout)
@@ -239,7 +241,8 @@ pub fn load(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<(), OpEr
             if prim::fast_load(h, chan)? {
                 return Ok(());
             }
-            command(h, &fcode::feed(chan, length, speed))?;
+            let cmd = ifs(h).feed_cmd(chan, length, speed);
+            command(h, &cmd)?;
             wait_loaded(h, chan)
         })();
         match r {
@@ -256,7 +259,8 @@ pub fn load(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<(), OpEr
                     let c = &ifs(h).cfg;
                     (c.backoff_length, c.unload_speed, c.unload_timeout)
                 };
-                command(h, &fcode::retract(chan, b, u))?;
+                let cmd = ifs(h).retract_cmd(chan, b, u);
+                command(h, &cmd)?;
                 wait_ready(h, ut, &format!("back off channel {chan}"))?;
             }
             Err(e) => return Err(e),
@@ -275,7 +279,8 @@ pub fn push(h: &mut Host, chan: i64, length: f64) -> Result<(), OpError> {
         (c.push_speed, c.load_timeout)
     };
     prim::run(h, &format!("M83\nG1 E{} F{}", fmt(length), fmt(ps)))?;
-    command(h, &fcode::feed(chan, length, ps))?;
+    let cmd = ifs(h).feed_cmd(chan, length, ps);
+    command(h, &cmd)?;
     kiln_motion::toolhead::wait_moves(h);
     wait_ready(h, lt, &format!("purge push channel {chan}"))?;
     request(h, fcode::STOP)

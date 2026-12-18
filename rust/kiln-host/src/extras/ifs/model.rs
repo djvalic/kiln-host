@@ -14,10 +14,18 @@ unsafe extern "C" {
     fn sin(x: f64) -> f64;
 }
 
-/// ifs.CHANNELS
-pub const CHANNELS: [i64; 4] = [1, 2, 3, 4];
-/// ifs.TOOLS
-pub const TOOLS: [usize; 4] = [0, 1, 2, 3];
+/// ifs.UNIT_CHANNELS: the channels of one IFS unit; MAX_CHANNELS: a
+/// splitter's four units as channels 1-16 (channel c on unit (c - 1) // 4
+/// as channel (c - 1) % 4 + 1, F13's masks merged 4 bits per unit,
+/// "channel_count: n" added to F13)
+pub const UNIT_CHANNELS: i64 = 4;
+pub const MAX_CHANNELS: i64 = 16;
+/// A per-slot list's size (MAX_CHANNELS)
+pub const MAX_SLOTS: usize = MAX_CHANNELS as usize;
+/// F13 replies in a row that must report a lower channel count before it
+/// is used (a splitter's reply without channel_count reads as 4); never
+/// in a print
+pub const SHRINK_REPLIES: i64 = 2;
 
 /// ifs.STATE_READY, STATE_FAULT, STATE_HOMING
 pub const STATE_READY: i64 = 5;
@@ -75,10 +83,13 @@ pub const FIND_RESULTS: [&str; 5] = ["found", "pick", "tube", "none", "error"];
 /// ifs.TUNE_SPEEDS, TUNE_TUBE_STEPS, TUNE_VARS
 pub const TUNE_SPEEDS: [f64; 10] = [300., 600., 900., 1200., 1500., 1800., 2100., 2400., 2700., 3000.];
 pub const TUNE_TUBE_STEPS: [f64; 4] = [70., 50., 35., 25.];
-pub const TUNE_VARS: [&str; 8] = [
-    "ifs_speed", "ifs_unload_dist", "ifs_tube_unload", "ifs_flush",
-    "ifs_load_dist_1", "ifs_load_dist_2", "ifs_load_dist_3", "ifs_load_dist_4",
-];
+pub const TUNE_VARS: [&str; 4] = ["ifs_speed", "ifs_unload_dist", "ifs_tube_unload", "ifs_flush"];
+
+// ifs.load_dist_var: the save variable of a channel's tuned load distance
+#[optimize(size)]
+pub fn load_dist_var(chan: i64) -> String {
+    format!("ifs_load_dist_{chan}")
+}
 
 /// ifs.LOADED_SOURCES, SAVED_SOURCES
 pub const LOADED_SOURCES: [&str; 3] = ["kiln", "user", "adopted"];
@@ -115,9 +126,11 @@ impl IfsError {
 }
 
 // ifs.decode_activity: FFS_state -> (activity name, channel or 0);
-// (None, None) if unknown
+// (None, None) if unknown. count: the channels in use; active: F13's chan
+// (0 none): a splitter passes the active unit's state on, so a channel
+// state is put on the unit of the active channel
 #[optimize(size)]
-pub fn decode_activity(state: Option<i64>) -> (Option<String>, Option<i64>) {
+pub fn decode_activity(state: Option<i64>, count: i64, active: i64) -> (Option<String>, Option<i64>) {
     let Some(state) = state else { return (None, None) };
     if let Some((_, name)) = WHOLE_BOARD_ACTIVITY.iter().find(|(k, _)| *k == state) {
         return (Some(name.to_string()), Some(0));
@@ -125,18 +138,49 @@ pub fn decode_activity(state: Option<i64>) -> (Option<String>, Option<i64>) {
     for (base, name) in CHANNEL_ACTIVITY {
         let off = state - base;
         // Python's // and % on ints (off >= 0 here)
-        if off >= 0 && off % ACTIVITY_STRIDE == 0 && off / ACTIVITY_STRIDE < CHANNELS.len() as i64 {
-            return (Some(name.to_string()), Some(off / ACTIVITY_STRIDE + 1));
+        if off >= 0 && off % ACTIVITY_STRIDE == 0 && off / ACTIVITY_STRIDE < count {
+            let mut chan = off / ACTIVITY_STRIDE + 1;
+            if active != 0 && active <= count {
+                // Python's // and % (chan >= 1; active may be negative)
+                chan = ((chan - 1) % UNIT_CHANNELS + 1) + (active - 1).div_euclid(UNIT_CHANNELS) * UNIT_CHANNELS;
+            }
+            return (Some(name.to_string()), Some(chan));
         }
     }
     (Some(format!("unknown({state})")), Some(0))
 }
 
-// ifs.mask_channels: bitmask (bit 0 = channel 1) -> 1-based channels
+// IFS._fmt_move's number: "%g" (IFS._fmt), or on a splitter (whole)
+// "%d" % (max(1, int(round(v))),): round() halves to even
 #[optimize(size)]
-pub fn mask_channels(mask: Option<i64>) -> Vec<i64> {
+pub fn fmt_move(v: f64, whole: bool) -> String {
+    if !whole {
+        return kiln_template::pyfmt::fmt_g(v, 6, false, false);
+    }
+    let r = v.round_ties_even();
+    if r < 1. { "1".to_string() } else { kiln_py::fmt_f(r, 0) }
+}
+
+// IFS._set_channel_count's tool map: the tools it has keep their slot,
+// new tools their own slot, a tool aimed at a slot that is gone its own
+#[optimize(size)]
+pub fn remap_tool_map(old: &[i64], count: i64) -> Vec<i64> {
+    (0..count as usize).map(|t| if t < old.len() && old[t] <= count { old[t] } else { t as i64 + 1 }).collect()
+}
+
+// IFS._update_channel_count's st.get('channel_count'): None when absent
+// or not 1-16
+#[optimize(size)]
+pub fn reported_count(v: Option<i128>) -> Option<i64> {
+    v.filter(|r| (1..=MAX_CHANNELS as i128).contains(r)).map(|r| r as i64)
+}
+
+// ifs.mask_channels: bitmask (bit 0 = channel 1) -> 1-based channels
+// 1..=count
+#[optimize(size)]
+pub fn mask_channels(mask: Option<i64>, count: i64) -> Vec<i64> {
     let m = mask.unwrap_or(0);
-    CHANNELS.iter().copied().filter(|c| (m >> (c - 1)) & 1 != 0).collect()
+    (1..=count).filter(|c| (m >> (c - 1)) & 1 != 0).collect()
 }
 
 #[optimize(size)]
@@ -228,6 +272,13 @@ impl Material {
         ];
         d.extend(self.spool_items());
         PyVal::dict(d)
+    }
+    /// any(m.values()): a value set that is true in Python
+    #[optimize(size)]
+    pub fn any_set(&self) -> bool {
+        let s = |v: &Option<String>| v.as_ref().is_some_and(|t| !t.is_empty());
+        let i = |v: Option<i64>| v.is_some_and(|x| x != 0);
+        s(&self.mtype) || s(&self.color) || self.temp.is_some_and(|t| t != 0.) || i(self.spool_id) || s(&self.vendor) || s(&self.name) || s(&self.filament_id) || i(self.bed_temp)
     }
     #[optimize(size)]
     fn clear_spool(&mut self) {
@@ -478,7 +529,7 @@ pub fn parse_fields(reply: &str) -> Vec<(String, i128)> {
 // re.search(key + r":\s*" + r"\s+".join([r"(-?\d+)"] * count))
 #[optimize(size)]
 pub fn parse_counts(reply: &str, key: &str, count: Option<usize>) -> Option<Vec<i128>> {
-    let count = count.unwrap_or(CHANNELS.len());
+    let count = count.unwrap_or(UNIT_CHANNELS as usize);
     let c: Vec<char> = reply.chars().collect();
     let k: Vec<char> = key.chars().collect();
     let num = |mut p: usize| -> Option<(i128, usize)> {
@@ -702,7 +753,7 @@ mod tests {
     #[optimize(size)]
     fn activity_decode() {
         // test_ifs.py "activity decode: FX wire values and ours"
-        let d = |s| decode_activity(Some(s));
+        let d = |s| decode_activity(Some(s), 4, 0);
         let n = |a: &str, c| (Some(a.to_string()), Some(c));
         assert_eq!(d(22), n("loading", 2));
         assert_eq!(d(10), n("loading", 1));
@@ -716,16 +767,66 @@ mod tests {
         assert_eq!(d(0x7e), n("homing", 0));
         assert_eq!(d(2), n("unknown(2)", 0));
         assert_eq!(d(51), n("unknown(51)", 0));
-        assert_eq!(decode_activity(None), (None, None));
+        assert_eq!(decode_activity(None, 4, 0), (None, None));
+        // A splitter (PR #126): the state is the active unit's, put on the
+        // unit of F13's chan; with 4 channels as before
+        assert_eq!(decode_activity(Some(22), 8, 6), n("loading", 6));
+        assert_eq!(decode_activity(Some(22), 8, 2), n("loading", 2));
+        assert_eq!(decode_activity(Some(55), 8, 7), n("loading", 5));
+        assert_eq!(decode_activity(Some(55), 8, 0), n("loading", 5));
+        assert_eq!(decode_activity(Some(55), 4, 0), n("unknown(55)", 0));
+        assert_eq!(decode_activity(Some(166), 16, 13), n("unclamping", 15));
+        assert_eq!(decode_activity(Some(22), 16, 15), n("loading", 14));
+        assert_eq!(decode_activity(Some(22), 4, 9), n("loading", 2));
+        assert_eq!(decode_activity(Some(5), 16, 9), n("ready", 0));
+    }
+
+    // CPython on the PR's IFS._fmt_move, _set_channel_count and
+    // _update_channel_count (values printed by the PR head's ifs.py)
+    #[test]
+    #[optimize(size)]
+    fn splitter_counts() {
+        let whole = |count: i64, board: Option<i64>| board.is_some() || count > UNIT_CHANNELS;
+        for (count, board, v, want) in [
+            (4, None, 12.5, "12.5"),
+            (4, None, 0.4, "0.4"),
+            (4, Some(8), 12.5, "12"),
+            (8, None, 13.5, "14"),
+            (8, None, 0.4, "1"),
+            (8, None, 1000., "1000"),
+            (4, Some(4), 600.4, "600"),
+            (16, Some(16), 2.5, "2"),
+            (5, None, 1e6, "1000000"),
+            (8, None, 0.5, "1"),
+            (8, None, 1.5, "2"),
+        ] {
+            assert_eq!(fmt_move(v, whole(count, board)), want, "{count} {board:?} {v}");
+        }
+        assert_eq!(remap_tool_map(&[1, 2, 3, 4, 5, 6, 7, 6], 4), vec![1, 2, 3, 4]);
+        assert_eq!(remap_tool_map(&[2, 1, 4, 3], 8), vec![2, 1, 4, 3, 5, 6, 7, 8]);
+        assert_eq!(remap_tool_map(&[8, 2, 3, 4, 5, 6, 7, 1], 4), vec![1, 2, 3, 4]);
+        let rev: Vec<i64> = (1..=16).rev().collect();
+        assert_eq!(remap_tool_map(&rev, 12), vec![1, 2, 3, 4, 12, 11, 10, 9, 8, 7, 6, 5]);
+        assert_eq!(reported_count(Some(8)), Some(8));
+        assert_eq!(reported_count(None), None);
+        assert_eq!(reported_count(Some(17)), None);
+        assert_eq!(reported_count(Some(0)), None);
+        assert_eq!(reported_count(Some(16)), Some(16));
+        assert_eq!(reported_count(Some(-3)), None);
     }
 
     #[test]
     #[optimize(size)]
     fn masks() {
-        assert_eq!(mask_channels(Some(5)), vec![1, 3]);
-        assert_eq!(mask_channels(Some(15)), vec![1, 2, 3, 4]);
-        assert_eq!(mask_channels(Some(16)), Vec::<i64>::new());
-        assert_eq!(mask_channels(None), Vec::<i64>::new());
+        assert_eq!(mask_channels(Some(5), 4), vec![1, 3]);
+        assert_eq!(mask_channels(Some(15), 4), vec![1, 2, 3, 4]);
+        assert_eq!(mask_channels(Some(16), 4), Vec::<i64>::new());
+        assert_eq!(mask_channels(None, 4), Vec::<i64>::new());
+        assert_eq!(mask_channels(Some(16), 8), vec![5]);
+        assert_eq!(mask_channels(Some(0xffff), 16), (1..=16).collect::<Vec<i64>>());
+        assert_eq!(mask_channels(Some(0x1_8001), 16), vec![1, 16]);
+        assert_eq!(mask_channels(Some(-1), 2), vec![1, 2]);
+        assert_eq!(load_dist_var(12), "ifs_load_dist_12");
     }
 
     #[test]

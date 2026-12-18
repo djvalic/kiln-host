@@ -724,8 +724,13 @@ pub fn snapshot(h: &mut Host, eventtime: f64) -> R<Option<PyVal>> {
     if h.pkg_i.ifs.is_some() {
         let s = status(h, "ifs", eventtime)?.unwrap();
         let tm = key(&s, "tool_map")?.clone();
+        // every tool: range(len(s['tool_map']))
+        let n = match &tm {
+            PyVal::Dict(d) => d.len(),
+            _ => 0,
+        };
         let mut tools = Vec::new();
-        for t in 0..4 {
+        for t in 0..n {
             tools.push(getk(&tm, &t.to_string())?.clone());
         }
         let channel = super::ifs::state::ifs(h).channel;

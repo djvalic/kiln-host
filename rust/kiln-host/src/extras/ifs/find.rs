@@ -9,11 +9,10 @@ use kiln_motion::gcode::{Check, GCodeCommand, Num};
 use kiln_motion::CommandError;
 use kiln_serial::log;
 
-use super::model::{IfsError, CHANNELS, FIND_STEP, STATE_FAULT, STATE_READY};
+use super::model::{IfsError, FIND_STEP, STATE_FAULT, STATE_READY};
 use super::ops::{self, T_AFTER, T_BEFORE, T_CUT};
 use super::prim::{self, fmt, OpError};
 use super::run::{self, Fail, Opts};
-use super::serial::fcode;
 use super::state::ifs;
 use super::{mcu, stock};
 use crate::gcode::{cerr, is_internal, CResult};
@@ -64,7 +63,8 @@ pub(super) fn lane_move(h: &mut Host, chan: i64, length: f64, speed: f64, what: 
         let feeder = ifs(h).cfg.feeder_name.clone();
         return prim::run(h, &format!("MANUAL_STEPPER STEPPER={feeder} ENABLE=0"));
     }
-    let cmd = if length > 0. { fcode::feed(chan, length.abs(), speed) } else { fcode::retract(chan, length.abs(), speed) };
+    // the splitter's move format (_fmt_move), as the other F10/F11
+    let cmd = if length > 0. { ifs(h).feed_cmd(chan, length.abs(), speed) } else { ifs(h).retract_cmd(chan, length.abs(), speed) };
     stock::command(h, &cmd)?;
     let (lt, pi) = {
         let c = &ifs(h).cfg;
@@ -135,7 +135,7 @@ fn find_head_slot(h: &mut Host, chans: &[i64]) -> Result<i64, OpError> {
         let mcu = s.is_mcu_mode;
         let held = if mcu { s.mcu_selected } else { s.st("chan").unwrap_or(0) as i64 };
         if held != 0 || mcu {
-            prim::release(h, if held != 0 { held } else { CHANNELS[0] })?;
+            prim::release(h, if held != 0 { held } else { 1 })?;
         }
         prim::track(h, Some("unloading"), Some("unloading"), Some(0));
         let us = ifs(h).cfg.unload_speed;
@@ -308,7 +308,7 @@ fn cmd_find_head_slot(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let s = ifs(h);
     s.head_found = 0;
     s.find_result.clear();
-    let slot = gcmd.get_int("SLOT", Some(Some(0)), int_check(0, CHANNELS[3] as i128))?.unwrap() as i64;
+    let slot = super::get_slot_or_0(h, gcmd, "SLOT", Some(0))?;
     let s = ifs(h);
     if !s.is_mcu_mode && !s.connected {
         return Err(cerr("IFS: not connected"));

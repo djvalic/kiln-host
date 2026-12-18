@@ -52,7 +52,7 @@ use kiln_config::printer::{Object, Printer};
 use kiln_motion::gcode::{Check, GCodeCommand, Num};
 use kiln_serial::log;
 
-use self::model::{IfsError, CHANNELS, LED_GREEN, LED_INTERVAL, LED_RED, MAP_MODES, RECONNECT_INTERVAL, REFILL_MATCHES, TOOLS, TUNE_VARS};
+use self::model::{IfsError, LED_GREEN, LED_INTERVAL, LED_RED, MAP_MODES, MAX_CHANNELS, RECONNECT_INTERVAL, REFILL_MATCHES, TUNE_VARS, UNIT_CHANNELS};
 use self::state::ifs;
 use crate::gcode::{cerr, CResult};
 use crate::load;
@@ -245,10 +245,55 @@ fn internal(msg: String) -> kiln_config::Error {
     kiln_config::Error::internal("Exception", msg)
 }
 
+/// T4..T15: the tool commands IFS._register_tools may add (T0-T3 are
+/// ifs.cfg's macros)
+pub const TOOL_CMDS: [&str; 12] = ["T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15"];
+
+// IFS._sync_tools: T4..T<n-1> while the channel count covers them (T0-T3
+// are ifs.cfg's macros): registered when the count grows, removed when
+// it shrinks. A name defined elsewhere is left to it; only the module's
+// own are removed. A plain IFS registers none.
+#[optimize(size)]
+pub(super) fn sync_tools(h: &mut Host) {
+    let sh = h.printer.shared.clone();
+    for (i, name) in TOOL_CMDS.into_iter().enumerate() {
+        let tool = i + UNIT_CHANNELS as usize;
+        let s = ifs(h);
+        let covered = s.tools().contains(&tool);
+        let mine = s.tool_cmds.contains(&name);
+        if covered && !mine {
+            if h.printer.gcode.register_command(&sh, name, false, false).is_err() {
+                log::info(&format!("ifs: {name} is defined elsewhere, left to it"));
+                continue;
+            }
+            // the new entry: its handler and help (register_command's desc)
+            let _ = h.printer.gcode.set_handler(name, kiln_config::gcode_commands::Cmd::Ported(name));
+            h.printer.gcode.set_help(name, &format!("Load the slot the tool map names for {name}"));
+            ifs(h).tool_cmds.push(name);
+        } else if !covered && mine {
+            let _ = h.printer.gcode.register_command(&sh, name, true, false);
+            ifs(h).tool_cmds.retain(|n| *n != name);
+        }
+    }
+}
+
+// IFS._cmd_tool: T<n> loads the slot the tool map names
+#[optimize(size)]
+fn cmd_tool(h: &mut Host, gcmd: &mut GCodeCommand, tool: usize) -> CResult {
+    let s = ifs(h);
+    if !s.tools().contains(&tool) {
+        return Err(cerr(format!("T{tool}: the IFS has {} channels (T0-T{})", s.count, s.count - 1)));
+    }
+    let slot = s.tool_map[tool];
+    ops::tool_change(h, gcmd, slot)
+}
+
 // IFS._handle_connect
 #[optimize(size)]
 fn handle_connect(h: &mut Host) -> kiln_config::Result<()> {
     h.ifs_load_variables().map_err(internal)?;
+    // [ifs] channels above 4: its tools from the start
+    sync_tools(h);
     let (mode, feeder, selector, head_none) = {
         let c = &ifs(h).cfg;
         (c.mode.clone(), c.feeder_name.clone(), c.selector_name.clone(), c.head_sensor.is_none())
@@ -265,6 +310,13 @@ fn handle_connect(h: &mut Host) -> kiln_config::Result<()> {
         if head_none {
             log::warning("ifs: MCU mode without head_sensor: loads are refused (only the toolhead sensor can stop the feeder)");
         }
+        // One IFS unit driven by Klipper: four channels, no splitter
+        let fixed = ifs(h).cfg.channels_fixed;
+        if let Some(f) = fixed.filter(|f| *f != UNIT_CHANNELS) {
+            log::warning(&format!("ifs: [ifs] channels is {f}, MCU mode has {UNIT_CHANNELS}"));
+        }
+        h.ifs_set_channel_count(UNIT_CHANNELS);
+        h.ifs_check_loaded_count();
         start_status(h);
         return Ok(());
     }
@@ -680,7 +732,10 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "IFS_MAP_MODE" => cmd_map_mode(h, gcmd),
         "IFS_SET_FLUSH" => cmd_set_flush(h, gcmd),
         "IFS_TUNE_RESET" => cmd_tune_reset(h),
-        _ => return None,
+        _ => match TOOL_CMDS.iter().position(|c| *c == name) {
+            Some(i) => cmd_tool(h, gcmd, i + UNIT_CHANNELS as usize),
+            None => return None,
+        },
     })
 }
 
@@ -695,10 +750,22 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
     }
 }
 
-// IFS._get_channel
+// IFS._get_channel: 1..=count
 #[optimize(size)]
-fn get_channel(gcmd: &GCodeCommand, name: &str) -> Result<i64, kiln_motion::CommandError> {
-    Ok(gcmd.get_int(name, None, int_check(1, 4))?.unwrap() as i64)
+pub(super) fn get_channel(h: &mut Host, gcmd: &GCodeCommand, name: &str) -> Result<i64, kiln_motion::CommandError> {
+    let count = ifs(h).count;
+    Ok(gcmd.get_int(name, None, int_check(1, count as i128))?.unwrap() as i64)
+}
+
+/// gcmd.get_int(name, default, minval=0, maxval=self.channels[-1])
+#[optimize(size)]
+pub(super) fn get_slot_or_0(h: &mut Host, gcmd: &GCodeCommand, name: &str, default: Option<i128>) -> Result<i64, kiln_motion::CommandError> {
+    let count = ifs(h).count;
+    let d = match default {
+        Some(v) => Some(Some(v)),
+        None => None,
+    };
+    Ok(gcmd.get_int(name, d, int_check(0, count as i128))?.unwrap() as i64)
 }
 
 // IFS.cmd_IFS_SEND
@@ -732,7 +799,7 @@ fn cmd_status(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
     }
     let s = ifs(h);
     let state = s.st("FFS_state").unwrap();
-    let act = model::decode_activity(Some(state as i64)).0.unwrap_or_default();
+    let act = s.activity().0.unwrap_or_default();
     let version = s.version.clone().unwrap_or_else(|| "None".into());
     let present: Vec<String> = s.present().iter().map(|c| c.to_string()).collect();
     let msg = format!(
@@ -760,7 +827,7 @@ fn cmd_set_current(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_SET_CHANNEL: CHANNEL=0 also ends a blocked tube
 #[optimize(size)]
 fn cmd_set_channel(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = gcmd.get_int("CHANNEL", None, int_check(0, 4))?.unwrap() as i64;
+    let chan = get_slot_or_0(h, gcmd, "CHANNEL", None)?;
     if chan != 0 {
         h.ifs_refuse_blocked()?;
     }
@@ -770,7 +837,7 @@ fn cmd_set_channel(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_SET_COLOR
 #[optimize(size)]
 fn cmd_set_color(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = get_channel(gcmd, "CHANNEL")?;
+    let chan = get_channel(h, gcmd, "CHANNEL")?;
     let color = gcmd.get("COLOR", Some(""))?.unwrap();
     if !color.is_empty() && model::parse_color(&color).is_none() {
         return Err(cerr("IFS_SET_COLOR: COLOR must be #RRGGBB"));
@@ -785,7 +852,7 @@ const TEXT_RULE: &str = "must be at most 64 printable characters, without \" ' \
 // clears the spool's details
 #[optimize(size)]
 fn cmd_set_material(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let slot = gcmd.get_int("SLOT", None, int_check(1, 4))?.unwrap() as i64;
+    let slot = get_channel(h, gcmd, "SLOT")?;
     let mtype = param(gcmd, "TYPE");
     let color = param(gcmd, "COLOR");
     let temp = param(gcmd, "TEMP");
@@ -854,7 +921,7 @@ fn cmd_set_material(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 #[optimize(size)]
 fn cmd_materials(h: &mut Host) -> CResult {
     let mut lines = Vec::new();
-    for c in CHANNELS {
+    for c in ifs(h).channels() {
         let s = ifs(h);
         let m = &s.materials[(c - 1) as usize];
         let (t, col) = (m.mtype.clone().unwrap_or_else(|| "-".into()), m.color.clone().unwrap_or_else(|| "-".into()));
@@ -941,13 +1008,16 @@ fn cmd_led(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 #[optimize(size)]
 fn cmd_map_tool(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if gcmd.get_int("RESET", Some(Some(0)), Check::NONE)?.unwrap() != 0 {
-        ifs(h).tool_map = CHANNELS;
-        h.respond_info("IFS: tool map reset (T0-T3 -> slots 1-4)", true);
+        let s = ifs(h);
+        s.tool_map = s.channels().collect();
+        let n = s.count;
+        h.respond_info(&format!("IFS: tool map reset (T0-T{} -> slots 1-{n})", n - 1), true);
         return Ok(());
     }
-    let tool = gcmd.get_int("TOOL", None, int_check(TOOLS[0] as i128, TOOLS[3] as i128))?.unwrap() as usize;
-    let slot = gcmd.get_int("SLOT", None, int_check(1, 4))?.unwrap() as i64;
-    if slot == CHANNELS[tool] {
+    let count = ifs(h).count;
+    let tool = gcmd.get_int("TOOL", None, int_check(0, count as i128 - 1))?.unwrap() as usize;
+    let slot = get_channel(h, gcmd, "SLOT")?;
+    if slot == tool as i64 + 1 {
         // a tool's own slot is the reset map: no filament check (Kiln
         // 06adefcb)
         ifs(h).tool_map[tool] = slot;
@@ -993,14 +1063,15 @@ fn cmd_map_mode(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         ifs(h).map_mode = mode.clone();
         h.ifs_save_variable("ifs_map_mode", &PyVal::Str(mode.clone()))?;
         if mode == "fixed" {
-            ifs(h).tool_map = CHANNELS;
+            let s = ifs(h);
+            s.tool_map = s.channels().collect();
         } else if h.ifs_map_loaded().is_empty() {
             h.respond_info("IFS: no slot has filament; the map is applied at the next print", true);
         }
     }
     let s = ifs(h);
     let map: Vec<String> = s.tool_map.iter().map(|c| c.to_string()).collect();
-    let msg = format!("IFS: map mode {}; T0-T3 -> slots {}", s.map_mode, map.join(","));
+    let msg = format!("IFS: map mode {}; T0-T{} -> slots {}", s.map_mode, s.count - 1, map.join(","));
     h.respond_info(&msg, true);
     Ok(())
 }
@@ -1015,7 +1086,8 @@ pub(super) fn save_tuned(h: &mut Host, key: &str, var: &str, value: Option<f64>)
         "tube_unload" => t.tube_unload = value,
         "flush" => t.flush = value,
         _ => {
-            let c: usize = var[var.len() - 1..].parse().unwrap_or(1);
+            // int(var.rsplit('_', 1)[1]): the channel after the last _
+            let c: usize = var.rsplit('_').next().and_then(|n| n.parse().ok()).unwrap_or(1);
             t.load_dist[c - 1] = value;
         }
     }
@@ -1048,8 +1120,11 @@ fn cmd_set_flush(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_TUNE_RESET
 #[optimize(size)]
 fn cmd_tune_reset(h: &mut Host) -> CResult {
+    // Load distances of the channels in use and of any other saved one
+    let count = ifs(h).count;
+    let dists: Vec<String> = (1..=MAX_CHANNELS).map(model::load_dist_var).enumerate().filter(|(i, v)| (*i as i64) < count || state::saved(h, v).is_some()).map(|(_, v)| v).collect();
     ifs(h).tuned = state::Tuned::default();
-    for var in TUNE_VARS {
+    for var in TUNE_VARS.iter().copied().chain(dists.iter().map(String::as_str)) {
         h.ifs_save_variable(var, &PyVal::None)?;
     }
     h.respond_info("IFS: tuning reset, swaps use the [ifs] values", true);

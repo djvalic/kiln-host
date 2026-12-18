@@ -9,7 +9,7 @@
 use kiln_serial::log;
 
 use super::mcu::{self, Stop};
-use super::model::{CHANNELS, RUNOUT_SETTLE_TIME, STATE_FAULT, STATE_READY, TOOLS};
+use super::model::{RUNOUT_SETTLE_TIME, STATE_FAULT, STATE_READY};
 use super::prim::{self, OpError};
 use super::run;
 use super::serial::{self, fcode};
@@ -43,7 +43,7 @@ pub fn prefeed_inserted(h: &mut Host, eventtime: f64) {
         return;
     }
     let inserted = s.st("ffs_channels_insert").unwrap_or(0);
-    let chans: Vec<i64> = CHANNELS.iter().copied().filter(|c| inserted >> (c - 1) & 1 != 0).collect();
+    let chans: Vec<i64> = s.mask(Some(inserted as i64));
     if chans.is_empty() {
         return;
     }
@@ -232,7 +232,8 @@ pub fn prefeed_channel(h: &mut Host, chan: i64) -> Result<(), OpError> {
         let c = &ifs(h).cfg;
         (c.prefeed_length, c.prefeed_speed, c.load_timeout, c.poll_interval, c.select_timeout, c.prefeed_backoff, c.unload_timeout)
     };
-    serial::command(h, &fcode::feed(chan, pl, ps))?;
+    let cmd = ifs(h).feed_cmd(chan, pl, ps);
+    serial::command(h, &cmd)?;
     let mut reached = false;
     let end = h.monotonic() + lt;
     loop {
@@ -262,7 +263,8 @@ pub fn prefeed_channel(h: &mut Host, chan: i64) -> Result<(), OpError> {
     prim::wait_ready(h, st, &what)?;
     if reached && pb != 0. {
         prim::track(h, Some("unloading"), Some("unloading"), Some(chan));
-        serial::command(h, &fcode::retract(chan, pb, ps))?;
+        let cmd = ifs(h).retract_cmd(chan, pb, ps);
+        serial::command(h, &cmd)?;
         prim::wait_ready(h, ut, &what)?;
     }
     prim::clear_inserted(h, chan)?;
@@ -358,7 +360,7 @@ pub fn refill_disarm(h: &mut Host, why: &str) {
 #[optimize(size)]
 pub fn refill_map_tools(h: &mut Host, old: i64, new: i64) -> Vec<usize> {
     let s = ifs(h);
-    let moved: Vec<usize> = TOOLS.into_iter().filter(|&t| s.tool_map[t] == old).collect();
+    let moved: Vec<usize> = s.tools().filter(|&t| s.tool_map[t] == old).collect();
     for &t in &moved {
         s.tool_map[t] = new;
     }
@@ -380,7 +382,7 @@ fn refill_swap(h: &mut Host, old: i64, new: i64) {
         script.push(format!("IFS_PREFEED CHANNEL={new}"));
     }
     script.push(format!("IFS_SWAP CHANNEL={new}"));
-    for t in TOOLS {
+    for t in ifs(h).tools() {
         if ifs(h).tool_map[t] == old {
             script.push(format!("IFS_MAP_TOOL TOOL={t} SLOT={new}"));
         }

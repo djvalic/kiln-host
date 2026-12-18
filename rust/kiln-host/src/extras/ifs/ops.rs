@@ -13,7 +13,7 @@ use kiln_motion::CommandError;
 use kiln_serial::log;
 use kiln_template::value::Value;
 
-use super::model::{self, IfsError, CHANNELS, PRIME_AT_PRINT_MARGIN, PURGE_OUT_MARGIN};
+use super::model::{self, IfsError, PRIME_AT_PRINT_MARGIN, PURGE_OUT_MARGIN};
 use super::prim::{self, fmt, OpError};
 use super::run::{self, Fail, Opts};
 use super::state::{self, ifs};
@@ -1017,16 +1017,13 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
     })
 }
 
-// IFS._get_channel
-#[optimize(size)]
-fn get_channel(gcmd: &GCodeCommand, name: &str) -> Result<i64, CommandError> {
-    Ok(gcmd.get_int(name, None, int_check(CHANNELS[0] as i128, CHANNELS[3] as i128))?.unwrap() as i64)
-}
+// IFS._get_channel (mod.rs)
+use super::get_channel;
 
 // IFS.cmd_IFS_SWAP (CHANNEL=), cmd_IFS_LOAD (SLOT=)
 #[optimize(size)]
 fn cmd_swap(h: &mut Host, gcmd: &mut GCodeCommand, name: &str) -> CResult {
-    let chan = get_channel(gcmd, name)?;
+    let chan = get_channel(h, gcmd, name)?;
     tool_change(h, gcmd, chan)
 }
 
@@ -1036,7 +1033,7 @@ fn cmd_swap(h: &mut Host, gcmd: &mut GCodeCommand, name: &str) -> CResult {
 fn cmd_unload(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     h.ifs_refuse_blocked()?;
     let loaded = ifs(h).channel;
-    let slot = gcmd.get_int("SLOT", Some(Some(loaded as i128)), int_check(0, CHANNELS[3] as i128))?.unwrap() as i64;
+    let slot = super::get_slot_or_0(h, gcmd, "SLOT", Some(loaded as i128))?;
     if slot == 0 {
         return Err(cerr("IFS_UNLOAD: nothing loaded; give SLOT="));
     }
@@ -1051,7 +1048,7 @@ fn cmd_unload(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_EJECT: the loaded slot is unloaded first
 #[optimize(size)]
 fn cmd_eject(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let slot = get_channel(gcmd, "SLOT")?;
+    let slot = get_channel(h, gcmd, "SLOT")?;
     if slot == ifs(h).channel {
         let home = require_homed(h, gcmd)?;
         let opts = Opts { op: "eject", target: slot, home, ..Opts::default() };
@@ -1073,7 +1070,7 @@ fn cmd_eject(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_PREFEED
 #[optimize(size)]
 fn cmd_prefeed(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = get_channel(gcmd, "CHANNEL")?;
+    let chan = get_channel(h, gcmd, "CHANNEL")?;
     h.ifs_refuse_blocked()?;
     if chan == ifs(h).channel {
         return Err(cerr(format!("IFS_PREFEED: channel {chan} is loaded in the toolhead")));

@@ -3,7 +3,6 @@
 //! IfsMaterials.get_status (materials_status, printer.ifs_materials),
 //! the slot texts of the replies (_slot_status, _slot_spool_text).
 
-use super::model::{self, CHANNELS, TOOLS};
 use super::state::ifs;
 use crate::printer::Host;
 use crate::pyval::PyVal;
@@ -72,13 +71,13 @@ pub fn temp_text(t: Option<f64>) -> String {
 // IFS.materials_status (IfsMaterials.get_status)
 #[optimize(size)]
 pub fn materials_status(h: &mut Host) -> PyVal {
-    let slots: Vec<(PyVal, PyVal)> = CHANNELS.iter().map(|&c| (PyVal::Str(c.to_string()), slot_status(h, c))).collect();
+    let slots: Vec<(PyVal, PyVal)> = ifs(h).channels().map(|c| (PyVal::Str(c.to_string()), slot_status(h, c))).collect();
     let chan = ifs(h).channel;
     let loaded = if chan != 0 { slot_status(h, chan) } else { PyVal::None };
     let temps = ifs(h).cfg.material_temps.iter().map(|(k, v)| (PyVal::str(k), PyVal::Float(*v))).collect();
     PyVal::dict(vec![
         ("available", PyVal::Bool(true)),
-        ("channel_count", PyVal::Int(CHANNELS.len() as i128)),
+        ("channel_count", PyVal::Int(ifs(h).count as i128)),
         ("slots", PyVal::Dict(slots)),
         ("loaded", loaded),
         ("temperatures", PyVal::Dict(temps)),
@@ -99,7 +98,7 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> Result<PyVal, String> {
         let sel = if s.mcu_selected != 0 { s.mcu_selected } else { s.channel };
         (Some(sel as i128), Some("ready".to_string()), Some(0))
     } else {
-        let (a, c) = model::decode_activity(s.st("FFS_state").map(|v| v as i64));
+        let (a, c) = s.activity();
         (s.st("chan"), a, c)
     };
     if s.busy && s.step_activity.as_ref().is_some_and(|a| !a.is_empty()) && matches!(activity.as_deref(), Some("ready") | None) {
@@ -113,14 +112,15 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> Result<PyVal, String> {
     }
     let backups = s.refill_backups();
     let s = ifs(h);
-    let inserted_list = CHANNELS.iter().map(|c| PyVal::Bool((inserted >> (c - 1)) & 1 != 0)).collect();
-    let pending = model::mask_channels(Some(inserted as i64));
+    let count = s.count;
+    let inserted_list = s.channels().map(|c| PyVal::Bool((inserted >> (c - 1)) & 1 != 0)).collect();
+    let pending = s.mask(Some(inserted as i64));
     let loaded_channels = s.present();
     let i128s = |v: &[i128]| PyVal::List(v.iter().map(|x| PyVal::Int(*x)).collect());
     let t = &s.tuned;
     let tune = PyVal::dict(vec![
         ("speed", opt_f(t.speed)),
-        ("load_dist", PyVal::Dict(CHANNELS.iter().map(|&c| (PyVal::Str(c.to_string()), opt_f(t.load_dist[(c - 1) as usize]))).collect())),
+        ("load_dist", PyVal::Dict(s.channels().map(|c| (PyVal::Str(c.to_string()), opt_f(t.load_dist[(c - 1) as usize]))).collect())),
         ("unload_dist", opt_f(t.unload_dist)),
         ("tube_unload", opt_f(t.tube_unload)),
         ("flush", opt_f(t.flush)),
@@ -140,11 +140,13 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> Result<PyVal, String> {
         ("state", opt_i(s.st("FFS_state"))),
         ("selected", opt_i(selected)),
         ("inserted", PyVal::List(inserted_list)),
-        ("silk", i128s(&s.silk)),
-        ("stall", i128s(&s.stall)),
+        ("silk", i128s(&s.silk[..count as usize])),
+        ("stall", i128s(&s.stall[..count as usize])),
         ("colors", PyVal::List(s.colors().iter().map(opt_s).collect())),
         // FX "module" contract, read by HelixScreen
-        ("channel_count", PyVal::Int(CHANNELS.len() as i128)),
+        ("channel_count", PyVal::Int(count as i128)),
+        // Reported by a splitter in F13, None for a plain IFS
+        ("board_channels", opt_i(s.board_channels.map(|c| c as i128))),
         ("active_channel", opt_i(selected)),
         ("loaded_channels", ints(&loaded_channels)),
         ("pending_insert_channels", ints(&pending)),
@@ -167,7 +169,7 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> Result<PyVal, String> {
             "refill_pending",
             s.refill_pending.map_or(PyVal::None, |(o, b)| PyVal::dict(vec![("slot", PyVal::Int(o as i128)), ("backup", PyVal::Int(b as i128))])),
         ),
-        ("tool_map", PyVal::Dict(TOOLS.iter().map(|&t| (PyVal::Str(t.to_string()), PyVal::Int(s.tool_map[t] as i128))).collect())),
+        ("tool_map", PyVal::Dict(s.tools().map(|t| (PyVal::Str(t.to_string()), PyVal::Int(s.tool_map[t] as i128))).collect())),
         // IFS_FIND_HEAD_SLOT: the last outcome, its slot, a blocked tube
         ("find_result", PyVal::str(&s.find_result)),
         ("head_found", PyVal::Int(s.head_found as i128)),

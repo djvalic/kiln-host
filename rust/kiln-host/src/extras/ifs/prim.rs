@@ -85,10 +85,10 @@ fn int_check(min: i128, max: i128) -> Check {
     Check { minval: Some(Num::I(min)), maxval: Some(Num::I(max)), ..Check::NONE }
 }
 
-// IFS._get_channel
+// IFS._get_channel (mod.rs)
 #[optimize(size)]
-fn get_channel(gcmd: &GCodeCommand) -> Result<i64, CommandError> {
-    Ok(gcmd.get_int("CHANNEL", None, int_check(1, 4))?.unwrap() as i64)
+fn get_channel(h: &mut Host, gcmd: &GCodeCommand) -> Result<i64, CommandError> {
+    super::get_channel(h, gcmd, "CHANNEL")
 }
 
 // IFS._check_stop
@@ -340,7 +340,7 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
 // IFS.cmd_IFS_SELECT
 #[optimize(size)]
 fn cmd_select(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = get_channel(gcmd)?;
+    let chan = get_channel(h, gcmd)?;
     run_op(h, "select", chan, |h| select(h, chan))
 }
 
@@ -348,7 +348,7 @@ fn cmd_select(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // clamps, so it selects first
 #[optimize(size)]
 fn cmd_feed(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = get_channel(gcmd)?;
+    let chan = get_channel(h, gcmd)?;
     refuse_no_head_mcu(h)?;
     let (dl, ds) = {
         let c = &ifs(h).cfg;
@@ -367,7 +367,7 @@ fn cmd_feed(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_RETRACT
 #[optimize(size)]
 fn cmd_retract(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = get_channel(gcmd)?;
+    let chan = get_channel(h, gcmd)?;
     let (dl, ds) = {
         let c = &ifs(h).cfg;
         (c.unload_length, c.unload_speed)
@@ -387,6 +387,6 @@ fn cmd_retract(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // IFS.cmd_IFS_RELEASE
 #[optimize(size)]
 fn cmd_release(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = get_channel(gcmd)?;
+    let chan = get_channel(h, gcmd)?;
     run_op(h, "select", chan, |h| release(h, chan))
 }

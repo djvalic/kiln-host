@@ -12,7 +12,7 @@ use kiln_motion::CommandError;
 use kiln_serial::log;
 
 use super::find::raised;
-use super::model::{mask_channels, IfsError, CHANNELS, TUNE_SPEEDS, TUNE_TUBE_STEPS};
+use super::model::{self, IfsError, TUNE_SPEEDS, TUNE_TUBE_STEPS};
 use super::ops::{self, T_AFTER, T_BEFORE, T_CUT};
 use super::prim::{self, OpError};
 use super::run::{self, Fail, Opts};
@@ -126,7 +126,7 @@ fn tune_check_present(h: &mut Host, chan: i64) -> Result<(), OpError> {
         Err(e) => return Err(e.into()),
     }
     let silk = ifs(h).st("silk_state").map(|v| v as i64);
-    if !mask_channels(silk).contains(&chan) {
+    if !ifs(h).mask(silk).contains(&chan) {
         log::info(&format!("ifs: tune: slot {chan} has no filament at the IFS"));
         return Err(OpError::SlotEmpty(IfsError::new(format!("slot {chan}: no filament at the IFS (did it come out?): put it back, then Retry"), false)));
     }
@@ -394,7 +394,7 @@ fn tune_all(h: &mut Host, chans: &[i64], d: Parts) -> Result<(), OpError> {
                 ifs(h).target_channel = chan;
                 tune_note(h, 0.5 + 0.35 * i as f64 / n as f64, &format!("slot {chan}: measuring the load distance"));
                 let dist = tune_load(h, chan, speed, !(d.speed && chan == first))?;
-                save(h, "load_dist", &format!("ifs_load_dist_{chan}"), kiln_py::round_ndigits(dist, 1))?;
+                save(h, "load_dist", &model::load_dist_var(chan), kiln_py::round_ndigits(dist, 1))?;
             }
         }
         if d.tube && chans.len() >= 2 {
@@ -418,12 +418,11 @@ fn tune_all(h: &mut Host, chans: &[i64], d: Parts) -> Result<(), OpError> {
 // IFS._tune_summary
 #[optimize(size)]
 pub fn tune_summary(h: &mut Host) -> String {
-    let t = &ifs(h).tuned;
+    let s = ifs(h);
+    let t = &s.tuned;
     let set = |v: Option<f64>| v.filter(|x| *x != 0.);
-    let dists: Vec<String> = CHANNELS
-        .iter()
-        .filter_map(|&c| set(t.load_dist[(c - 1) as usize]).map(|d| format!("{c}: {} mm", kiln_py::fmt_f(d, 0))))
-        .collect();
+    let dists: Vec<String> =
+        s.channels().filter_map(|c| set(t.load_dist[(c - 1) as usize]).map(|d| format!("{c}: {} mm", kiln_py::fmt_f(d, 0)))).collect();
     let mm = |v: Option<f64>| set(v).map_or("default".to_string(), |x| format!("{} mm", kiln_py::fmt_f(x, 0)));
     format!(
         "speed {}; load {}; unload {}; tube pull-back {}; flush {}",
@@ -452,7 +451,7 @@ fn tune_channels(h: &mut Host, gcmd: &GCodeCommand) -> Result<Vec<i64>, CommandE
     }
     run::run(h, Opts { wait: false, ..Opts::default() }, |h| super::backend(h).query_status(h).map_err(Fail::Ifs))?;
     let loaded = ifs(h).present();
-    let chan = gcmd.get_int("CHANNEL", Some(Some(0)), int_check(0, CHANNELS[3] as i128))?.unwrap() as i64;
+    let chan = super::get_slot_or_0(h, gcmd, "CHANNEL", Some(0))?;
     if chan != 0 {
         if !loaded.contains(&chan) {
             return Err(cerr(format!("IFS tuning: slot {chan} has no filament")));
@@ -552,7 +551,7 @@ fn cmd_tune(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 // loaded first (a normal load, purged)
 #[optimize(size)]
 fn cmd_tune_unload(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let chan = gcmd.get_int("CHANNEL", Some(Some(0)), int_check(0, CHANNELS[3] as i128))?.unwrap() as i64;
+    let chan = super::get_slot_or_0(h, gcmd, "CHANNEL", Some(0))?;
     let tube = gcmd.get_int("TUBE", Some(Some(0)), Check::NONE)?.unwrap() != 0;
     if ifs(h).channel == 0 || head_in_cmd(h)? == Some(false) {
         if chan == 0 {

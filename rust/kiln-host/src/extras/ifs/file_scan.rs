@@ -10,7 +10,7 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::os::unix::fs::MetadataExt;
 
-use super::model::{self, CHANNELS, FILAMENT_SCAN_BYTES, PRINT_END_STATES, TOOLS};
+use super::model::{self, FILAMENT_SCAN_BYTES, PRINT_END_STATES};
 use super::state::{color_distance, ifs};
 use crate::gcode::CResult;
 use crate::printer::Host;
@@ -114,12 +114,12 @@ fn read_full(f: &mut std::fs::File, buf: &mut [u8]) -> std::io::Result<usize> {
 // '; filament used [mm]' line; every tool without the line, and a tool
 // it leaves out or gives no number for
 #[optimize(size)]
-pub fn used_tools(used: &[String]) -> Vec<usize> {
+pub fn used_tools(used: &[String], tools: std::ops::Range<usize>) -> Vec<usize> {
     let prints = |t: usize| match used.get(t) {
         None => true,
         Some(v) => kiln_py::parse_float(v).map(|x| x > 0.).unwrap_or(true),
     };
-    TOOLS.iter().copied().filter(|&t| used.is_empty() || prints(t)).collect()
+    tools.filter(|&t| used.is_empty() || prints(t)).collect()
 }
 
 /// The file printing now: (klippy's path, where kiln-host reads it)
@@ -179,7 +179,7 @@ impl Host {
         if types.is_empty() && colours.is_empty() {
             return;
         }
-        let printing = used_tools(&used);
+        let printing = used_tools(&used, ifs(self).tools());
         let filament = |t: usize| {
             let mtype = types.get(t).map(|s| kiln_py::strip(s).to_uppercase()).unwrap_or_default();
             let col = colours.get(t).map(|s| kiln_py::strip(s)).unwrap_or("");
@@ -195,8 +195,8 @@ impl Host {
                 [types.get(t).map(String::as_str).unwrap_or(""), colours.get(t).map(String::as_str).unwrap_or("")].into_iter().filter(|x| !x.is_empty()).collect();
             if parts.is_empty() { "no filament named".to_string() } else { parts.join(" ") }
         };
-        let tool_map = ifs(self).tool_map;
-        for slot in CHANNELS {
+        let tool_map = ifs(self).tool_map.clone();
+        for slot in ifs(self).channels() {
             let tools: Vec<usize> = printing.iter().copied().filter(|&t| tool_map[t] == slot).collect();
             for (i, &a) in tools.iter().enumerate() {
                 for &b in &tools[i + 1..] {
@@ -244,13 +244,13 @@ impl Host {
     // returns the loaded slots (none: the map stays)
     #[optimize(size)]
     pub fn ifs_map_loaded(&mut self) -> Vec<i64> {
-        let loaded = model::mask_channels(Some(ifs(self).st("silk_state").unwrap_or(0) as i64));
+        let loaded = ifs(self).present();
         if loaded.is_empty() {
             return loaded;
         }
         let (types, colours, _) = self.ifs_file_filaments();
-        let mut new = [0i64; 4];
-        for t in TOOLS {
+        let mut new = vec![0i64; ifs(self).count as usize];
+        for t in ifs(self).tools() {
             let fallback = loaded[t % loaded.len()];
             if t >= colours.len() && t >= types.len() {
                 new[t] = fallback;
@@ -299,7 +299,7 @@ impl Host {
         let prev = s.zmod_prev.take().unwrap_or_default();
         s.map_mode = prev.clone();
         if prev == "fixed" {
-            s.tool_map = CHANNELS;
+            s.tool_map = s.channels().collect();
         }
         if self.printer.in_shutdown_state {
             return Ok(());
@@ -348,8 +348,8 @@ impl Host {
             super::refill::refill_disarm(self, "the print ended");
         }
         let s = ifs(self);
-        if ended && s.tool_map != CHANNELS {
-            s.tool_map = CHANNELS;
+        if ended && s.tool_map.iter().copied().ne(s.channels()) {
+            s.tool_map = s.channels().collect();
             self.respond_info("IFS: print ended, tool map reset", true);
         }
         Ok(())
@@ -448,10 +448,11 @@ mod tests {
     #[optimize(size)]
     fn used_tools_cases() {
         // "usage: above 0 mm prints; missing or not a number counts"
-        assert_eq!(used_tools(&[]), vec![0, 1, 2, 3]);
-        assert_eq!(used_tools(&v(&["1.5", "0.00", "x"])), vec![0, 2, 3]);
-        assert_eq!(used_tools(&v(&["0", "0", "0", "0"])), Vec::<usize>::new());
-        assert_eq!(used_tools(&v(&["nan", "-1", " 2 ", "1_0"])), vec![2, 3]);
+        assert_eq!(used_tools(&[], 0..4), vec![0, 1, 2, 3]);
+        assert_eq!(used_tools(&v(&["0", "1"]), 0..8), vec![1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(used_tools(&v(&["1.5", "0.00", "x"]), 0..4), vec![0, 2, 3]);
+        assert_eq!(used_tools(&v(&["0", "0", "0", "0"]), 0..4), Vec::<usize>::new());
+        assert_eq!(used_tools(&v(&["nan", "-1", " 2 ", "1_0"]), 0..4), vec![2, 3]);
     }
 
     #[test]

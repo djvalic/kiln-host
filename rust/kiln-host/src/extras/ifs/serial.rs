@@ -107,14 +107,26 @@ fn link(h: &mut Host) -> &mut Link {
 pub struct SerialBackend;
 
 impl Backend for SerialBackend {
-    // IFS._connect_now: open the link and read the version (F19)
+    // IFS._connect_now: open the link, read the version (F19), then F13
+    // for the channel count only (a splitter's channel_count before
+    // anything uses it): the status is first read by the poll, and a bad
+    // reply here is no failed connect
     #[optimize(size)]
     fn connect_now(&self, h: &mut Host) -> Result<String, IfsError> {
         open(h)?;
-        let reply = super::with_mutex(h, |h| request(h, fcode::VERSION))?;
-        let v = reply.rsplit("version:").next().unwrap_or("");
-        ifs(h).version = Some(kiln_py::text::strip_chars(v, " .").to_string());
-        Ok(reply)
+        super::with_mutex(h, |h| {
+            let reply = request(h, fcode::VERSION)?;
+            let v = reply.rsplit("version:").next().unwrap_or("");
+            ifs(h).version = Some(kiln_py::text::strip_chars(v, " .").to_string());
+            match request(h, fcode::STATUS) {
+                Ok(r) => {
+                    let st = model::parse_fields(&r);
+                    h.ifs_update_channel_count(st.iter().find(|(k, _)| k == "channel_count").map(|(_, v)| *v));
+                }
+                Err(e) => kiln_serial::log::info(&format!("ifs: channel count at connect: {}", e.msg)),
+            }
+            Ok(reply)
+        })
     }
     // IFS._close's link part: the fd unregistered and closed
     #[optimize(size)]
@@ -133,24 +145,31 @@ impl Backend for SerialBackend {
         if !st.iter().any(|(k, _)| k == "FFS_state") {
             return Err(IfsError::new("bad F13 reply", false));
         }
+        let cc = st.iter().find(|(k, _)| k == "channel_count").map(|(_, v)| *v);
         ifs(h).last_status = st;
+        // IFS._update_channel_count (self.last_reply is for Python
+        // plugins only: not kept here)
+        h.ifs_update_channel_count(cc);
         Ok(())
     }
     #[optimize(size)]
     fn request(&self, h: &mut Host, cmd: &str) -> Result<String, IfsError> {
         request(h, cmd)
     }
-    // IFS._status_event's F21: the silk and stall counts (a reply without
-    // them keeps the old ones)
+    // IFS._read_counts: F21's silk and stall counters, four numbers of
+    // the active unit on a splitter, stored at that unit's slots (a reply
+    // without them keeps the old ones)
     #[optimize(size)]
     fn poll_counts(&self, h: &mut Host) -> Result<(), IfsError> {
         let reply = request(h, fcode::COUNTS)?;
         let s = ifs(h);
+        let first = (active_unit(s) * model::UNIT_CHANNELS) as usize;
+        let n = model::UNIT_CHANNELS as usize;
         if let Some(v) = model::parse_counts(&reply, "silk", None) {
-            s.silk = v;
+            s.silk[first..first + n].copy_from_slice(&v);
         }
         if let Some(v) = model::parse_counts(&reply, "stall", None) {
-            s.stall = v;
+            s.stall[first..first + n].copy_from_slice(&v);
         }
         Ok(())
     }
@@ -192,6 +211,14 @@ impl Backend for SerialBackend {
     fn push(&self, h: &mut Host, chan: i64, length: f64) -> Result<(), OpError> {
         stock::push(h, chan, length)
     }
+}
+
+// IFS._active_unit: the 0-based unit of the selected channel (F13 chan;
+// a splitter sends commands without C, as F21, to that unit)
+#[optimize(size)]
+fn active_unit(s: &super::state::Ifs) -> i64 {
+    let chan = s.st("chan").unwrap_or(0);
+    if (1..=model::MAX_CHANNELS as i128).contains(&chan) { (chan as i64 - 1) / model::UNIT_CHANNELS } else { 0 }
 }
 
 // IFS._open: os.open, raw 8N1, TCIOFLUSH (dev::tty), register_fd

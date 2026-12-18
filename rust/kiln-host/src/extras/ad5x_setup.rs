@@ -620,7 +620,8 @@ struct Fil {
 #[optimize(size)]
 fn filament_status(h: &mut Host) -> Option<PyVal> {
     let f = filament(h)?;
-    let mats: Vec<(PyVal, PyVal)> = (1..=4).map(|c| (PyVal::str(&c.to_string()), PyVal::opt_str(&ifs(h).materials[c - 1].mtype))).collect();
+    // the module's channels: 4, or more behind a splitter
+    let mats: Vec<(PyVal, PyVal)> = (1..=ifs(h).count as usize).map(|c| (PyVal::str(&c.to_string()), PyVal::opt_str(&ifs(h).materials[c - 1].mtype))).collect();
     let head = head_full(h);
     Some(PyVal::dict(vec![
         ("present", PyVal::List(f.present.iter().map(|&c| PyVal::Int(c as i128)).collect())),
@@ -638,7 +639,7 @@ fn filament(h: &mut Host) -> Option<Fil> {
     }
     // ifs.last_status.get('silk_state') or 0
     let silk = ifs(h).last_status.iter().find(|(k, _)| k == "silk_state").map_or(0, |(_, v)| *v);
-    let present = (1..=4).filter(|c| (silk >> (c - 1)) & 1 != 0).collect();
+    let present = (1..=ifs(h).count).filter(|c| (silk >> (c - 1)) & 1 != 0).collect();
     let head = head_full(h);
     let (slot, how) = head_now(h, head);
     Some(Fil { present, head: slot, how })
@@ -1755,7 +1756,7 @@ fn step_filament(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         return Err(E::Cmd(cerr("No IFS configured")));
     }
     let mut mats: Vec<(i64, String)> = Vec::new();
-    for n in 1..=4 {
+    for n in ifs(h).channels() {
         let Some(val) = param(params, &format!("MATERIAL_{n}")) else { continue };
         let val = py::strip(val);
         if !val.is_empty() && val != "?" && !material_re(val) {
@@ -1767,8 +1768,10 @@ fn step_filament(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         Some(v) if !v.is_empty() => py::strip(v).to_uppercase(),
         _ => "AUTO".into(),
     };
-    if !["AUTO", "KEEP", "0", "1", "2", "3", "4"].contains(&head.as_str()) {
-        return Err(E::Cmd(cerr("HEAD is 1-4, 0 (empty), KEEP or AUTO")));
+    let count = ifs(h).count;
+    let head_ok = ["AUTO", "KEEP", "0"].contains(&head.as_str()) || ifs(h).channels().any(|c| c.to_string() == head);
+    if !head_ok {
+        return Err(E::Cmd(cerr(format!("HEAD is 1-{count}, 0 (empty), KEEP or AUTO"))));
     }
     act(h, "setting_materials", 0);
     for (n, val) in &mats {
@@ -1793,7 +1796,7 @@ fn step_filament(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         s.head_slot = 0;
         s.head_how = "keep".into();
     } else if head != "AUTO" {
-        let slot: i64 = head.parse().expect("1-4");
+        let slot: i64 = head.parse().expect("a channel");
         if blocked {
             // The strand in the tube is this slot's: pull it back
             home(h, false)?;
@@ -1844,7 +1847,7 @@ fn step_filament(h: &mut Host, params: &[(String, String)]) -> SR<()> {
         Some(f) => (f.present.clone(), f.head, f.how),
         None => (Vec::new(), 0, ""),
     };
-    let names: Vec<Option<String>> = (0..4).map(|c| ifs(h).materials[c].mtype.clone()).collect();
+    let names: Vec<Option<String>> = ifs(h).materials.iter().map(|m| m.mtype.clone()).collect();
     let slots = present
         .iter()
         .map(|&c| format!("{c} {}", names[(c - 1) as usize].clone().filter(|n| !n.is_empty()).unwrap_or_else(|| "?".into())))

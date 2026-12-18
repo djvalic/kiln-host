@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use kiln_motion::py::{max2, min2};
 use kiln_serial::log;
 
-use super::model::{IfsError, CHANNELS, MCU_FEED_STEP_TIME, STATE_READY};
+use super::model::{self, IfsError, MCU_FEED_STEP_TIME, STATE_READY, UNIT_CHANNELS};
 use super::prim::{self, fmt, run, OpError};
 use super::state::{self, ifs};
 use super::Backend;
@@ -37,7 +37,7 @@ impl Backend for McuBackend {
         let mut silk_mask = 0i64;
         let mut silk_counts = vec![0i128; 4];
         let mut stall_counts = vec![0i128; 4];
-        for idx in 0..4usize {
+        for idx in 0..UNIT_CHANNELS as usize {
             let chan = idx + 1;
             let read = |h: &mut Host, name: &str| -> Result<Option<f64>, IfsError> {
                 let t = h.monotonic();
@@ -62,14 +62,14 @@ impl Backend for McuBackend {
             }
         }
         let s = ifs(h);
-        s.silk = silk_counts.clone();
-        s.stall = stall_counts;
+        s.silk[..4].copy_from_slice(&silk_counts);
+        s.stall[..4].copy_from_slice(&stall_counts);
         // Like the stock firmware: a spool counts as inserted when it goes
         // in, not while it sits there (none at start), until acknowledged
         if let Some(before) = s.mcu_present {
             let new = silk_mask & !before;
             if new != 0 {
-                let chans: Vec<String> = CHANNELS.iter().filter(|c| new >> (*c - 1) & 1 != 0).map(|c| c.to_string()).collect();
+                let chans: Vec<String> = model::mask_channels(Some(new), UNIT_CHANNELS).iter().map(|c| c.to_string()).collect();
                 let counts: Vec<String> = silk_counts.iter().map(|c| c.to_string()).collect();
                 log::info(&format!("ifs: inserted [{}] (inlets [{}], before mask {before})", chans.join(", "), counts.join(", ")));
             }

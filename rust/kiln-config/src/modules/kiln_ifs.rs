@@ -18,6 +18,9 @@ pub fn register(r: &mut Registry) {
 /// ifs.py BAUDS
 const IFS_BAUDS: [i64; 4] = [9600, 57600, 115200, 230400];
 
+/// ifs.py MAX_CHANNELS (a splitter's four units)
+pub const MAX_CHANNELS: i128 = 16;
+
 /// ifs.py MATERIAL_TEMPS
 const MATERIAL_TEMPS: [(&str, f64); 7] =
     [("PLA", 220.), ("PLA-CF", 220.), ("SILK", 230.), ("TPU", 230.), ("ABS", 250.), ("PETG", 250.), ("PETG-CF", 250.)];
@@ -48,6 +51,11 @@ impl Ifs {
     #[optimize(size)]
     pub fn int(&self, name: &str) -> i64 {
         self.value(name).and_then(PyVal::as_i64).unwrap_or_else(|| panic!("ifs: option {name} is not an int"))
+    }
+    /// An int option's value, None for the option's None
+    #[optimize(size)]
+    pub fn int_opt(&self, name: &str) -> Option<i64> {
+        self.value(name).and_then(PyVal::as_i64)
     }
     /// A boolean option's value
     #[optimize(size)]
@@ -98,6 +106,18 @@ fn ifs_new(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     v.push(("reply_timeout", config.getfloat("reply_timeout").d(2.0).above(0.0).val()?));
     v.push(("poll_interval", config.getfloat("poll_interval").d(0.5).above(0.0).val()?));
     v.push(("status_interval", config.getfloat("status_interval").d(5.0).minval(0.0).val()?));
+    // channels: auto (None: F13's channel_count, else 4) or 1-16
+    let channels = crate::py::lower(kiln_py::strip(&config.get("channels").d("auto").s()?));
+    let fixed = if channels == "auto" {
+        PyVal::None
+    } else {
+        let n = kiln_py::parse_int(&channels).unwrap_or(0);
+        if !(1..=MAX_CHANNELS).contains(&n) {
+            return Err(Error::config(format!("ifs: channels must be auto or 1-{MAX_CHANNELS}")));
+        }
+        PyVal::Int(n as i64)
+    };
+    v.push(("channels", fixed));
     v.push(("load_length", config.getfloat("load_length").d(1000.0).above(0.0).val()?));
     v.push(("load_speed", config.getfloat("load_speed").d(1200.0).above(0.0).val()?));
     v.push(("unload_length", config.getfloat("unload_length").d(60.0).above(0.0).val()?));

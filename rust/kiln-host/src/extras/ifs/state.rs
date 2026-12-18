@@ -7,7 +7,7 @@
 use kiln_config::modules::gcode_macro::Template;
 use kiln_config::modules::kiln_ifs::Ifs as IfsShape;
 
-use super::model::{self, Material, CHANNELS, MAP_MODES, REFILL_MATCHES, SAVED_SOURCES};
+use super::model::{self, Material, MAP_MODES, MAX_CHANNELS, MAX_SLOTS, REFILL_MATCHES, SAVED_SOURCES, UNIT_CHANNELS};
 use crate::gcode::{cerr, CResult};
 use crate::printer::Host;
 use crate::pyval::{self, PyVal};
@@ -26,6 +26,8 @@ pub struct Cfg {
     pub reply_timeout: f64,
     pub poll_interval: f64,
     pub status_interval: f64,
+    /// channels: None auto (F13's channel_count, else 4), or 1-16
+    pub channels_fixed: Option<i64>,
     pub load_length: f64,
     pub load_speed: f64,
     pub unload_length: f64,
@@ -95,6 +97,7 @@ impl Cfg {
             reply_timeout: s.float("reply_timeout"),
             poll_interval: s.float("poll_interval"),
             status_interval: s.float("status_interval"),
+            channels_fixed: s.int_opt("channels"),
             load_length: s.float("load_length"),
             load_speed: s.float("load_speed"),
             unload_length: s.float("unload_length"),
@@ -159,7 +162,8 @@ pub struct Tuned {
     pub unload_dist: Option<f64>,
     pub tube_unload: Option<f64>,
     pub flush: Option<f64>,
-    pub load_dist: [Option<f64>; 4],
+    /// per slot (MAX_CHANNELS: a count change keeps them)
+    pub load_dist: [Option<f64>; MAX_SLOTS],
 }
 
 /// The IFS object's runtime fields (IFS.__init__ "Runtime state" and the
@@ -199,15 +203,30 @@ pub struct Ifs {
     pub runout_holds: i64,
     pub runout_timer: Option<kiln_reactor::Timer<Host>>,
     pub version: Option<String>,
+    /// channel_count in F13 (a splitter), None absent
+    pub board_channels: Option<i64>,
+    /// IFS.tool_cmds: the TOOL_CMDS the module registered
+    pub tool_cmds: Vec<&'static str>,
+    /// IFS.shrink_to, shrink_seen: a lower count seen, in this many F13
+    /// replies in a row
+    pub shrink_to: Option<i64>,
+    pub shrink_seen: i64,
+    /// IFS.count_checked: the loaded slot checked against the first count
+    pub count_checked: bool,
+    /// len(self.channels): channels 1..=count, tools 0..count
+    pub count: i64,
     pub channel: i64,
     pub channel_source: String,
     pub saved_source: Option<String>,
-    pub materials: [Material; 4],
-    pub tool_map: [i64; 4],
+    /// per slot (MAX_CHANNELS)
+    pub materials: [Material; MAX_SLOTS],
+    /// slicer tool n -> channel, one per tool
+    pub tool_map: Vec<i64>,
     pub map_mode: String,
     pub zmod_prev: Option<String>,
     /// last_status (dict order; F13's fields, or MCU mode's five)
     pub last_status: Vec<(String, i128)>,
+    /// per slot (MAX_CHANNELS)
     pub silk: Vec<i128>,
     pub stall: Vec<i128>,
     pub busy: bool,
@@ -257,6 +276,7 @@ impl Ifs {
     #[optimize(size)]
     pub fn new(shape: &IfsShape, mutex: kiln_reactor::Mutex, mcu_dict_version: Option<String>) -> Ifs {
         let cfg = Cfg::from_shape(shape);
+        let count = cfg.channels_fixed.unwrap_or(UNIT_CHANNELS);
         Ifs {
             auto_refill: shape.bool("auto_refill"),
             refill_match: shape.str("refill_match").unwrap_or_else(|| "similar".into()),
@@ -283,16 +303,22 @@ impl Ifs {
             runout_holds: 0,
             runout_timer: None,
             version: None,
+            board_channels: None,
+            tool_cmds: Vec::new(),
+            shrink_to: None,
+            shrink_seen: 0,
+            count_checked: false,
+            count,
             channel: 0,
             channel_source: String::new(),
             saved_source: None,
             materials: Default::default(),
-            tool_map: CHANNELS,
+            tool_map: (1..=count).collect(),
             map_mode: "fixed".into(),
             zmod_prev: None,
             last_status: Vec::new(),
-            silk: vec![0; 4],
-            stall: vec![0; 4],
+            silk: vec![0; MAX_SLOTS],
+            stall: vec![0; MAX_SLOTS],
             busy: false,
             is_ready: false,
             led_enabled: true,
@@ -346,15 +372,54 @@ impl Ifs {
             None => self.last_status.push((key.to_string(), v)),
         }
     }
-    /// mask_channels(self.last_status.get('silk_state'))
+    /// self.channels: 1..=count
+    #[optimize(size)]
+    pub fn channels(&self) -> std::ops::RangeInclusive<i64> {
+        1..=self.count
+    }
+    /// self.tools: 0..count
+    #[optimize(size)]
+    pub fn tools(&self) -> std::ops::Range<usize> {
+        0..self.count as usize
+    }
+    /// IFS._mask: mask_channels(mask, len(self.channels))
+    #[optimize(size)]
+    pub fn mask(&self, mask: Option<i64>) -> Vec<i64> {
+        model::mask_channels(mask, self.count)
+    }
+    /// self._mask(self.last_status.get('silk_state'))
     #[optimize(size)]
     pub fn present(&self) -> Vec<i64> {
-        model::mask_channels(self.st("silk_state").map(|v| v as i64))
+        self.mask(self.st("silk_state").map(|v| v as i64))
     }
-    /// self.colors
+    /// IFS._activity: decode_activity(st.get('FFS_state'), count,
+    /// st.get('chan') or 0)
+    #[optimize(size)]
+    pub fn activity(&self) -> (Option<String>, Option<i64>) {
+        model::decode_activity(self.st("FFS_state").map(|v| v as i64), self.count, self.st("chan").unwrap_or(0) as i64)
+    }
+    /// IFS._fmt_move: L and S of an IFS move; whole numbers (at least 1)
+    /// on a splitter (it reports channel_count, or [ifs] channels is over
+    /// 4): the IFS Jacker drops both when either has a decimal point
+    #[optimize(size)]
+    pub fn fmt_move(&self, v: f64) -> String {
+        model::fmt_move(v, self.board_channels.is_some() || self.count > UNIT_CHANNELS)
+    }
+    /// "F10 C%d L%s S%s" % (chan, self._fmt_move(length),
+    /// self._fmt_move(speed)): feed a lane
+    #[optimize(size)]
+    pub fn feed_cmd(&self, chan: i64, length: f64, speed: f64) -> String {
+        format!("F10 C{chan} L{} S{}", self.fmt_move(length), self.fmt_move(speed))
+    }
+    /// "F11 C%d L%s S%s" with _fmt_move: pull a lane back
+    #[optimize(size)]
+    pub fn retract_cmd(&self, chan: i64, length: f64, speed: f64) -> String {
+        format!("F11 C{chan} L{} S{}", self.fmt_move(length), self.fmt_move(speed))
+    }
+    /// self.colors: the channels in use
     #[optimize(size)]
     pub fn colors(&self) -> Vec<Option<String>> {
-        self.materials.iter().map(|m| m.color.clone()).collect()
+        self.channels().map(|c| self.materials[(c - 1) as usize].color.clone()).collect()
     }
     // IFS._slot_temp
     #[optimize(size)]
@@ -377,26 +442,26 @@ impl Ifs {
     // IFS._refill_candidates
     #[optimize(size)]
     pub fn refill_candidates(&self, chan: i64, present: &[i64]) -> Vec<i64> {
-        refill_candidates(&self.materials, &self.refill_match, self.cfg.refill_color_tolerance, chan, present)
+        refill_candidates(&self.materials, self.count, &self.refill_match, self.cfg.refill_color_tolerance, chan, present)
     }
     // IFS._refill_backups: per slot with filament, the slots that would
     // take over ({str(c): [...]})
     #[optimize(size)]
     pub fn refill_backups(&self) -> Vec<(i64, Vec<i64>)> {
         let present = self.present();
-        CHANNELS.iter().map(|&c| (c, if present.contains(&c) { self.refill_candidates(c, &present) } else { Vec::new() })).collect()
+        self.channels().map(|c| (c, if present.contains(&c) { self.refill_candidates(c, &present) } else { Vec::new() })).collect()
     }
 }
 
 // IFS._refill_candidates: the other slots with filament of chan's
 // material and a matching colour (refill_match), the nearest colour first
 #[optimize(size)]
-pub fn refill_candidates(materials: &[Material; 4], refill_match: &str, tolerance: f64, chan: i64, present: &[i64]) -> Vec<i64> {
+pub fn refill_candidates(materials: &[Material], count: i64, refill_match: &str, tolerance: f64, chan: i64, present: &[i64]) -> Vec<i64> {
     let m = &materials[(chan - 1) as usize];
     let Some(mtype) = m.mtype.as_ref().filter(|t| !t.is_empty()) else { return Vec::new() };
     let rgb = m.color.as_deref().and_then(model::parse_color);
     let mut found: Vec<(f64, i64)> = Vec::new();
-    for c in CHANNELS {
+    for c in 1..=count {
         if c == chan || !present.contains(&c) {
             continue;
         }
@@ -490,6 +555,91 @@ pub fn saved(h: &Host, name: &str) -> Option<PyVal> {
 }
 
 impl Host {
+    // IFS._set_channel_count: channels 1..count, tools T0..T<count-1>;
+    // the tool map keeps its tools, new tools map to their own slot, a
+    // tool aimed at a slot that is gone goes back to its own
+    #[optimize(size)]
+    pub fn ifs_set_channel_count(&mut self, count: i64) {
+        let s = ifs(self);
+        if count == s.count {
+            return;
+        }
+        kiln_serial::log::info(&format!("ifs: {count} channels"));
+        s.count = count;
+        s.tool_map = model::remap_tool_map(&s.tool_map, count);
+        if s.channel > count {
+            // Loaded from a unit that is not on the link now: the record
+            // (ifs_loaded) is kept for when it comes back
+            kiln_serial::log::warning(&format!("ifs: loaded channel {} is beyond the {count} channels", s.channel));
+        }
+        super::sync_tools(self);
+    }
+    // IFS._update_channel_count: from an F13 reply's channel_count (a
+    // splitter), unless [ifs] channels sets the count
+    #[optimize(size)]
+    pub fn ifs_update_channel_count(&mut self, channel_count: Option<i128>) {
+        let s = ifs(self);
+        let reported = model::reported_count(channel_count);
+        if reported != s.board_channels {
+            s.board_channels = reported;
+            if let Some(r) = reported {
+                kiln_serial::log::info(&format!("ifs: the board reports {r} channels"));
+            }
+        }
+        if let Some(fixed) = s.cfg.channels_fixed {
+            if let Some(r) = reported.filter(|r| *r != fixed) {
+                kiln_serial::log::warning(&format!("ifs: [ifs] channels is {fixed} but the board reports {r}"));
+            }
+        } else {
+            self.ifs_apply_count(reported.unwrap_or(UNIT_CHANNELS));
+        }
+        self.ifs_check_loaded_count();
+    }
+    // IFS._apply_count: more channels are used now; fewer never while a
+    // print runs or is paused, else once SHRINK_REPLIES replies in a row
+    // say so
+    #[optimize(size)]
+    pub fn ifs_apply_count(&mut self, count: i64) {
+        if count >= ifs(self).count {
+            let s = ifs(self);
+            (s.shrink_to, s.shrink_seen) = (None, 0);
+            self.ifs_set_channel_count(count);
+            return;
+        }
+        if self.ifs_print_holds_printer() {
+            let s = ifs(self);
+            if s.shrink_to != Some(count) {
+                kiln_serial::log::info(&format!("ifs: the board reports {count} channels; kept at {} during the print", s.count));
+            }
+            (s.shrink_to, s.shrink_seen) = (Some(count), 0);
+            return;
+        }
+        let s = ifs(self);
+        if s.shrink_to == Some(count) {
+            s.shrink_seen += 1;
+        } else {
+            (s.shrink_to, s.shrink_seen) = (Some(count), 1);
+        }
+        if s.shrink_seen >= model::SHRINK_REPLIES {
+            (s.shrink_to, s.shrink_seen) = (None, 0);
+            self.ifs_set_channel_count(count);
+        }
+    }
+    // IFS._check_loaded_count: once, at the first count, a loaded slot
+    // beyond it counts as unknown (ifs_loaded stays saved)
+    #[optimize(size)]
+    pub fn ifs_check_loaded_count(&mut self) {
+        let s = ifs(self);
+        if s.count_checked {
+            return;
+        }
+        s.count_checked = true;
+        if s.channel > s.count {
+            kiln_serial::log::warning(&format!("ifs: saved loaded slot {} is beyond the {} channels: unknown", s.channel, s.count));
+            s.channel = 0;
+            s.channel_source = String::new();
+        }
+    }
     // IFS._load_variables: the loaded channel and slot materials from
     // save_variables (ifs_loaded replaced ifs_channel, ifs_materials
     // replaced ifs_colors: the old ones read when the new are absent).
@@ -512,7 +662,7 @@ impl Host {
             Some(PyVal::Str(t)) => kiln_py::parse_int(t).map(|i| i as i64).unwrap_or(0),
             _ => 0,
         };
-        if !CHANNELS.contains(&s.channel) {
+        if !(0..=MAX_CHANNELS).contains(&s.channel) {
             s.channel = 0;
         }
         let src = get("ifs_loaded_source");
@@ -524,7 +674,8 @@ impl Host {
         let mats = get("ifs_materials");
         let colors = get("ifs_colors");
         match (mats, colors) {
-            (Some(PyVal::List(l) | PyVal::Tuple(l)), _) if l.len() == CHANNELS.len() => {
+            // One entry per slot: 4, or as many as a splitter had
+            (Some(PyVal::List(l) | PyVal::Tuple(l)), _) if (1..=MAX_SLOTS).contains(&l.len()) => {
                 for (slot, m) in s.materials.iter_mut().zip(l.iter()) {
                     let PyVal::Dict(m) = m else { continue };
                     if let Ok(t) = model::parse_material(&saved_text(dict_get(m, "type"))?) {
@@ -550,7 +701,7 @@ impl Host {
                     slot.bed_temp = model::parse_bed_temp(dict_get(m, "bed_temp").unwrap_or(&none)).unwrap_or(None);
                 }
             }
-            (_, Some(PyVal::List(l) | PyVal::Tuple(l))) if l.len() == CHANNELS.len() => {
+            (_, Some(PyVal::List(l) | PyVal::Tuple(l))) if (1..=MAX_SLOTS).contains(&l.len()) => {
                 for (slot, c) in s.materials.iter_mut().zip(l.iter()) {
                     slot.color = model::format_color(&saved_text(Some(c))?);
                 }
@@ -588,7 +739,7 @@ impl Host {
             unload_dist: positive_num(get("ifs_unload_dist")),
             tube_unload: positive_num(get("ifs_tube_unload")),
             flush: positive_num(get("ifs_flush")),
-            load_dist: [1, 2, 3, 4].map(|c| positive_num(get(&format!("ifs_load_dist_{c}")))),
+            load_dist: std::array::from_fn(|i| positive_num(get(&model::load_dist_var(i as i64 + 1)))),
         };
         Ok(())
     }
@@ -602,10 +753,14 @@ impl Host {
         self.run_script_from_command(&format!("SAVE_VARIABLE VARIABLE={name} VALUE=\"{}\"", pyval::repr(value)))
     }
 
-    // IFS._save_materials
+    // IFS._save_materials: the slots in use, and any set slot beyond them
+    // (a unit off the link now keeps its spools)
     #[optimize(size)]
     pub fn ifs_save_materials(&mut self) -> CResult {
-        let v = PyVal::List(ifs(self).materials.iter().map(Material::to_py).collect());
+        let s = ifs(self);
+        let used = s.materials.iter().rposition(Material::any_set).map_or(0, |i| i as i64 + 1);
+        let count = s.count.max(used) as usize;
+        let v = PyVal::List(s.materials[..count].iter().map(Material::to_py).collect());
         self.ifs_save_variable("ifs_materials", &v)
     }
 
@@ -681,7 +836,7 @@ impl Host {
     pub fn ifs_refill_check_backup(&mut self, chan: i64) -> CResult {
         let in_print = self.ifs_in_print();
         let s = ifs(self);
-        if !s.auto_refill || !CHANNELS.contains(&chan) || s.refill_noticed.contains(&chan) || !in_print {
+        if !s.auto_refill || !s.channels().contains(&chan) || s.refill_noticed.contains(&chan) || !in_print {
             return Ok(());
         }
         let present = s.present();
@@ -748,7 +903,7 @@ mod tests {
 
     #[optimize(size)]
     fn backups(materials: &[Material; 4], refill_match: &str, present: &[i64]) -> Vec<Vec<i64>> {
-        CHANNELS.iter().map(|&c| if present.contains(&c) { refill_candidates(materials, refill_match, 40., c, present) } else { Vec::new() }).collect()
+        (1..=4).map(|c| if present.contains(&c) { refill_candidates(materials, 4, refill_match, 40., c, present) } else { Vec::new() }).collect()
     }
 
     // test_ifs.py 18c's match_case (black #1A1A1A and #000000 are 45 apart)
@@ -767,13 +922,13 @@ mod tests {
         assert_eq!(backups(&m, "any", &[1, 2, 3]), vec![vec![2], vec![1], vec![], vec![]]);
         // "refill: no colours on either side: material decides"
         let m = mats([("PLA", None), ("PLA", None), ("PLA", red), ("PLA", None)]);
-        assert_eq!(refill_candidates(&m, "similar", 40., 1, &[2, 3, 4]), vec![2, 4]);
+        assert_eq!(refill_candidates(&m, 4, "similar", 40., 1, &[2, 3, 4]), vec![2, 4]);
         // the nearest colour first, then the slot
         let m = mats([("PLA", Some("#202020")), ("PLA", Some("#101010")), ("PLA", Some("#1F1F1F")), ("PLA", Some("#212121"))]);
-        assert_eq!(refill_candidates(&m, "similar", 40., 1, &[1, 2, 3, 4]), vec![3, 4, 2]);
+        assert_eq!(refill_candidates(&m, 4, "similar", 40., 1, &[1, 2, 3, 4]), vec![3, 4, 2]);
         // an untyped slot has none
         let mut m = mats([("PLA", black); 4]);
         m[0].mtype = None;
-        assert_eq!(refill_candidates(&m, "any", 40., 1, &[1, 2, 3, 4]), Vec::<i64>::new());
+        assert_eq!(refill_candidates(&m, 4, "any", 40., 1, &[1, 2, 3, 4]), Vec::<i64>::new());
     }
 }
