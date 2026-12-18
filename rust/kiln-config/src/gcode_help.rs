@@ -76,7 +76,7 @@ const HELP: &[(&str, &str)] = &[
     ("MANUAL_PROBE", "Start manual probe helper script"),
     ("MANUAL_STEPPER", "Command a manually configured stepper"),
     ("MEASURE_AXES_NOISE", "Measures noise of all enabled accelerometer chips"),
-    ("NOZZLE_GUARD", "Nozzle-hit guard: ENABLE=0|1, SENSITIVITY=low|medium|high or THRESHOLD=g (saved), PRINT_THRESHOLD=g (this print, 0 clears), ARM=1|0 (PRINT_START), no option: report"),
+    ("NOZZLE_GUARD", "Nozzle-hit guard: ENABLE=0|1, SENSITIVITY=low|medium|high or THRESHOLD=g (saved), PRINT_THRESHOLD=g (this print, 0 clears), TIME=s (trip time 0.2-4, saved), ARM=1|0 (PRINT_START), no option: report"),
     ("PID_CALIBRATE", "Run PID calibration test"),
     ("PLAY_MIDI", "Play a MIDI file: FILE="),
     ("PLAY_SOUND", "Play an event's sound: EVENT="),

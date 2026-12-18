@@ -1,6 +1,7 @@
 //! Kiln's klipper/extras/ad5x_resume.py (v1.0.1-next c783e3df; Kiln
 //! v1.1.0's f3dc9ba1, 99dfb98e and d8036831 since stage 8 S0; v1.2.2-fixes
-//! 3633036a: the nozzle guard armed after M24): power-loss
+//! 3633036a: the nozzle guard armed after M24; Kiln 05b05fd4: more than
+//! 4 gcode_position components, E where axis_map says): power-loss
 //! recovery. While an SD print runs its state is taken every `interval`
 //! (the `_tick` timer: virtual_sdcard, gcode_move, the toolhead, heaters,
 //! the part fan, bed_mesh, ifs) under the G-code mutex, between two lines,
@@ -318,10 +319,38 @@ pub fn check_state(st: &PyVal) -> R<Option<String>> {
     if !pos_ok {
         return why("no file position");
     }
-    for (key, n, exact) in [("gcode_position", 4, true), ("homing_origin", 3, false), ("toolhead_position", 3, true), ("axis_maximum", 3, false)] {
+    // gcode_position: X, Y, Z, E and, since Klipper v0.14, any extra axes
+    // (manual_stepper GCODE_AXIS); axis_map says where E is
+    for (key, n, exact) in [("gcode_position", 4, false), ("homing_origin", 3, false), ("toolhead_position", 3, true), ("axis_maximum", 3, false)] {
         if !finite_nums(get(key), n, exact)? {
             return Ok(Some(format!("no {key}")));
         }
+    }
+    let am = get("axis_map");
+    if !matches!(am, PyVal::None) {
+        let ok = match am {
+            PyVal::Dict(m) => m.iter().all(|(k, i)| {
+                matches!(k, PyVal::Str(_))
+                    && match i {
+                        PyVal::Int(i) => *i >= 0,
+                        PyVal::BigInt(b) => !b.starts_with('-'),
+                        _ => false,
+                    }
+            }),
+            _ => false,
+        };
+        if !ok {
+            return why("bad axis_map");
+        }
+    }
+    let PyVal::List(gp) = get("gcode_position") else { unreachable!("checked above") };
+    // ei >= len(gcode_position) or not num(gcode_position[ei])
+    let e_ok = match e_index(st)? {
+        PyVal::Int(i) if i >= 0 && i < gp.len() as i128 => finite_num(&gp[i as usize])?,
+        _ => false,
+    };
+    if !e_ok {
+        return why("no gcode_position E");
     }
     for key in ["time", "speed_factor", "extrude_factor", "speed", "fan"] {
         if !finite_num(get(key))? {
@@ -415,6 +444,19 @@ pub fn check_state(st: &PyVal) -> R<Option<String>> {
         }
     }
     Ok(None)
+}
+
+// ad5x_resume.e_index: where E is in st's gcode_position, by the saved
+// axis_map (Klipper v0.14 can put extra axes before it), else 3
+#[optimize(size)]
+fn e_index(st: &PyVal) -> R<PyVal> {
+    let none = PyVal::None;
+    if let PyVal::Dict(am) = get_or(st, "axis_map", &none)?
+        && let Some(i) = dict_get_str(am, "E")
+    {
+        return Ok(i.clone());
+    }
+    Ok(PyVal::Int(3))
 }
 
 // Ad5xResume._load: a state check_state refuses is logged (and at ready
@@ -703,6 +745,8 @@ pub fn snapshot(h: &mut Host, eventtime: f64) -> R<Option<PyVal>> {
         ("file", PyVal::Str(path)),
         ("position", PyVal::Int(vsd_pos)),
         ("gcode_position", list_of(key(&gm, "gcode_position")?)?),
+        // dict(gm['axis_map']) if 'axis_map' in gm else None
+        ("axis_map", opt_key(&gm, "axis_map")),
         ("homing_origin", list_of(key(&gm, "homing_origin")?)?),
         ("absolute_coordinates", key(&gm, "absolute_coordinates")?.clone()),
         ("absolute_extrude", key(&gm, "absolute_extrude")?.clone()),
@@ -759,8 +803,16 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
     let f = |v: &PyVal| pct_f(v, 4);
     let tp = unpack(getk(st, "toolhead_position")?, 3)?;
     let (tx, ty, tz) = (&tp[0], &tp[1], &tp[2]);
-    let gp = unpack(getk(st, "gcode_position")?, 4)?;
-    let (gx, gy, gz, ge) = (&gp[0], &gp[1], &gp[2], &gp[3]);
+    // gx, gy, gz = st['gcode_position'][:3]
+    let gpv = getk(st, "gcode_position")?;
+    let gp = unpack(&PyVal::List(seq(gpv)?.iter().take(3).cloned().collect()), 3)?.to_vec();
+    let (gx, gy, gz) = (&gp[0], &gp[1], &gp[2]);
+    // ge = st['gcode_position'][e_index(st)]
+    let ge = match e_index(st)? {
+        PyVal::Int(i) if i >= 0 => idx(gpv, usize::try_from(i).unwrap_or(usize::MAX))?.clone(),
+        _ => return exc("kiln_host.Unsupported", "a saved axis_map E that isn't an int >= 0"),
+    };
+    let ge = &ge;
     let ho = getk(st, "homing_origin")?;
     let ho = seq(ho)?;
     let ho = unpack(&PyVal::List(ho.iter().take(3).cloned().collect()), 3)?.to_vec();
@@ -1082,7 +1134,7 @@ mod tests {
         // tools/edge-oracle/kiln/r_resume_cases.py: CPython's check_state
         let cases = pyval::json_loads(include_str!("ad5x_resume_cases.json")).unwrap();
         let PyVal::List(cases) = cases else { panic!("cases") };
-        assert_eq!(cases.len(), 87);
+        assert_eq!(cases.len(), 114);
         for c in &cases {
             let PyVal::Dict(d) = c else { panic!("case") };
             let text = match dict_get_str(d, "state") {
@@ -1097,6 +1149,45 @@ mod tests {
             };
             let want = (dict_get_str(d, "why").unwrap().clone(), dict_get_str(d, "exc").unwrap().clone());
             assert!(got.0.py_eq(&want.0) && got.1.py_eq(&want.1), "{text}: {got:?} != {want:?}");
+        }
+    }
+
+    #[test]
+    #[optimize(size)]
+    fn extra_axes_as_test_ad5x_resume() {
+        // tools/test_ad5x_resume.py (Kiln 05b05fd4): Klipper v0.14's extra
+        // axes (manual_stepper GCODE_AXIS) and states without axis_map
+        let good = pyval::json_loads(include_str!("../../../../data/kiln-fs/r-resume/pd/print_resume.json")).unwrap();
+        let with = |kv: &[(&str, &str)]| {
+            let PyVal::Dict(mut d) = good.clone() else { panic!("state") };
+            for (k, v) in kv {
+                let v = pyval::json_loads(v).unwrap();
+                match d.iter_mut().find(|(n, _)| n.py_eq(&PyVal::str(k))) {
+                    Some(e) => e.1 = v,
+                    None => d.push((PyVal::str(k), v)),
+                }
+            }
+            PyVal::Dict(d)
+        };
+        let am5 = r#"{"X": 0, "Y": 1, "Z": 2, "A": 3, "E": 4}"#;
+        // passes, E by axis_map / index 3
+        for (st, e) in [
+            (with(&[("gcode_position", "[100.0, 100.0, 3.2, 77.0, 412.5]"), ("axis_map", am5)]), 4),
+            (good.clone(), 3),
+            (with(&[("axis_map", "null")]), 3),
+            (with(&[("axis_map", r#"{"X": 0, "Y": 1, "Z": 2, "E": 3}"#)]), 3),
+        ] {
+            assert_eq!(check_state(&st).unwrap(), None, "{st:?}");
+            assert!(e_index(&st).unwrap().py_eq(&PyVal::Int(e)));
+        }
+        // refused
+        for (kv, why) in [
+            (vec![("gcode_position", "[1.0, 2.0, 3.0]")], "no gcode_position"),
+            (vec![("axis_map", r#"{"X": 0, "Y": 1, "Z": 2, "E": 4}"#)], "no gcode_position E"),
+            (vec![("axis_map", r#""XYZE""#)], "bad axis_map"),
+            (vec![("gcode_position", r#"[1.0, 2.0, 3.0, 4.0, "e"]"#), ("axis_map", am5)], "no gcode_position E"),
+        ] {
+            assert_eq!(check_state(&with(&kv)).unwrap().as_deref(), Some(why), "{kv:?}");
         }
     }
 
