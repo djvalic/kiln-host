@@ -11,8 +11,18 @@
 //! 1 s timer would run it ahead; klippy's batch runs reach it or not by
 //! wall time). The IFS refill sound reads printer.ifs's status once ifs
 //! is ported (package I); until then no refill is seen.
+//!
+//! Kiln f77f931f (PlayerWorker): the player is stopped and started by a
+//! thread of its own, as a player still playing takes up to 0.5 s to stop
+//! and the reactor must not wait for it mid-print. The thread spawns and
+//! owns its child (dev::spawn's real processes); printer.ad5x_sound.playing
+//! looks at that child with waitid(WNOWAIT), which doesn't reap it. The
+//! live replay runs each request at once in the reactor thread (its
+//! process model is this thread's; live_replay.py does the same to
+//! klippy's PlayerWorker).
 
 use std::rc::Rc;
+use std::sync::{Arc, Condvar, Mutex};
 
 use kiln_config::configfile::ConfigWrapper;
 use kiln_config::modules::kiln::{self as shape, Plain};
@@ -87,7 +97,7 @@ pub struct Sound {
     pub volume: Volume,
     /// self.events (DEFAULTS' order)
     pub events: Vec<(&'static str, String)>,
-    pub proc: Option<Child>,
+    pub worker: PlayerWorker,
     pub state: Option<String>,
     pub refill: Option<String>,
 }
@@ -139,38 +149,22 @@ impl Sound {
     // AD5XSound.stop
     #[optimize(size)]
     pub fn stop(&mut self) {
-        if let Some(p) = self.proc.as_mut()
-            && p.poll().is_none()
-        {
-            let _ = p.terminate();
-            if p.wait_timeout(0.5).is_none() {
-                let _ = p.kill();
-            }
-        }
-        self.proc = None;
+        self.worker.submit(Req::Stop);
     }
 
-    // AD5XSound._run
+    // AD5XSound._run: the worker stops the one playing, then starts this
+    // one
     #[optimize(size)]
     fn run(&mut self, args: &[&str]) -> bool {
         if !self.speaker || !self.enabled {
             return false;
         }
-        self.stop();
         let mut argv = vec![self.player.clone()];
         argv.extend(args.iter().map(|s| s.to_string()));
         argv.push("--volume".into());
         argv.push(self.volume.str());
-        match spawn::spawn(&Spec::quiet(argv)) {
-            Ok(c) => {
-                self.proc = Some(c);
-                true
-            }
-            Err(e) => {
-                log::info(&format!("ad5x_sound: {}", spawn::py_error(&e, &self.player)));
-                false
-            }
-        }
+        self.worker.submit(Req::Play(argv));
+        true
     }
 
     // AD5XSound.play_file
@@ -190,12 +184,201 @@ impl Sound {
         }
     }
 
+}
+
+// ---- the player's thread (Kiln f77f931f: ad5x_sound.PlayerWorker) ----
+
+/// How long a player has to end after SIGTERM before SIGKILL
+const STOP_WAIT: f64 = 0.5;
+/// How long klippy's exit or restart waits for the worker
+const EXIT_WAIT: f64 = 2.;
+
+/// A request: argv to play, or STOP
+pub enum Req {
+    Play(Vec<String>),
+    Stop,
+}
+
+#[derive(Default)]
+struct PState {
+    /// argv or STOP, not taken yet
+    waiting: Option<Req>,
+    busy: bool,
+    exiting: bool,
+    /// the pid of the player started last (the thread's), until stopped
+    pid: Option<u32>,
+}
+
+type PShared = Arc<(Mutex<PState>, Condvar)>;
+
+/// How the thread logs (through the reactor's async callback)
+type Report = Arc<dyn Fn(String) + Send + Sync>;
+
+/// ad5x_sound.PlayerWorker
+#[derive(Default)]
+pub struct PlayerWorker {
+    shared: PShared,
+    thread: Option<std::thread::JoinHandle<()>>,
+    report: Option<Report>,
+    /// the live replay: requests run in this thread, this is the player
+    inline_proc: Option<Child>,
+}
+
+impl PlayerWorker {
+    // PlayerWorker.submit: never waits
     #[optimize(size)]
-    fn playing(&mut self) -> bool {
-        match self.proc.as_mut() {
-            Some(p) => p.poll().is_none(),
-            None => false,
+    pub fn submit(&mut self, req: Req) {
+        if crate::live::replay::active() {
+            self.run_inline(req);
+            return;
         }
+        let (m, cv) = &*self.shared;
+        let mut g = m.lock().unwrap();
+        if g.exiting {
+            return;
+        }
+        g.waiting = Some(req);
+        if self.thread.is_none() {
+            let shared = self.shared.clone();
+            let report = self.report.clone();
+            match std::thread::Builder::new().name("ad5x_sound".into()).stack_size(64 * 1024).spawn(move || player_run(&shared, report.as_ref())) {
+                Ok(t) => self.thread = Some(t),
+                Err(e) => {
+                    // no thread: nothing plays (logged)
+                    g.waiting = None;
+                    log::info(&format!("ad5x_sound: {e}"));
+                    return;
+                }
+            }
+        }
+        cv.notify_all();
+    }
+
+    // live_replay.py's PlayerWorker.submit: _stop, then Popen, here
+    #[optimize(size)]
+    fn run_inline(&mut self, req: Req) {
+        if self.shared.0.lock().unwrap().exiting {
+            return;
+        }
+        stop_child(&mut self.inline_proc);
+        if let Req::Play(argv) = req {
+            match spawn::spawn(&Spec::quiet(argv.clone())) {
+                Ok(c) => self.inline_proc = Some(c),
+                Err(e) => log::info(&format!("ad5x_sound: {}", spawn::py_error(&e, &argv[0]))),
+            }
+        }
+    }
+
+    // PlayerWorker.playing: the player started last still runs
+    #[optimize(size)]
+    pub fn playing(&mut self) -> bool {
+        if let Some(p) = self.inline_proc.as_mut() {
+            return p.poll().is_none();
+        }
+        let g = self.shared.0.lock().unwrap();
+        g.pid.is_some_and(running)
+    }
+
+    // PlayerWorker.idle: nothing waits or runs (or the timeout)
+    #[optimize(size)]
+    pub fn idle(&self, timeout: f64) -> bool {
+        let (m, cv) = &*self.shared;
+        let end = std::time::Instant::now() + std::time::Duration::from_secs_f64(timeout);
+        let mut g = m.lock().unwrap();
+        while g.waiting.is_some() || g.busy {
+            let now = std::time::Instant::now();
+            if now >= end {
+                return false;
+            }
+            g = cv.wait_timeout(g, end - now).unwrap().0;
+        }
+        true
+    }
+
+    // PlayerWorker.close: klippy's exit or restart, the player stopped
+    // and the thread ended
+    #[optimize(size)]
+    pub fn close(&mut self) {
+        if self.thread.is_some() || self.inline_proc.is_some() {
+            self.submit(Req::Stop);
+        }
+        let done = self.idle(EXIT_WAIT);
+        let (m, cv) = &*self.shared;
+        m.lock().unwrap().exiting = true;
+        cv.notify_all();
+        if let Some(t) = self.thread.take()
+            && done
+        {
+            let _ = t.join();
+        }
+    }
+}
+
+/// waitpid's view without reaping: the child hasn't ended (a child the
+/// thread already reaped: ECHILD, ended)
+#[optimize(size)]
+fn running(pid: u32) -> bool {
+    // SAFETY: a zeroed siginfo_t for waitid(2) to fill
+    let mut si: libc::siginfo_t = unsafe { std::mem::zeroed() };
+    // SAFETY: waitid(2) on our child's pid, WNOWAIT leaves it to be reaped
+    let r = unsafe { libc::waitid(libc::P_PID, pid as libc::id_t, &mut si, libc::WEXITED | libc::WNOHANG | libc::WNOWAIT) };
+    // SAFETY: si_pid of the siginfo waitid filled (0: no state change)
+    r == 0 && unsafe { si.si_pid() } == 0
+}
+
+// PlayerWorker._stop: SIGTERM, up to STOP_WAIT, then SIGKILL and wait
+#[optimize(size)]
+fn stop_child(proc: &mut Option<Child>) {
+    let Some(p) = proc.as_mut() else { return };
+    if p.poll().is_none() {
+        let _ = p.terminate();
+        if p.wait_timeout(STOP_WAIT).is_none() {
+            let _ = p.kill();
+            p.wait();
+        }
+    }
+    *proc = None;
+}
+
+// PlayerWorker._log: through the reactor while it runs
+#[optimize(size)]
+fn player_log(shared: &PShared, rep: Option<&Report>, msg: String) {
+    let exiting = shared.0.lock().unwrap().exiting;
+    match rep {
+        Some(r) if !exiting => r(msg),
+        _ => log::info(&format!("ad5x_sound: {msg}")),
+    }
+}
+
+// PlayerWorker._run
+#[optimize(size)]
+fn player_run(shared: &PShared, rep: Option<&Report>) {
+    let (m, cv) = &**shared;
+    let mut proc: Option<Child> = None;
+    loop {
+        let req = {
+            let mut g = m.lock().unwrap();
+            while g.waiting.is_none() && !g.exiting {
+                g = cv.wait(g).unwrap();
+            }
+            let Some(r) = g.waiting.take() else { return };
+            g.busy = true;
+            r
+        };
+        stop_child(&mut proc);
+        m.lock().unwrap().pid = None;
+        if let Req::Play(argv) = req {
+            match spawn::spawn(&Spec::quiet(argv.clone())) {
+                Ok(c) => {
+                    m.lock().unwrap().pid = Some(c.pid());
+                    proc = Some(c);
+                }
+                Err(e) => player_log(shared, rep, spawn::py_error(&e, &argv[0])),
+            }
+        }
+        let mut g = m.lock().unwrap();
+        g.busy = false;
+        cv.notify_all();
     }
 }
 
@@ -223,7 +406,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         enabled: true,
         volume: Volume::Int(70),
         events: EVENTS.iter().zip(DEFAULTS).map(|(e, d)| (*e, d.to_string())).collect(),
-        proc: None,
+        worker: PlayerWorker::default(),
         state: None,
         refill: None,
     };
@@ -231,6 +414,11 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
     load::on(p, "klippy:connect", handle_load);
     load::on(p, "klippy:ready", |h, _| {
         handle_ready(h);
+        Ok(())
+    });
+    // (Kiln f77f931f) PlayerWorker.close
+    load::on(p, "klippy:disconnect", |h, _| {
+        snd(h).worker.close();
         Ok(())
     });
     load::on(p, "klippy:shutdown", |h, _| {
@@ -251,6 +439,11 @@ fn snd(h: &mut Host) -> &mut Sound {
 // AD5XSound._load
 #[optimize(size)]
 fn handle_load(h: &mut Host, _: &[kiln_config::printer::EventArg]) -> kiln_config::Result<()> {
+    // PlayerWorker(reactor): the thread's log lines go through the
+    // reactor's async callback
+    let ah = h.reactor.async_handle();
+    let rep: Report = Arc::new(move |msg| ah.register_async_callback("ad5x_sound", move |_: &mut Host, _| log::info(&format!("ad5x_sound: {msg}")), kiln_reactor::NOW));
+    snd(h).worker.report = Some(rep);
     let v = h.savevars.as_ref().and_then(|s| s.all.iter().find(|(n, _)| n == VARIABLE).map(|(_, v)| v.clone()));
     let Some(PyVal::Dict(items)) = v else { return Ok(()) };
     let get = |k: &str| items.iter().find(|(n, _)| matches!(n, PyVal::Str(s) if s == k)).map(|(_, v)| v.clone());
@@ -328,12 +521,6 @@ fn watch(h: &mut Host, eventtime: f64) -> f64 {
             s.play_event("refill");
         }
         s.refill = Some(r.unwrap_or_default());
-    }
-    let s = snd(h);
-    if let Some(p) = s.proc.as_mut()
-        && p.poll().is_some()
-    {
-        s.proc = None;
     }
     eventtime + 1.
 }
@@ -479,7 +666,7 @@ fn cmd_sound_setup(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 pub fn get_status(s: &mut Sound) -> PyVal {
     let events = PyVal::Dict(s.events.iter().map(|(k, v)| (PyVal::str(k), PyVal::str(v))).collect());
     let files = PyVal::List(s.files().iter().map(|f| PyVal::str(f)).collect());
-    let playing = s.playing();
+    let playing = s.worker.playing();
     PyVal::dict(vec![
         ("speaker", PyVal::Bool(s.speaker)),
         ("enabled", PyVal::Bool(s.enabled)),
@@ -504,14 +691,34 @@ mod tests {
             enabled: true,
             volume: Volume::Int(70),
             events: EVENTS.iter().zip(DEFAULTS).map(|(e, d)| (*e, d.to_string())).collect(),
-            proc: None,
+            worker: PlayerWorker::default(),
             state: None,
             refill: None,
         }
     }
 
+    #[optimize(size)]
+    fn script(path: &std::path::Path, text: &str) {
+        std::fs::write(path, text).unwrap();
+        std::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+
+    /// The lines a player wrote, once there are n of them (5 s at most)
+    #[optimize(size)]
+    fn lines_when(path: &std::path::Path, n: usize) -> Vec<String> {
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            let l: Vec<String> = std::fs::read_to_string(path).unwrap_or_default().lines().map(str::to_string).collect();
+            if l.len() >= n || std::time::Instant::now() > end {
+                return l;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+
     // test_ad5x_sound.py: M300 / PLAY_MIDI argv (the user's midi/ first),
-    // no speaker, a missing player (logged, not raised), the files list
+    // no speaker, a missing player (logged by the thread, not raised), the
+    // files list
     #[test]
     #[optimize(size)]
     fn sound_files_find_and_player() {
@@ -523,36 +730,97 @@ mod tests {
             std::fs::write(d.join(f), b"").unwrap();
         }
         let log = d.join("argv");
-        let player = d.join("player");
-        std::fs::write(&player, format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> {}\n", log.display())).unwrap();
-        std::fs::set_permissions(&player, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        script(&d.join("player"), &format!("#!/bin/sh\nprintf '%s\\n' \"$*\" >> {}\n", log.display()));
         let mut s = sound(&d, true);
         assert_eq!(s.files(), vec!["a.MIDI", "complete.mid", "mine.mid"]);
         assert_eq!(s.find("../x/complete.mid"), Some(format!("{}/user/complete.mid", d.display())));
         assert_eq!(s.find("a.MIDI"), Some(format!("{}/shipped/a.MIDI", d.display())));
         assert_eq!(s.find(""), None);
-        // the script just written: another test thread's fork can hold it
-        // open for writing a moment (ETXTBSY), so a spawn may be retried
-        let retry = |f: &mut dyn FnMut() -> bool| (0..50).any(|_| f() || (std::thread::sleep(std::time::Duration::from_millis(10)), false).1);
-        assert!(retry(&mut || s.play_file("complete.mid")));
-        let _ = s.proc.as_mut().unwrap().wait();
+        assert!(s.play_file("complete.mid"));
+        assert!(s.worker.idle(5.));
+        lines_when(&log, 1);
+        // this player ends at once: not playing, with no stop (its zombie
+        // seen through waitid, not reaped)
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while s.worker.playing() && std::time::Instant::now() < end {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(!s.worker.playing() && s.worker.shared.0.lock().unwrap().pid.is_some());
         s.volume = Volume::Bool(true);
         s.play_event("error");
-        assert!(retry(&mut || s.run(&["tone", "880", "250"])));
-        let _ = s.proc.as_mut().unwrap().wait();
-        let text = std::fs::read_to_string(&log).unwrap();
-        assert_eq!(text, format!("play {}/user/complete.mid --volume 70\ntone 880 250 --volume True\n", d.display()));
+        assert!(s.run(&["tone", "880", "250"]));
+        assert!(s.worker.idle(5.));
+        let text = lines_when(&log, 2).join("\n");
+        assert_eq!(text, format!("play {}/user/complete.mid --volume 70\ntone 880 250 --volume True", d.display()));
+        s.worker.close();
         // no speaker, sound off: nothing runs
         let mut q = sound(&d, false);
         assert!(!q.run(&["tone", "1", "1"]));
         q.speaker = true;
         q.enabled = false;
         assert!(!q.run(&["tone", "1", "1"]));
-        // a missing player: False (the OSError logged)
+        // a missing player: True, the OSError logged by the thread
         q.enabled = true;
         q.player = d.join("none").to_string_lossy().into_owned();
-        assert!(!q.run(&["tone", "1", "1"]));
-        assert!(q.proc.is_none());
+        assert!(q.run(&["tone", "1", "1"]));
+        assert!(q.worker.idle(5.));
+        assert!(!q.worker.playing());
+        q.worker.close();
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // test_ad5x_sound.py (Kiln f77f931f): a player slow to stop (0.4 s)
+    // or one that ignores SIGTERM (killed at STOP_WAIT): the call returns
+    // at once, the old one ends before the next starts, the status shows
+    // it playing, klippy's exit stops it and ends the thread
+    #[test]
+    #[optimize(size)]
+    fn slow_player_does_not_block() {
+        let d = std::env::temp_dir().join(format!("kiln-ad5x-sound-slow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let slog = d.join("slow.log");
+        let slow = d.join("slow-player");
+        script(&slow, &format!("#!/bin/sh\ntrap 'sleep .4; echo end $1 $2 >> {0}; exit 0' TERM\necho start $1 $2 >> {0}\nwhile :; do sleep .05; done\n", slog.display()));
+        let stubborn = d.join("stubborn-player");
+        script(&stubborn, &format!("#!/bin/sh\ntrap '' TERM\necho start $1 $2 >> {}\nwhile :; do sleep .05; done\n", slog.display()));
+        for player in [&slow, &stubborn] {
+            let _ = std::fs::remove_file(&slog);
+            let mut s = sound(&d, true);
+            s.player = player.to_string_lossy().into_owned();
+            s.run(&["tone", "440", "100"]);
+            lines_when(&slog, 1);
+            let t0 = std::time::Instant::now();
+            s.run(&["tone", "880", "100"]);
+            let took = t0.elapsed().as_secs_f64();
+            assert!(took < 0.05, "{player:?}: the call took {took} s");
+            assert!(s.worker.idle(5.));
+            let lines = lines_when(&slog, if *player == slow { 3 } else { 2 });
+            let want: Vec<&str> = if *player == slow { vec!["start tone 440", "end tone 440", "start tone 880"] } else { vec!["start tone 440", "start tone 880"] };
+            assert_eq!(lines, want, "{player:?}: the old one ended before the next started");
+            assert!(s.worker.playing(), "{player:?}: playing");
+            s.worker.close();
+            assert!(!s.worker.playing(), "{player:?}: stopped at exit");
+            assert!(s.worker.thread.is_none());
+        }
+        // five at once: no queue, one or two play, the newest last
+        let _ = std::fs::remove_file(&slog);
+        let mut s = sound(&d, true);
+        s.player = slow.to_string_lossy().into_owned();
+        for hz in ["100", "200", "300", "400", "500"] {
+            s.run(&["tone", hz, "100"]);
+        }
+        assert!(s.worker.idle(10.));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let lines = lines_when(&slog, 1);
+        let starts = lines.iter().filter(|l| l.starts_with("start")).count();
+        assert!((1..=2).contains(&starts) && s.worker.playing(), "{lines:?}");
+        // the newest wins: the last one started is the last asked
+        assert_eq!(lines.iter().rev().find(|l| l.starts_with("start")).map(String::as_str), Some("start tone 500"), "{lines:?}");
+        s.stop();
+        assert!(s.worker.idle(5.));
+        assert!(!s.worker.playing(), "SOUND_STOP: stopped");
+        s.worker.close();
         let _ = std::fs::remove_dir_all(&d);
     }
 

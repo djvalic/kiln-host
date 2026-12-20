@@ -35,6 +35,18 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
     }
 }
 
+// EdgeHooks._sound_idle (Kiln f77f931f): ad5x_sound's worker has done
+// what it was handed, then a 50 ms pause for its log line
+fn sound_idle(h: &mut Host) -> CResult {
+    let Some(s) = h.pkg_km2.sound.as_ref() else { return Ok(()) };
+    if !s.worker.idle(5.) {
+        return Err(cerr("EDGE_HOOKS: the sound worker is still busy"));
+    }
+    let now = h.monotonic();
+    h.pause(now + 0.05);
+    Ok(())
+}
+
 // EdgeHooks.cmd_EDGE_HOOKS
 fn cmd_edge_hooks(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let ev_err = |e: kiln_config::Error| cerr(e.msg);
@@ -44,13 +56,16 @@ fn cmd_edge_hooks(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         loop {
             let n = std::fs::read_to_string("/tmp/ad5x-sound.log").map(|t| t.lines().count()).unwrap_or(0);
             if n as i128 >= lines {
-                return Ok(());
+                return sound_idle(h);
             }
             if std::time::Instant::now() > end {
                 return Err(cerr(format!("EDGE_HOOKS: {lines} sound lines not written")));
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+    }
+    if gcmd.get_int("SOUND_IDLE", Some(Some(0)), Check::NONE)?.unwrap() != 0 {
+        return sound_idle(h);
     }
     match gcmd.get("SEND", Some(""))?.filter(|s| !s.is_empty()).as_deref() {
         Some("weight") => {

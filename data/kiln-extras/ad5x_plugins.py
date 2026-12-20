@@ -3226,13 +3226,18 @@ class AD5XPlugins:
         self._sync_ifs_mcu(self._write_active())
         return names
     # Commands
-    def _check_idle(self, gcmd):
+    def _check_idle(self, gcmd, doing="switched", why="Klipper restarts"):
         ps = self.printer.lookup_object('print_stats', None)
         if ps is not None and ps.get_status(
                 self.printer.get_reactor().monotonic()).get(
                     'state') in BUSY_STATES:
-            raise gcmd.error("Plugins can't be switched during a print "
-                             "(Klipper restarts)")
+            raise gcmd.error("Plugins can't be %s during a print (%s)"
+                             % (doing, why))
+    def _check_idle_job(self, gcmd, doing):
+        """Install, update, list check: refused while printing or paused.
+        Their end reads every plugin folder in Klipper's own loop, which
+        could hold up a print's moves (MCU "Timer too close")."""
+        self._check_idle(gcmd, doing, "try again once it has ended")
     def _apply(self, gcmd, enable=(), disable=(), restart=None):
         """Write plugins.cfg, restart Moonraker if its parts changed, then
         Klipper (RESTART=0: later). gcmd None: from a background job (root's
@@ -3558,6 +3563,7 @@ class AD5XPlugins:
             fail("Can't run git: %s" % (e,))
         return "fetching the catalog's commit %s" % (commit[:7],)
     def cmd_INSTALL_PLUGIN(self, gcmd):
+        self._check_idle_job(gcmd, "installed")
         name, entry = self._catalog_entry(gcmd)
         enable = gcmd.get_int('ENABLE', 0)
         root = gcmd.get_int('ROOT', 0)
@@ -3673,6 +3679,7 @@ class AD5XPlugins:
     cmd_UPDATE_PLUGIN_CATALOG_help = ("Fetch the newest signed plugin list "
                                       "for this Kiln OS (plugin API 1.17)")
     def cmd_UPDATE_PLUGIN_CATALOG(self, gcmd):
+        self._check_idle_job(gcmd, "checked for updates")
         download = self.catalog_download
         if download is None:
             download = CATALOG_DOWNLOAD if self.catalog_file == CATALOG_FILE \
@@ -3698,6 +3705,7 @@ class AD5XPlugins:
     cmd_UPDATE_PLUGIN_help = ("Update an installed plugin (git pull, or the "
                               "catalog's pinned commit): NAME=")
     def cmd_UPDATE_PLUGIN(self, gcmd):
+        self._check_idle_job(gcmd, "updated")
         name = gcmd.get('NAME').strip().lower()
         d = os.path.join(self.user_dir, name)
         if not os.path.isdir(os.path.join(d, '.git')):

@@ -13,10 +13,10 @@ Either way, Kiln OS starts Python klippy instead whenever kiln-host can't
 run your config and plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-d6ee42ec. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
+f6d0c2e2. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
 this source from v1.3.0-rc3 on: `rust/build.sh rust/kiln-host HOST_DIR`,
 without features, 5836168 bytes, sha256
-`9d850b3a43f6abc1634dc4f54a285cfa735bebfc9d7610816201bf7258db0fb8`.
+`2d9387f61c664e9cbbef2be6e8bfffad2da3f101533583448023944d5818baa2`.
 
 ## What it is
 

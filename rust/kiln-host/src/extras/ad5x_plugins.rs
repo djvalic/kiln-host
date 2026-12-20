@@ -1248,13 +1248,27 @@ fn write_enabled(h: &mut Host, enable: &[String], disable: &[String]) -> Result<
 // AD5XPlugins._check_idle
 #[optimize(size)]
 fn check_idle(h: &mut Host) -> CResult {
+    check_idle_as(h, "switched", "Klipper restarts")
+}
+
+// AD5XPlugins._check_idle_job (Kiln f77f931f): install, update, list
+// check refused while printing or paused (their end reads every plugin
+// folder in the reactor)
+#[optimize(size)]
+fn check_idle_job(h: &mut Host, doing: &str) -> CResult {
+    check_idle_as(h, doing, "try again once it has ended")
+}
+
+// AD5XPlugins._check_idle(gcmd, doing, why)
+#[optimize(size)]
+fn check_idle_as(h: &mut Host, doing: &str, why: &str) -> CResult {
     if h.pstats.is_some() {
         let now = h.monotonic();
         let st = h.print_stats_status(now);
         if let Some(PyVal::Str(s)) = dict_get(&st, "state")
             && BUSY_STATES.contains(&s.as_str())
         {
-            return Err(cerr("Plugins can't be switched during a print (Klipper restarts)"));
+            return Err(cerr(format!("Plugins can't be {doing} during a print ({why})")));
         }
     }
     Ok(())
@@ -1828,6 +1842,7 @@ fn pin(h: &mut Host, d: &str, commit: &str, then: Then, name: &str, action: &str
 // AD5XPlugins.cmd_INSTALL_PLUGIN
 #[optimize(size)]
 fn cmd_install(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
+    check_idle_job(h, "installed")?;
     let (name, entry) = catalog_entry(h, gcmd)?;
     let enable = int_param(gcmd, "ENABLE", 0)? != 0;
     let root = int_param(gcmd, "ROOT", 0)? != 0;
@@ -1973,6 +1988,7 @@ fn installed(h: &mut Host, c: &Install) -> Result<String, String> {
 // AD5XPlugins.cmd_UPDATE_PLUGIN
 #[optimize(size)]
 fn cmd_update(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
+    check_idle_job(h, "updated")?;
     let name = name_param(gcmd)?;
     let p = pl(h);
     let d = pyos::join(&p.user_dir, &name);
@@ -2080,6 +2096,7 @@ fn update(h: &mut Host, from_cmd: bool, name: &str, d: &str, on: bool, reask: bo
 // (catalog-fetch, fetch_catalog); kiln-host only runs it as the job
 #[optimize(size)]
 fn cmd_catalog(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
+    check_idle_job(h, "checked for updates")?;
     let p = pl(h);
     let download = kp::resolve_download(&p.catalog_file, p.catalog_download.as_deref());
     if download.is_empty() {

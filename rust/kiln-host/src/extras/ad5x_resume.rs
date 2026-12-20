@@ -66,6 +66,8 @@ pub struct Ad5xResume {
     pub write_delay: f64,
     pub pending: Option<PyVal>,
     pub timer: Option<Timer<Host>>,
+    /// the state file's writer thread (Kiln resume-nonblock)
+    pub writer: Writer,
 }
 
 // ---- Python operations on the state's values ----
@@ -250,10 +252,16 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             write_delay: WRITE_DELAY,
             pending: None,
             timer: None,
+            writer: Writer::default(),
         }
     };
     super::modules(p).borrow_mut().x.pkg_r.resume = Some(r);
     load::on(p, "klippy:ready", |h, _| ready(h).map_err(|e| kiln_config::Error::internal(e.ty, e.msg)));
+    // (Kiln resume-nonblock) a write under way ends before the next start
+    load::on(p, "klippy:disconnect", |h, _| {
+        disconnect(h);
+        Ok(())
+    });
     load::ported(p, &COMMANDS)?;
     Ok(o)
 }
@@ -490,32 +498,282 @@ fn load_state(h: &mut Host, report: bool) -> R<Option<PyVal>> {
     Ok(None)
 }
 
-// Ad5xResume._write
-#[optimize(size)]
-fn write_state(h: &mut Host, st: &PyVal) {
-    let path = rs(h).state_file.clone();
-    let tmp = format!("{path}.tmp");
-    let r = (|| -> std::io::Result<()> {
-        use std::io::Write;
-        let mut f = std::fs::File::create(&tmp)?;
-        let text = pyval::json_dumps(st).map_err(std::io::Error::other)?;
-        f.write_all(text.as_bytes())?;
-        f.flush()?;
-        f.sync_all()?;
-        std::fs::rename(&tmp, &path)
-    })();
-    if let Err(e) = r {
-        // str(OSError): the file name of the call that failed
-        let name = if std::path::Path::new(&tmp).exists() { &path } else { &tmp };
-        log::info(&format!("ad5x_resume: can't save {path}: {}", kiln_serial::sys::py_oserror(&e, name)));
+// ---- the writer thread ----
+//
+// Kiln resume-nonblock (ad5x_resume.StateWriter): the fsync of the state
+// file can take most of a second on the AD5X eMMC, and in the reactor
+// thread that starved the step queue ("Timer too close"). The state is
+// taken in the reactor; json.dumps, the write, fsync and rename run in a
+// thread of its own. At most one write is under way, a state handed over
+// meanwhile replaces one still waiting, and clear() bumps an epoch: a
+// write of an older epoch drops its file instead of renaming it (the
+// rename happens under the lock clear() takes). The thread's log lines go
+// through the reactor's async callback until klippy's exit. The live
+// replay writes in the reactor thread as before (its trace reads the file
+// after each step).
+
+/// A write (open to rename) that takes longer is logged: a slow eMMC
+const SLOW_WRITE: f64 = 0.3;
+/// How long klippy's exit or restart waits for a write under way
+const FLUSH_TIMEOUT: f64 = 5.;
+
+/// How the writer's thread logs: (level, text)
+type Report = std::sync::Arc<dyn Fn(u8, String) + Send + Sync>;
+
+#[derive(Default)]
+struct WState {
+    /// (epoch, path, state): handed over, not started
+    waiting: Option<(u32, String, PyVal)>,
+    /// a write under way
+    busy: bool,
+    /// bumped by clear()
+    epoch: u32,
+    stopping: bool,
+    /// klippy's exit: the reactor's async callbacks won't run
+    exiting: bool,
+    /// tests: the files renamed into place
+    #[cfg(test)]
+    renamed: u32,
+}
+
+type Shared = std::sync::Arc<(std::sync::Mutex<WState>, std::sync::Condvar)>;
+
+/// ad5x_resume.StateWriter
+#[derive(Default)]
+pub struct Writer {
+    shared: Shared,
+    started: bool,
+    /// the reactor's async callback (None: log here, as tests do)
+    report: Option<Report>,
+    /// tests: a delay in the thread before each write
+    #[cfg(test)]
+    delay: f64,
+}
+
+impl Writer {
+    // StateWriter.submit: returns at once
+    #[optimize(size)]
+    fn submit(&mut self, path: String, st: PyVal) {
+        let (m, cv) = &*self.shared;
+        let mut g = m.lock().unwrap();
+        if g.stopping {
+            return;
+        }
+        g.waiting = Some((g.epoch, path, st));
+        if !self.started {
+            self.started = true;
+            let shared = self.shared.clone();
+            let report = self.report.clone();
+            #[cfg(test)]
+            let delay = self.delay;
+            #[cfg(not(test))]
+            let delay = 0.;
+            // (a small stack: it formats a log line at most)
+            let r = std::thread::Builder::new().name("ad5x_resume-writer".into()).stack_size(64 * 1024).spawn(move || writer_run(&shared, report.as_ref(), delay));
+            if let Err(e) = r {
+                // no thread: written here, as before
+                log::error(&format!("ad5x_resume: no writer thread ({e})"));
+                let job = g.waiting.take().unwrap();
+                g.busy = true;
+                drop(g);
+                write_one(&self.shared, None, job, 0.);
+                return;
+            }
+        }
+        cv.notify_all();
+    }
+
+    // StateWriter.clear: drop what waits and void a write under way; the
+    // caller removes the file
+    #[optimize(size)]
+    fn clear(&self) {
+        let mut g = self.shared.0.lock().unwrap();
+        g.epoch = g.epoch.wrapping_add(1);
+        g.waiting = None;
+    }
+
+    // StateWriter.flush: wait until nothing waits or is under way (or the
+    // timeout); true if all was written
+    #[optimize(size)]
+    fn flush(&self, timeout: f64) -> bool {
+        let (m, cv) = &*self.shared;
+        let end = std::time::Instant::now() + std::time::Duration::from_secs_f64(timeout);
+        let mut g = m.lock().unwrap();
+        while g.waiting.is_some() || g.busy {
+            let now = std::time::Instant::now();
+            if now >= end || !self.started {
+                return false;
+            }
+            g = cv.wait_timeout(g, end - now).unwrap().0;
+        }
+        true
+    }
+
+    // StateWriter.stop: klippy's exit or restart; what is due is written,
+    // then the thread ends (not joined: it ends on its own once flushed)
+    #[optimize(size)]
+    pub fn stop(&self, path: &str) -> bool {
+        self.shared.0.lock().unwrap().exiting = true;
+        let done = self.flush(FLUSH_TIMEOUT);
+        let (m, cv) = &*self.shared;
+        m.lock().unwrap().stopping = true;
+        cv.notify_all();
+        if !done {
+            log::warning(&format!("ad5x_resume: {path} not written within {} s of Klipper's exit", py::fmt_f(FLUSH_TIMEOUT, 0)));
+        }
+        done
     }
 }
 
-// Ad5xResume._remove
+// StateWriter._report: through the reactor while it runs
+#[optimize(size)]
+fn report(shared: &Shared, rep: Option<&Report>, level: u8, text: String) {
+    let exiting = shared.0.lock().unwrap().exiting;
+    match rep {
+        Some(r) if !exiting => r(level, text),
+        _ => log::log(level, &text),
+    }
+}
+
+// StateWriter._run
+#[optimize(size)]
+fn writer_run(shared: &Shared, rep: Option<&Report>, delay: f64) {
+    let (m, cv) = &**shared;
+    loop {
+        let job = {
+            let mut g = m.lock().unwrap();
+            while g.waiting.is_none() && !g.stopping {
+                g = cv.wait(g).unwrap();
+            }
+            let Some(job) = g.waiting.take() else { return };
+            g.busy = true;
+            job
+        };
+        write_one(shared, rep, job, delay);
+    }
+}
+
+// StateWriter._write_one: a temporary file, fsync, rename while the epoch
+// is still the job's; then busy cleared (_run's finally)
+#[optimize(size)]
+fn write_one(shared: &Shared, rep: Option<&Report>, (epoch, path, st): (u32, String, PyVal), delay: f64) {
+    let (m, cv) = &**shared;
+    let start = std::time::Instant::now();
+    if delay > 0. {
+        std::thread::sleep(std::time::Duration::from_secs_f64(delay));
+    }
+    match save(&path, &st, |tmp, path| {
+        let g = m.lock().unwrap();
+        if g.epoch != epoch {
+            // voided by clear(): this older state must not come back
+            return Ok(false);
+        }
+        #[cfg(test)]
+        let mut g = g;
+        #[cfg(test)]
+        {
+            g.renamed += 1;
+        }
+        let r = std::fs::rename(tmp, path).map(|_| true);
+        drop(g);
+        r
+    }) {
+        Err(SaveErr::Os(e)) => report(shared, rep, log::INFO, e),
+        Err(SaveErr::Other(e)) => report(shared, rep, log::ERROR, format!("ad5x_resume: writer: {e}")),
+        Ok(()) => {
+            let took = start.elapsed().as_secs_f64();
+            if took > SLOW_WRITE {
+                report(shared, rep, log::WARNING, format!("ad5x_resume: saving {path} took {} s (slow storage; Klipper went on meanwhile)", py::fmt_f(took, 3)));
+            }
+        }
+    }
+    let mut g = m.lock().unwrap();
+    g.busy = false;
+    cv.notify_all();
+}
+
+enum SaveErr {
+    /// the "can't save" line of an OSError
+    Os(String),
+    /// json.dump's exception (TYPE: msg)
+    Other(String),
+}
+
+// The file operations of Ad5xResume._write / StateWriter._write_one: the
+// tmp file written and synced, then `rename(tmp, path)` (false: not
+// renamed); the tmp file removed unless renamed
+#[optimize(size)]
+fn save(path: &str, st: &PyVal, rename: impl FnOnce(&str, &str) -> std::io::Result<bool>) -> Result<(), SaveErr> {
+    let tmp = format!("{path}.tmp");
+    let mut text_err = None;
+    let r = (|| -> std::io::Result<bool> {
+        use std::io::Write;
+        let mut f = std::fs::File::create(&tmp)?;
+        // json.dump(st, f)
+        let mut text = String::new();
+        if let Err(e) = pyval::json_encode(st, pyval::JSON_DEFAULT, &mut text) {
+            text_err = Some(e.text());
+            return Ok(false);
+        }
+        f.write_all(text.as_bytes())?;
+        f.flush()?;
+        f.sync_all()?;
+        drop(f);
+        rename(&tmp, path)
+    })();
+    let out = match (r, text_err) {
+        (_, Some(e)) => Err(SaveErr::Other(e)),
+        (Ok(_), None) => Ok(()),
+        (Err(e), None) => {
+            // str(OSError): the file name of the call that failed
+            let name = if std::path::Path::new(&tmp).exists() { path } else { &tmp };
+            Err(SaveErr::Os(format!("ad5x_resume: can't save {path}: {}", kiln_serial::sys::py_oserror(&e, name))))
+        }
+    };
+    if std::path::Path::new(&tmp).exists() {
+        // voided by clear(), or a failed write: drop the file
+        let _ = std::fs::remove_file(&tmp);
+    }
+    out
+}
+
+// Ad5xResume._write: in the writer's thread; the live replay's here
+#[optimize(size)]
+fn write_state(h: &mut Host, st: PyVal) {
+    let path = rs(h).state_file.clone();
+    if crate::live::replay::active() {
+        match save(&path, &st, |tmp, path| std::fs::rename(tmp, path).map(|_| true)) {
+            Ok(()) => {}
+            Err(SaveErr::Os(e)) => log::info(&e),
+            Err(SaveErr::Other(e)) => log::error(&format!("ad5x_resume: writer: {e}")),
+        }
+        return;
+    }
+    let r = rs(h);
+    if r.writer.report.is_none() && !r.writer.started {
+        // the thread's log lines: logged in the reactor thread
+        let ah = h.reactor.async_handle();
+        let rep: Report = std::sync::Arc::new(move |level, text| ah.register_async_callback("ad5x_resume", move |_: &mut Host, _| log::log(level, &text), NOW));
+        rs(h).writer.report = Some(rep);
+    }
+    rs(h).writer.submit(path, st);
+}
+
+// Ad5xResume._remove: first the writer's clear(), so a write still under
+// way can't bring the file back
 #[optimize(size)]
 fn remove(h: &mut Host) {
-    rs(h).saved = None;
-    let _ = std::fs::remove_file(&rs(h).state_file);
+    let r = rs(h);
+    r.saved = None;
+    r.writer.clear();
+    let _ = std::fs::remove_file(&r.state_file);
+}
+
+// Ad5xResume._disconnect: exit or restart, the reactor has stopped
+#[optimize(size)]
+fn disconnect(h: &mut Host) {
+    let r = rs(h);
+    r.writer.stop(&r.state_file);
 }
 
 // ---- recording ----
@@ -602,7 +860,7 @@ fn check(h: &mut Host, eventtime: f64) -> R<()> {
             rs(h).to_write = None;
         } else if eventtime >= when {
             let (_, st) = rs(h).to_write.take().unwrap();
-            write_state(h, &st);
+            write_state(h, st);
             // this print's file replaces an older one
             rs(h).saved = None;
         }
@@ -1219,5 +1477,181 @@ mod tests {
         }
         assert!(!PyVal::str("1").py_eq(&PyVal::Int(FORMAT)));
         assert!(!truthy(&PyVal::str("")) && truthy(&PyVal::Float(f64::NAN)) && !truthy(&PyVal::List(vec![])));
+    }
+
+    // ---- the writer thread (Kiln resume-nonblock) ----
+
+    #[optimize(size)]
+    fn tmpdir(name: &str) -> String {
+        let d = std::env::temp_dir().join(format!("kiln-resume-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d.to_str().unwrap().to_string()
+    }
+
+    #[optimize(size)]
+    fn state(n: i128) -> PyVal {
+        PyVal::dict(vec![("format", PyVal::Int(FORMAT)), ("position", PyVal::Int(n)), ("time", PyVal::Float(0.25))])
+    }
+
+    #[optimize(size)]
+    fn renamed(w: &Writer) -> u32 {
+        w.shared.0.lock().unwrap().renamed
+    }
+
+    struct Ctx {
+        reactor: kiln_reactor::Reactor<Ctx>,
+        writer: Writer,
+        path: String,
+        /// how long submit() held the tick, when the next timer ran
+        submit_took: f64,
+        next_at: f64,
+        /// the writer's log lines, as the reactor got them
+        logged: Vec<(u8, String)>,
+    }
+
+    impl kiln_reactor::Root for Ctx {
+        #[optimize(size)]
+        fn reactor(&self) -> &kiln_reactor::Reactor<Ctx> {
+            &self.reactor
+        }
+    }
+
+    // A write that takes 0.8 s (the eMMC fsync of the user's log) doesn't
+    // hold the reactor: the tick returns at once and a timer due 50 ms
+    // later runs on time; the slow write's warning comes through the
+    // reactor's async callback; the file is the state's json.dumps
+    #[test]
+    #[optimize(size)]
+    fn slow_write_does_not_block_the_reactor() {
+        let dir = tmpdir("slow");
+        let path = format!("{dir}/print_resume.json");
+        let reactor = kiln_reactor::Reactor::new(kiln_reactor::Clock::Live);
+        let ah = reactor.async_handle();
+        let rep: Report = std::sync::Arc::new(move |level, text| {
+            ah.register_async_callback(
+                "ad5x_resume",
+                move |c: &mut Ctx, _| {
+                    c.logged.push((level, text));
+                    c.reactor.end();
+                },
+                NOW,
+            )
+        });
+        let mut c = Ctx {
+            reactor,
+            writer: Writer { delay: 0.8, report: Some(rep), ..Writer::default() },
+            path: path.clone(),
+            submit_took: f64::NAN,
+            next_at: f64::NAN,
+            logged: Vec::new(),
+        };
+        let t0 = c.reactor.monotonic();
+        c.reactor.register_timer(
+            "_tick",
+            Rc::new(|c: &mut Ctx, _| {
+                let t = std::time::Instant::now();
+                let p = c.path.clone();
+                c.writer.submit(p, state(7));
+                c.submit_took = t.elapsed().as_secs_f64();
+                NEVER
+            }),
+            NOW,
+        );
+        c.reactor.register_timer(
+            "next",
+            Rc::new(|c: &mut Ctx, _| {
+                c.next_at = c.reactor.monotonic();
+                NEVER
+            }),
+            t0 + 0.05,
+        );
+        // (no warning through the reactor: the test ends, failing)
+        c.reactor.register_timer(
+            "give_up",
+            Rc::new(|c: &mut Ctx, _| {
+                c.reactor.end();
+                NEVER
+            }),
+            t0 + 3.,
+        );
+        kiln_reactor::Reactor::run(&mut c);
+        let late = c.next_at - t0;
+        assert!(c.submit_took < 0.05, "the tick waited {} s for the write", c.submit_took);
+        assert!(late < 0.4, "the next timer ran {late} s after the start");
+        assert_eq!(c.logged.len(), 1);
+        assert_eq!(c.logged[0].0, log::WARNING);
+        let want = format!("ad5x_resume: saving {path} took ");
+        assert!(c.logged[0].1.starts_with(&want) && c.logged[0].1.ends_with(" s (slow storage; Klipper went on meanwhile)"), "{:?}", c.logged);
+        assert!(c.writer.flush(5.));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(7)).unwrap());
+        assert!(!std::path::Path::new(&format!("{path}.tmp")).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // At most one write in flight; states queued meanwhile: only the newest
+    #[test]
+    #[optimize(size)]
+    fn newest_state_wins() {
+        let dir = tmpdir("newest");
+        let path = format!("{dir}/s.json");
+        let mut w = Writer { delay: 0.3, ..Writer::default() };
+        w.submit(path.clone(), state(1));
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        for n in 2..=5 {
+            w.submit(path.clone(), state(n));
+        }
+        assert!(w.flush(5.));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(5)).unwrap());
+        assert_eq!(renamed(&w), 2, "1 in flight, then 5");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // A remove (print end, CLEAR_INTERRUPTED) while an older state is being
+    // written or waits: the file stays removed; a later state is written
+    #[test]
+    #[optimize(size)]
+    fn remove_beats_a_late_write() {
+        let dir = tmpdir("remove");
+        let path = format!("{dir}/s.json");
+        std::fs::write(&path, "old").unwrap();
+        let mut w = Writer { delay: 0.3, ..Writer::default() };
+        w.submit(path.clone(), state(1));
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        w.submit(path.clone(), state(2));
+        // Ad5xResume._remove's order
+        w.clear();
+        let _ = std::fs::remove_file(&path);
+        assert!(!std::path::Path::new(&path).exists());
+        assert!(w.flush(5.));
+        assert!(!std::path::Path::new(&path).exists(), "an older state came back after the remove");
+        assert!(!std::path::Path::new(&format!("{path}.tmp")).exists());
+        assert_eq!(renamed(&w), 0);
+        w.submit(path.clone(), state(3));
+        assert!(w.flush(5.));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(3)).unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // klippy:disconnect: the write waiting is done before stop() returns,
+    // later states are refused; a write past the timeout: false
+    #[test]
+    #[optimize(size)]
+    fn stop_writes_what_is_due() {
+        let dir = tmpdir("stop");
+        let path = format!("{dir}/s.json");
+        let mut w = Writer { delay: 0.2, ..Writer::default() };
+        w.submit(path.clone(), state(1));
+        w.submit(path.clone(), state(2));
+        assert!(w.stop(&path));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(2)).unwrap());
+        w.submit(path.clone(), state(3));
+        assert!(w.flush(1.));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(2)).unwrap());
+        let mut w = Writer { delay: 0.5, ..Writer::default() };
+        w.submit(path.clone(), state(4));
+        assert!(!w.flush(0.1));
+        assert!(w.flush(5.));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
