@@ -14,6 +14,14 @@ pub mod gcode_macro;
 pub mod heaters;
 pub mod heaters_fan;
 pub mod heaters_tables;
+// batch hw: add-on hardware modules
+pub mod hw;
+pub mod hw_probe;
+pub mod hw_eddy;
+pub mod hw_tmc_spi;
+// batch hw2: adc_scaled, ads1x1x, sx1509, z_thermal_adjust,
+// temperature_probe, angle
+pub mod hw2;
 pub mod kiln;
 pub mod kiln_ifs;
 pub mod kiln_plugins;
@@ -38,6 +46,11 @@ pub fn registry() -> Registry {
     misc::register(&mut r);
     kiln::register(&mut r);
     optional::register(&mut r);
+    hw::register(&mut r);
+    hw_probe::register(&mut r);
+    hw_eddy::register(&mut r);
+    hw_tmc_spi::register(&mut r);
+    hw2::register(&mut r);
     r
 }
 

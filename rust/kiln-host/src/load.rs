@@ -80,27 +80,32 @@ pub struct Build {
 }
 
 /// The build context of a printer being loaded
+#[optimize(size)]
 pub fn build(p: &Printer) -> Rc<RefCell<Build>> {
     let h = p.host.clone().expect("kiln-host: no build context");
     h.downcast::<RefCell<Build>>().unwrap_or_else(|_| panic!("kiln-host: the printer's host is not kiln-host's"))
 }
 
 /// The Host of a runtime event's context
+#[optimize(size)]
 pub fn host_of(cx: &mut dyn Any) -> &mut Host {
     cx.downcast_mut::<Host>().expect("kiln-host: a runtime event sent without the host")
 }
 
 /// A kiln-host limit met while loading (not klippy's error): exit 3
+#[optimize(size)]
 pub fn not_ported(msg: impl Into<String>) -> Error {
     Error { kind: kiln_config::ErrorKind::NotPorted, msg: format!("kiln-host: {} {}", msg.into(), kiln_config::error::NOT_PORTED) }
 }
 
 /// printer.register_event_handler(event, f) for a runtime handler
+#[optimize(size)]
 pub fn on(p: &mut Printer, event: &str, f: fn(&mut Host, &[EventArg]) -> Result<()>) {
     p.register_ctx_event_handler(event, Rc::new(move |cx, args| f(host_of(cx), args).map(|_| None)));
 }
 
 /// The same with a closure (a handler that keeps an index or a name)
+#[optimize(size)]
 pub fn on_with(p: &mut Printer, event: &str, f: impl Fn(&mut Host, &[EventArg]) -> Result<()> + 'static) {
     p.register_ctx_event_handler(event, Rc::new(move |cx, args| f(host_of(cx), args).map(|_| None)));
 }
@@ -110,12 +115,14 @@ pub fn on_with(p: &mut Printer, event: &str, f: impl Fn(&mut Host, &[EventArg]) 
 /// of MCU `mcu_index` (`mcu_index(p, name)`), where the Python constructs
 /// it (setup_pin, the object's __init__): the callbacks' order is
 /// klippy's. Config time only (inside a module's load_config).
+#[optimize(size)]
 pub fn register_gen(p: &Printer, mcu_index: usize, obj: Rc<dyn McuObject>) {
     build(p).borrow_mut().register_gen(mcu_index, obj);
 }
 
 /// The number of config callbacks on each MCU so far: a mark for
 /// `register_gen_at`
+#[optimize(size)]
 pub fn gen_marks(p: &Printer) -> Vec<usize> {
     build(p).borrow().gens.iter().map(|g| g.len()).collect()
 }
@@ -123,6 +130,7 @@ pub fn gen_marks(p: &Printer) -> Vec<usize> {
 /// `register_gen` at a mark taken earlier: an object klippy constructed
 /// before the ones a shape's later setup_pin made (temperature_fan's Fan
 /// before its sensor's MCU_adc); the mark moves past it
+#[optimize(size)]
 pub fn register_gen_at(p: &Printer, mcu_index: usize, marks: &mut [usize], obj: Rc<dyn McuObject>) {
     let b = build(p);
     let mut b = b.borrow_mut();
@@ -132,11 +140,13 @@ pub fn register_gen_at(p: &Printer, mcu_index: usize, marks: &mut [usize], obj: 
 }
 
 /// The index of an MCU by name ("mcu", "eboard", ...; McuPin.mcu)
+#[optimize(size)]
 pub fn mcu_index(p: &Printer, name: &str) -> Result<usize> {
     build(p).borrow().chip(name)
 }
 
 /// set_handler for commands the port implements under their own name
+#[optimize(size)]
 pub fn ported(p: &mut Printer, cmds: &[&'static str]) -> Result<()> {
     for c in cmds {
         p.gcode.set_handler(c, Cmd::Ported(c))?;
@@ -145,6 +155,7 @@ pub fn ported(p: &mut Printer, cmds: &[&'static str]) -> Result<()> {
 }
 
 /// A command error from a runtime handler as klippy's exception
+#[optimize(size)]
 pub fn cmd_err(e: kiln_motion::CommandError) -> Error {
     if crate::gcode::is_internal(&e) {
         return Error::internal("Exception", e.0.trim_start_matches(crate::gcode::INTERNAL).to_string());
@@ -153,6 +164,7 @@ pub fn cmd_err(e: kiln_motion::CommandError) -> Error {
 }
 
 impl Build {
+    #[optimize(size)]
     pub fn new(start_args: StartArgs, reactor: HostReactor) -> Build {
         let mgr: &'static SteppersyncMgr = Box::leak(Box::new(SteppersyncMgr::new()));
         let w = Rc::new(Guarded::new(Shared {
@@ -195,11 +207,13 @@ impl Build {
     }
 
     /// The index of an MCU by its name (klippy's MCU order)
+    #[optimize(size)]
     pub fn chip(&self, name: &str) -> Result<usize> {
         self.chips.iter().position(|c| c == name).ok_or_else(|| not_ported(format!("pin chip '{name}' is not an MCU")))
     }
 
     /// mcu.register_config_callback(obj._build_config) on MCU `mcu`
+    #[optimize(size)]
     pub fn register_gen(&mut self, mcu: usize, obj: Rc<dyn McuObject>) {
         self.gens[mcu].push(Gen::Obj(obj));
     }
@@ -210,6 +224,7 @@ impl Build {
     /// stepper_enable and force_move registration), rail endstops
     /// (MCU_endstop with its first MCU_trsync) and the trsyncs
     /// TriggerDispatch.add_stepper adds on other MCUs.
+    #[optimize(size)]
     pub fn sync_steppers(&mut self, p: &mut Printer) -> Result<()> {
         let st = sstepper::state(p);
         let all = st.borrow().mcu_objects.clone();
@@ -234,6 +249,7 @@ impl Build {
     /// pins.setup_pin('endstop') on an MCU: MCU_endstop.__init__ (its
     /// TriggerDispatch's MCU_trsync), and query_endstops.register_endstop
     /// when it has a name
+    #[optimize(size)]
     fn add_endstop(&mut self, p: &mut Printer, obj: &Object, name: Option<&str>) -> Result<()> {
         let e = self.x.pkg_m1.endstops.len();
         match obj.downcast_ref::<McuPin>() {
@@ -246,6 +262,12 @@ impl Build {
                 trsync_shutdown_handler(p, first);
                 self.x.pkg_m1.endstops.push(Endstop::Mcu(es));
             }
+            None if obj.downcast_ref::<kiln_config::modules::motion::VirtualEndstop>().is_some_and(|v| {
+                v.inner.as_ref().is_some_and(|i| i.downcast_ref::<kiln_config::modules::probe::HomingViaProbe>().is_some())
+            }) =>
+            {
+                self.x.pkg_m1.endstops.push(Endstop::Probe)
+            }
             None => self.x.pkg_m1.endstops.push(Endstop::Other(format!("the endstop of {} (not an MCU pin)", name.unwrap_or("?")))),
         }
         self.endstop_objs.push((obj.clone(), e));
@@ -257,6 +279,7 @@ impl Build {
     }
 
     /// TriggerDispatch.add_stepper's new MCU_trsync on another MCU
+    #[optimize(size)]
     fn add_trsync(&mut self, p: &mut Printer, obj: &Object, mcu_name: &str) -> Result<()> {
         let e = self.endstop_index(obj)?;
         let mcu = self.chip(mcu_name)?;
@@ -268,6 +291,7 @@ impl Build {
     }
 
     /// The index in pkg_m1.endstops of an endstop config object
+    #[optimize(size)]
     pub fn endstop_index(&self, obj: &Object) -> Result<usize> {
         self.endstop_objs
             .iter()
@@ -278,6 +302,7 @@ impl Build {
 
     /// The trsyncs' steppers (TriggerDispatch.add_stepper, kiln-config's
     /// record) built so far (a stepper is logged before it is added)
+    #[optimize(size)]
     fn endstop_steppers(&mut self, p: &Printer) {
         let st = sstepper::state(p);
         for (obj, e) in &self.endstop_objs {
@@ -294,6 +319,7 @@ impl Build {
     }
 
     /// A rail's runtime part (GenericPrinterRail)
+    #[optimize(size)]
     fn rail(&self, rc: &PrinterRail) -> Result<Rail> {
         let mut steppers = Vec::new();
         for s in &rc.steppers {
@@ -319,6 +345,7 @@ impl Build {
         })
     }
 
+    #[optimize(size)]
     fn add_stepper(&mut self, p: &mut Printer, sc: &sstepper::McuStepper, enable: &Object) -> Result<()> {
         let mcu = self.chip(&sc.mcu)?;
         let idx;
@@ -424,6 +451,7 @@ impl Build {
         Ok(())
     }
 
+    #[optimize(size)]
     pub(crate) fn stepper_index(&self, name: &str) -> Result<usize> {
         self.w.borrow().stepper_by_name(name).ok_or_else(|| not_ported(format!("stepper {name} not built")))
     }
@@ -431,6 +459,7 @@ impl Build {
     /// The toolhead (kiln-motion's planner, its Config filled from the
     /// typed values), the trapqs in motion_queuing's order, the
     /// kinematics' steppers and the extruder stepper.
+    #[optimize(size)]
     fn build_motion(&mut self, p: &mut Printer) -> Result<()> {
         let th = p.lookup::<ToolHeadConfig>("toolhead")?;
         if th.kin_name != "corexy" && th.kin_name != "cartesian" {
@@ -483,8 +512,9 @@ impl Build {
                 w2.borrow_mut().check_active_all(step_gen_time, &r2);
             }));
         }
-        // corexy.py / cartesian.py: the rails' steppers' itersolve, then
-        // the toolhead's trapq on each
+        // corexy.py / cartesian.py (v0.14): the rails' steppers' itersolve,
+        // cartesian_stepper_alloc by coefficients, then the toolhead's trapq
+        // on each
         for rc in &th.kin.rails {
             let rail = self.rail(rc)?;
             self.rails.push(rail);
@@ -494,11 +524,11 @@ impl Build {
             for (r, rail) in self.rails.iter().enumerate() {
                 for &s in &rail.steppers {
                     let sk = match (th.kin_name.as_str(), r) {
-                        ("corexy", 0) => StepperKinematics::corexy('+'),
-                        ("corexy", 1) => StepperKinematics::corexy('-'),
-                        (_, 2) => StepperKinematics::cartesian('z'),
-                        (_, 0) => StepperKinematics::cartesian('x'),
-                        _ => StepperKinematics::cartesian('y'),
+                        ("corexy", 0) => StepperKinematics::cartesian([1., 1., 0.]),
+                        ("corexy", 1) => StepperKinematics::cartesian([1., -1., 0.]),
+                        (_, 2) => StepperKinematics::cartesian([0., 0., 1.]),
+                        (_, 0) => StepperKinematics::cartesian([1., 0., 0.]),
+                        _ => StepperKinematics::cartesian([0., 1., 0.]),
                     };
                     ww.steppers[s].setup_itersolve(sk);
                 }
@@ -553,7 +583,8 @@ impl Build {
 
 /// MCU_trsync.__init__: register_event_handler("klippy:shutdown",
 /// self._shutdown)
-fn trsync_shutdown_handler(p: &mut Printer, t: Rc<McuTrsync>) {
+#[optimize(size)]
+pub fn trsync_shutdown_handler(p: &mut Printer, t: Rc<McuTrsync>) {
     on_with(p, "klippy:shutdown", move |_, _| {
         t.shutdown();
         Ok(())
@@ -562,6 +593,7 @@ fn trsync_shutdown_handler(p: &mut Printer, t: Rc<McuTrsync>) {
 
 /// kiln-motion's Config from the toolhead's and the extruder's typed
 /// config: the values as Python's repr (they parse back to the same bits)
+#[optimize(size)]
 fn motion_config(th: &ToolHeadConfig, ext: Option<&PrinterExtruder>) -> kiln_motion::config::Config {
     let r = kiln_motion::py::repr;
     let mut c = kiln_motion::config::Config::default();
@@ -593,6 +625,7 @@ fn motion_config(th: &ToolHeadConfig, ext: Option<&PrinterExtruder>) -> kiln_mot
 /// dictionary and clock, and their connect/shutdown/disconnect handlers
 /// (mcu.py MCU._connect, _shutdown, _disconnect: one for all MCUs, as they
 /// register one after the other).
+#[optimize(size)]
 pub fn mcu_add_printer_objects(p: &mut Printer, config: &ConfigWrapper) -> Result<()> {
     (p.registry.add_shape("mcu"))(p, config)?;
     // configfile's SAVE_CONFIG, registered before any section (pkg_m)
@@ -678,6 +711,7 @@ pub fn mcu_add_printer_objects(p: &mut Printer, config: &ConfigWrapper) -> Resul
 }
 
 // extras/error_mcu.py PrinterMCUError (its analyze_shutdown handler)
+#[optimize(size)]
 pub fn error_mcu_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("error_mcu").load_config.unwrap())(p, config)?;
     // ---- L ----
@@ -729,6 +763,7 @@ pub fn error_mcu_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<
 }
 
 // stepper_enable.PrinterStepperEnable.__init__
+#[optimize(size)]
 pub fn stepper_enable_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("stepper_enable").load_config.unwrap())(p, config)?;
     ported(p, &["M18", "M84"])?;
@@ -738,6 +773,7 @@ pub fn stepper_enable_load_config(p: &mut Printer, config: &ConfigWrapper) -> Re
 }
 
 // force_move.ForceMove.__init__
+#[optimize(size)]
 pub fn force_move_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let fm = smotion::force_move_config(p, config)?;
     if fm.enable_force_move {
@@ -745,15 +781,16 @@ pub fn force_move_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result
     }
     let b = build(p);
     let mut b = b.borrow_mut();
-    // motion_queuing.allocate_trapq(); itersolve cartesian 'x'
+    // motion_queuing.allocate_trapq(); cartesian_stepper_alloc(1., 0., 0.)
     let trapq = TrapQ::new();
     b.pending_trapqs.push(trapq.clone());
-    let sk = StepperKinematics::cartesian('x');
+    let sk = StepperKinematics::cartesian([1., 0., 0.]);
     b.force_move = Some(ForceMove { enabled: fm.enable_force_move, trapq, sk, steppers: Vec::new() });
     Ok(Rc::new(fm))
 }
 
 // input_shaper.InputShaper.__init__ (the steppers at klippy:connect)
+#[optimize(size)]
 pub fn input_shaper_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let is = smotion::input_shaper_config(p, config)?;
     let mut shapers = Vec::new();
@@ -770,6 +807,7 @@ pub fn input_shaper_load_config(p: &mut Printer, config: &ConfigWrapper) -> Resu
 }
 
 // gcode_move.GCodeMove.__init__: its commands and event handlers
+#[optimize(size)]
 pub fn gcode_move_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("gcode_move").load_config.unwrap())(p, config)?;
     ported(
@@ -817,6 +855,7 @@ pub fn gcode_move_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result
 
 // toolhead.add_printer_objects: the toolhead's runtime after its config
 // (kinematics steppers), the extruders, then the modules it loads
+#[optimize(size)]
 pub fn toolhead_add_printer_objects(p: &mut Printer, config: &ConfigWrapper) -> Result<()> {
     let b = build(p);
     smotion::toolhead_add_steps(p, config, &mut |p, step| {
@@ -841,12 +880,14 @@ pub fn toolhead_add_printer_objects(p: &mut Printer, config: &ConfigWrapper) -> 
 /// motion_queuing.load_config: the shape; klippy registers the flush
 /// timer here, kiln-host when it builds the toolhead (the live replay
 /// numbers it from here: live::replay::note_motion_queuing)
+#[optimize(size)]
 pub fn motion_queuing_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("motion_queuing").load_config.unwrap())(p, config)?;
     crate::live::replay::note_motion_queuing(p);
     Ok(o)
 }
 
+#[optimize(size)]
 pub fn garbage_collection_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("garbage_collection").load_config.unwrap())(p, config)?;
     on(p, "klippy:analyze_shutdown", |_, _| {

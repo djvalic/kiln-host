@@ -3,9 +3,10 @@
 //! query_endstops/status, bed_mesh.py's bed_mesh/dump_mesh (with
 //! BedMeshCalibrate.dump_calibration and ProbeManager.iter_rapid_path).
 //! They run in the request's greenlet (they take the G-code mutex).
-//! The streaming endpoints motion_report/dump_* and tmc/stallguard_dump
-//! (BatchBulkHelper clients) are not ported; lis2dw/dump_lis2dw is
-//! (bulk_sensor.rs, stage 7 accelerometer). Kiln's
+//! The streaming endpoints motion_report/dump_* (BatchBulkHelper
+//! clients) are not ported; lis2dw/dump_lis2dw is (bulk_sensor.rs, stage
+//! 7 accelerometer), and batch hw's tmc/stallguard_dump (tmc_sg.rs) and
+//! the other accelerometers'. Kiln's
 //! own (ad5x_soak/abort, ad5x_setup/control) are stage 7's: each
 //! package's `endpoint` (extras/mod.rs), tried before "not ported".
 
@@ -31,6 +32,13 @@ pub fn run(h: &mut Host, handler: &str, req: &mut WebRequest, set: &dyn Fn(ReqSt
         "bed_mesh/dump_mesh" => dump_mesh(h, req, set),
         // stage 7 accelerometer: BatchBulkHelper._add_api_client
         "lis2dw/dump_lis2dw" => h.lis2dw_dump_endpoint(req).map_err(py_type),
+        // batch hw
+        "adxl345/dump_adxl345" => h.adxl345_dump_endpoint(req).map_err(py_type),
+        "mpu9250/dump_mpu9250" => h.accel_dump_endpoint(req, super::lis2dw::AccelKind::Mpu9250).map_err(py_type),
+        "icm20948/dump_icm20948" => h.accel_dump_endpoint(req, super::lis2dw::AccelKind::Icm20948).map_err(py_type),
+        "tmc/stallguard_dump" => h.sg_dump_endpoint(req).map_err(py_type),
+        "ldc1612/dump_ldc1612" => h.ldc_dump_endpoint(req).map_err(py_type),
+        "bmi160/dump_bmi160" => h.accel_dump_endpoint(req, super::lis2dw::AccelKind::Bmi160).map_err(py_type),
         _ => {
             // stage 7: the packages' endpoints (extras/mod.rs's endpoint)
             if let Some(r) = super::endpoint(h, handler, req, set) {
@@ -136,6 +144,8 @@ fn dump_mesh(h: &mut Host, req: &mut WebRequest, set: &dyn Fn(ReqState)) -> Resu
     }
     let mesh_args = req.get_dict("mesh_args", Some(PyVal::Dict(Vec::new())))?;
     let PyVal::Dict(mesh_args) = mesh_args else { unreachable!() };
+    // probe_eddy_current's get_offsets(gcmd): METHOD=tap has none
+    let mut tap = false;
     let calibration = if !mesh_args.is_empty() {
         // gcode.create_gcode_command("", "", mesh_args): the keys as sent
         let params: Vec<(String, String)> = mesh_args.iter().map(|(k, v)| (crate::pyval::str_of(k), crate::pyval::str_of(v))).collect();
@@ -144,6 +154,7 @@ fn dump_mesh(h: &mut Host, req: &mut WebRequest, set: &dyn Fn(ReqState)) -> Resu
             commandline: String::new(),
             params: params.into_iter().collect(),
         };
+        tap = h.is_eddy() && gcmd.params.get("METHOD").is_some_and(|m| kiln_config::py::lower(m) == "tap");
         lock(h, set);
         let r = h.bed_mesh_update_config(&gcmd).map_err(command_err).map(|_| dump_calibration(h));
         h.gcode_mutex_unlock();
@@ -155,6 +166,7 @@ fn dump_mesh(h: &mut Host, req: &mut WebRequest, set: &dyn Fn(ReqState)) -> Resu
     // probe.get_offsets(gcmd)
     let offsets = match &h.pkg_m2.probe {
         None => PyVal::List(vec![PyVal::Int(0), PyVal::Int(0), PyVal::Int(0)]),
+        Some(_) if tap => PyVal::Tuple(vec![PyVal::Float(0.), PyVal::Float(0.), PyVal::Float(0.)]),
         Some(p) => {
             let (x, y, z) = p.offsets;
             PyVal::Tuple(vec![PyVal::Float(x), PyVal::Float(y), PyVal::Float(z)])
@@ -170,11 +182,10 @@ fn dump_mesh(h: &mut Host, req: &mut WebRequest, set: &dyn Fn(ReqState)) -> Resu
 
 // BedMeshCalibrate.dump_calibration (after update_config, if any)
 fn dump_calibration(h: &mut Host) -> PyVal {
-    let overshoot_cfg = h
-        .printer
-        .lookup::<kiln_config::modules::probe::BedMesh>("bed_mesh")
-        .map(|b| b.scan_overshoot)
-        .unwrap_or(0.);
+    let rapid: Vec<PyVal> = rapid_path(h)
+        .into_iter()
+        .map(|(p, is_smp)| PyVal::Tuple(vec![PyVal::Tuple(vec![PyVal::Float(p.0), PyVal::Float(p.1)]), PyVal::Bool(is_smp)]))
+        .collect();
     let bmr = h.pkg_m2.mesh.clone().unwrap();
     let bm = bmr.borrow();
     let cal = bm.cal.as_ref().expect("bed_mesh calibrate");
@@ -191,6 +202,24 @@ fn dump_calibration(h: &mut Host) -> PyVal {
         ("origin", opt_floats(&cal.origin)),
         ("radius", cal.radius.map_or(PyVal::None, PyVal::Float)),
     ]);
+    PyVal::dict(vec![
+        ("points", pts(&bm.base_points)),
+        ("config", cfg),
+        ("probe_path", pts(&cal.helper.probe_points)),
+        ("rapid_path", PyVal::List(rapid)),
+    ])
+}
+
+/// ProbeManager.iter_rapid_path() of the generated points
+pub fn rapid_path(h: &mut Host) -> Vec<(P, bool)> {
+    let overshoot_cfg = h
+        .printer
+        .lookup::<kiln_config::modules::probe::BedMesh>("bed_mesh")
+        .map(|b| b.scan_overshoot)
+        .unwrap_or(0.);
+    let bmr = h.pkg_m2.mesh.clone().unwrap();
+    let bm = bmr.borrow();
+    let cal = bm.cal.as_ref().expect("bed_mesh calibrate");
     // ProbeManager.generate_points' overshoot (rectangular: min_x/max_x
     // are mesh_min/mesh_max's)
     let (min_x, max_x) = match cal.radius {
@@ -210,17 +239,7 @@ fn dump_calibration(h: &mut Host) -> PyVal {
         zref_probe: cal.zref_mode == ZrefMode::Probe,
         zero_ref_pos: cal.zero_ref_pos.clone(),
     };
-    let rapid: Vec<PyVal> = rp
-        .iter()
-        .into_iter()
-        .map(|(p, is_smp)| PyVal::Tuple(vec![PyVal::Tuple(vec![PyVal::Float(p.0), PyVal::Float(p.1)]), PyVal::Bool(is_smp)]))
-        .collect();
-    PyVal::dict(vec![
-        ("points", pts(&bm.base_points)),
-        ("config", cfg),
-        ("probe_path", pts(&cal.helper.probe_points)),
-        ("rapid_path", PyVal::List(rapid)),
-    ])
+    rp.iter()
 }
 
 /// ProbeManager's rapid scan path (iter_rapid_path, _gen_faulty_path,
@@ -234,7 +253,7 @@ struct RapidPath<'a> {
     zero_ref_pos: Option<Vec<f64>>,
 }
 
-type P = (f64, f64);
+pub type P = (f64, f64);
 
 fn isclose6(a: f64, b: f64) -> bool {
     // math.isclose(a, b, abs_tol=1e-6)
@@ -313,7 +332,7 @@ impl RapidPath<'_> {
         // Check to see if this is the first corner
         let mut first_corner = false;
         let mut sorted: Vec<usize> = self.substitutes.iter().map(|(i, _)| *i).collect();
-        sorted.sort();
+        kiln_py::sort(&mut sorted);
         if sub_cnt == 2 && idx < sorted.len() {
             first_corner = sorted[idx] == idx;
         }

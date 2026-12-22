@@ -1,5 +1,6 @@
-//! Kiln's klipper/extras/ad5x_envelope.py (v1.2.2-fixes a7ab4577): the
-//! manual-move safe area. A G0/G1/G2/G3/TESTZ line sent by itself in a
+//! Kiln's klipper/extras/ad5x_envelope.py (v1.2.2-fixes a7ab4577;
+//! xy_allowed per axis from Kiln afa17869, issue #132): the manual-move
+//! safe area. A G0/G1/G2/G3/TESTZ line sent by itself in a
 //! gcode/script request must stay in the box (0..220 by default,
 //! intersected with the config range) and not go down below the Z floor
 //! (the lowest known probe trigger minus z_floor_margin) to lower than
@@ -35,6 +36,9 @@ use crate::webhooks::request::{dict_get_str, py_float};
 /// CONFINED: the commands whose moves are limited when sent by hand
 const CONFINED: [&str; 5] = ["G0", "G1", "G2", "G3", "TESTZ"];
 const EPS: f64 = 1e-6;
+/// BOX_COLUMN_SLACK: mm behind y_max where the purge box column starts for
+/// xy_allowed (more than homing's overshoot, well short of the box)
+const BOX_COLUMN_SLACK: f64 = 1.0;
 
 /// AD5XEnvelope's state (Host.pkg_w2.envelope)
 pub struct Envelope {
@@ -372,17 +376,24 @@ fn out_of(v: f64, lo: f64, hi: f64) -> f64 {
     }
 }
 
-// ad5x_envelope.xy_allowed: inside, or no axis further out and one closer
+// ad5x_envelope.xy_allowed: only the axes the move changes are checked,
+// each ends inside or closer; in the purge box column (Y more than
+// BOX_COLUMN_SLACK past y_max) a move that changes X must bring Y closer
+// too (issue #132)
 #[optimize(size)]
 pub fn xy_allowed(start: &[f64], end: &[f64], bx: &[[f64; 2]; 2]) -> bool {
     let before = [out_of(start[0], bx[0][0], bx[0][1]), out_of(start[1], bx[1][0], bx[1][1])];
     let after = [out_of(end[0], bx[0][0], bx[0][1]), out_of(end[1], bx[1][0], bx[1][1])];
-    if py::max2(after[0], after[1]) <= EPS {
-        return true;
+    let moved = [(end[0] - start[0]).abs() > EPS, (end[1] - start[1]).abs() > EPS];
+    for i in 0..2 {
+        if moved[i] && after[i] > EPS && !(after[i] < before[i] - EPS) {
+            return false;
+        }
     }
-    let grows = (0..2).any(|i| after[i] > before[i] + EPS);
-    let shrinks = (0..2).any(|i| after[i] < before[i] - EPS);
-    shrinks && !grows
+    if moved[0] && start[1] > bx[1][1] + BOX_COLUMN_SLACK {
+        return moved[1] && after[1] < before[1] - EPS;
+    }
+    true
 }
 
 /// AD5XEnvelope._num: "%.3f" without trailing zeros and point
@@ -578,6 +589,20 @@ mod tests {
         // within EPS of the edge
         assert!(xy_allowed(&[110., 110.], &[220.0000005, 110.], &bx));
         assert!(!xy_allowed(&[110., 110.], &[220.01, 110.], &bx));
+        // "xy_allowed: an axis the move leaves alone is not checked (#132)"
+        assert!(xy_allowed(&[220.037, 170.], &[220.037, 100.], &bx));
+        assert!(xy_allowed(&[100., 220.05], &[150., 220.05], &bx));
+        assert!(xy_allowed(&[-2., 100.], &[-2., 50.], &bx));
+        assert!(!xy_allowed(&[220.037, 170.], &[220.04, 100.], &bx));
+        assert!(!xy_allowed(&[52.5, 222.], &[60., 222.], &bx));
+        assert!(xy_allowed(&[52.5, 231.], &[100., 200.], &bx));
+        // the column's edge: Y exactly 1 mm past y_max is not in it
+        assert!(xy_allowed(&[52.5, 221.], &[60., 221.], &bx));
+        assert!(!xy_allowed(&[52.5, 221.0001], &[60., 221.0001], &bx));
+        // in the column X and Y with Y going further out
+        assert!(!xy_allowed(&[52.5, 225.], &[60., 226.], &bx));
+        // an X move under EPS counts as not moved
+        assert!(xy_allowed(&[220.037, 170.], &[220.0370005, 100.], &bx));
     }
 
     // AD5XEnvelope._num ('%.3f' % v).rstrip('0').rstrip('.')

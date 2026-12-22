@@ -433,8 +433,10 @@ fn swap_purges(h: &mut Host, gcmd: &GCodeCommand) -> Result<bool, CommandError> 
     let purge = gcmd.get_int("PURGE", Some(None), int_check(0, 1))?;
     if ifs(h).first_swap_pending && h.ifs_in_print() {
         ifs(h).first_swap_pending = false;
-        if purge.is_none() && purge_mode_says_slicer(h) {
-            // The slicer's prime tower does the purge
+        if purge.is_none() && purge_mode(h) == Some(0) {
+            // Mode 0: the slicer's prime tower does the purge. Mode 2's
+            // files have no prime tower and the slicer doesn't flush before
+            // the first tool: a full purge at the box
             return Ok(false);
         }
         log::info("ifs: first tool load of the print: purging");
@@ -595,9 +597,10 @@ pub(super) fn head_settled(h: &mut Host) -> Result<Option<bool>, OpError> {
     Ok(prim::head_has_filament(h)?)
 }
 
-// IFS._pre_cut_retract: before the cut of OLD (a print's swap that only
-// primes, mode 2), release the lane and retract the extruder alone. The
-// mm retracted (the prime adds it), 0 when it doesn't apply
+// IFS._pre_cut_retract: before the cut of OLD (every swap of a print, any
+// purge mode, purging or not), release the lane and retract the extruder
+// alone. The mm retracted (a prime adds it, a purge covers it), 0 when it
+// doesn't apply
 #[optimize(size)]
 fn pre_cut_retract(h: &mut Host, old: i64, new: i64) -> Result<f64, OpError> {
     let length = ifs(h).cfg.pre_cut_retract_length;
@@ -608,14 +611,15 @@ fn pre_cut_retract(h: &mut Host, old: i64, new: i64) -> Result<f64, OpError> {
     let gm = h.gcode_move_status();
     let factor = |k: &str| num(state::status_get(&gm, k)).unwrap_or(1.);
     let s = ifs(h);
-    let reason: Option<String> = if s.channel != old || s.channel_source != "kiln" {
-        Some(format!("slot {old} not loaded by Kiln"))
+    // Any record of OLD in the nozzle (Kiln's load, the user's word, a
+    // startup guess), as zMod: the toolhead sensor below says filament is
+    // there
+    let reason: Option<String> = if s.channel != old {
+        Some(format!("slot {old} not loaded"))
     } else if s.refill_busy {
         Some("auto-refill".into())
     } else if !h.ifs_in_print() {
         Some("not printing".into())
-    } else if purge_mode(h) != Some(2) {
-        Some("purge mode is not 2".into())
     } else if [old, new].iter().any(|c| ifs(h).materials[(c - 1) as usize].mtype.as_deref() != Some("PLA")) {
         Some("not PLA to PLA".into())
     } else if heater.is_none_or(|i| heater_value(h, i, "temperature") < h.pkg_h.heaters[i].min_extrude_temp) {
@@ -703,7 +707,9 @@ fn swap(h: &mut Host, old: i64, new: i64, a: SwapArgs) -> Result<(), OpError> {
         ensure_hot(h)?;
         // An abort during the heat wait ends it here
         prim::check_stop(h, "swap")?;
-        if a.allow_pre_cut && !a.purge && !at_print && old != new {
+        // pre_cut_retract_length: the prime puts back what it took, a purge
+        // covers it. Not when priming at the print (prime_at_print)
+        if a.allow_pre_cut && !at_print && old != new {
             compensation = pre_cut_retract(h, old, new)?;
         }
         let mut p = old_new(old, new);
@@ -926,7 +932,7 @@ fn unload_toolhead(h: &mut Host, chan: i64) -> Result<(), OpError> {
 #[optimize(size)]
 pub fn op_text(e: &OpError) -> String {
     match e {
-        OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) => e.msg.clone(),
+        OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) | OpError::Fault(e) => e.msg.clone(),
         OpError::Gcode(e) => e.0.clone(),
     }
 }

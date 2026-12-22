@@ -164,6 +164,11 @@ pub fn cmd_set_nozzle_size(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         let all: Vec<String> = SIZES.iter().map(|s| g(*s)).collect();
         return Err(cerr(format!("SIZE is one of {} (mm)", all.join(", "))));
     };
+    // more than one extruder: each tool's size in its own section (Kiln
+    // 240fc9fc)
+    if h.printer.lookup_object_opt("extruder1").is_some() {
+        return Err(cerr("This printer has more than one extruder: set each one's nozzle_diameter in its own section of printer.cfg"));
+    }
     // print_stats works out its durations from the time it is given while
     // printing (Kiln 0521888b: the reactor's time, not None)
     let now = h.monotonic();

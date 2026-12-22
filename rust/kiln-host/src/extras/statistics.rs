@@ -37,11 +37,13 @@ pub struct SysStats {
 
 impl SysStats {
     /// PrinterSysStats.__init__: /proc/meminfo kept open
+    #[optimize(size)]
     pub fn new() -> SysStats {
         SysStats { mem_file: std::fs::File::open("/proc/meminfo").ok(), ..Default::default() }
     }
 
     /// PrinterSysStats.stats(eventtime)
+    #[optimize(size)]
     pub fn stats(&mut self) -> (bool, String) {
         // Get core usage stats
         let ptime = if self.fixed { 0. } else { kiln_serial::sys::process_time() };
@@ -71,6 +73,7 @@ impl SysStats {
     }
 
     /// PrinterSysStats.get_status
+    #[optimize(size)]
     pub fn get_status(&self) -> PyVal {
         PyVal::dict(vec![
             ("sysload", PyVal::Float(self.last_load_avg)),
@@ -107,6 +110,7 @@ pub struct Stats {
 }
 
 // statistics.load_config: PrinterSysStats and PrinterStats
+#[optimize(size)]
 pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("statistics").load_config.unwrap())(p, config)?;
     let b = load::build(p);
@@ -130,6 +134,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
 
 /// PrinterStats.handle_ready: the stats callbacks of the printer's objects
 /// (in object order); the timer at NOW unless batch mode
+#[optimize(size)]
 fn handle_ready(h: &mut Host) {
     let mut cbs = Vec::new();
     for name in h.printer.object_names() {
@@ -148,6 +153,10 @@ fn handle_ready(h: &mut Host) {
             // stage 17: a heater_generic's Heater
             n if n.starts_with("heater_generic ") => h.pkg_h.heater_by_name(n).map(Src::Heater),
             n if n.starts_with("temperature_sensor ") => h.pkg_h.sensors.iter().position(|s| s.full_name == n).map(Src::Sensor),
+            // batch hw2
+            n if n == "z_thermal_adjust" || n.starts_with("temperature_probe ") => {
+                h.pkg_h.sensors.iter().position(|s| s.full_name == n && s.hw2.is_some()).map(Src::Sensor)
+            }
             _ => None,
         };
         if let Some(s) = src {
@@ -164,6 +173,7 @@ fn handle_ready(h: &mut Host) {
 
 // ---- W: webhooks.stats (ServerSocket.stats: idle clients) ----
 /// webhooks.py WebHooks.stats(eventtime): package W fills this in
+#[optimize(size)]
 fn webhooks_stats(h: &mut Host, eventtime: f64) -> (bool, String) {
     let _ = eventtime;
     // Called once per second - check for idle clients
@@ -189,6 +199,7 @@ fn webhooks_stats(h: &mut Host, eventtime: f64) -> (bool, String) {
 
 /// motion_queuing.stats(eventtime): calibrate every MCU's clock (and its
 /// steppersync), check the timeouts, the history expiry
+#[optimize(size)]
 fn motion_queuing_stats(h: &mut Host, eventtime: f64) -> (bool, String) {
     let sync_time = h.mh.th.mq.last_step_gen_time;
     let n = h.w.borrow().mcus.len();
@@ -205,6 +216,7 @@ fn motion_queuing_stats(h: &mut Host, eventtime: f64) -> (bool, String) {
     (false, String::new())
 }
 
+#[optimize(size)]
 fn primary_print_time(h: &Host, eventtime: f64) -> f64 {
     match h.pkg_l.live.as_ref() {
         Some(l) => l.mcus[0].mcu.estimated_print_time(eventtime),
@@ -212,6 +224,7 @@ fn primary_print_time(h: &Host, eventtime: f64) -> f64 {
     }
 }
 
+#[optimize(size)]
 fn mcu_print_time(h: &Host, mcu: usize, eventtime: f64) -> f64 {
     match h.pkg_l.live.as_ref() {
         Some(l) => l.mcus[mcu].mcu.estimated_print_time(eventtime),
@@ -219,6 +232,7 @@ fn mcu_print_time(h: &Host, mcu: usize, eventtime: f64) -> f64 {
     }
 }
 
+#[optimize(size)]
 fn one(h: &mut Host, src: &Src, eventtime: f64) -> (bool, String) {
     match src {
         Src::GcodeIo => (false, format!("gcodein={}", h.gcode_io.bytes_read)),
@@ -246,6 +260,7 @@ fn one(h: &mut Host, src: &Src, eventtime: f64) -> (bool, String) {
 
 /// `[cb(eventtime) for cb in stats_cb]` under assert_no_pause:
 /// generate_stats' collection, also for a module that took the timer over
+#[optimize(size)]
 pub fn collect(h: &mut Host, eventtime: f64) -> Vec<(bool, String)> {
     let cbs = h.pkg_l.stats.cbs.clone();
     let _np = kiln_reactor::assert_no_pause(h);
@@ -253,6 +268,7 @@ pub fn collect(h: &mut Host, eventtime: f64) -> Vec<(bool, String)> {
 }
 
 /// PrinterStats.generate_stats(eventtime)
+#[optimize(size)]
 fn generate_stats(h: &mut Host, eventtime: f64) -> f64 {
     let stats = collect(h, eventtime);
     if stats.iter().any(|s| s.0) {
@@ -268,6 +284,7 @@ fn generate_stats(h: &mut Host, eventtime: f64) -> f64 {
 /// `timer = reactor.register_timer(cb, old.waketime)`, then
 /// `reactor.unregister_timer(old)`: the new timer first, so the stats
 /// never go without one
+#[optimize(size)]
 pub fn replace_timer<C: kiln_reactor::Root>(r: &kiln_reactor::Reactor<C>, old: &kiln_reactor::Timer<C>, name: &str, cb: kiln_reactor::TimerFn<C>) -> kiln_reactor::Timer<C> {
     let t = r.register_timer(name, cb, old.waketime());
     r.unregister_timer(old);
@@ -279,6 +296,7 @@ pub fn replace_timer<C: kiln_reactor::Root>(r: &kiln_reactor::Reactor<C>, old: &
 /// a timer running `cb` at the old one's waketime; the old one is
 /// unregistered. None without the statistics module (Python: the
 /// "statistics module changed" warning is the caller's).
+#[optimize(size)]
 pub fn take_over_timer(h: &mut Host, name: &str, cb: kiln_reactor::TimerFn<Host>) -> Option<kiln_reactor::Timer<Host>> {
     let old = h.pkg_l.stats.timer.clone()?;
     let t = replace_timer(&h.reactor.clone(), &old, name, cb);
@@ -299,6 +317,7 @@ mod tests {
     }
 
     impl Root for T {
+        #[optimize(size)]
         fn reactor(&self) -> &Reactor<T> {
             &self.reactor
         }
@@ -306,6 +325,7 @@ mod tests {
 
     // the takeover: only the new callback runs, at the old waketime
     #[test]
+    #[optimize(size)]
     fn stats_timer_takeover() {
         let mut t = T { reactor: Reactor::batch(), log: Rc::new(RefCell::new(Vec::new())) };
         let now = t.reactor.monotonic();

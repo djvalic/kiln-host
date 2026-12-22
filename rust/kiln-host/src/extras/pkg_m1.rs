@@ -19,6 +19,8 @@ pub struct State {
     pub endstops: Vec<Endstop>,
     pub query_endstops: Option<super::query_endstops::QueryEndstops>,
     pub homing_override: Option<super::homing_override::HomingOverride>,
+    /// batch hw: safe_z_home.rs
+    pub safe_z_home: Option<super::safe_z_home::SafeZHoming>,
 }
 
 /// The package's ported commands by name (`Cmd::Ported(name)`); None:
@@ -27,6 +29,7 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
     Some(match name {
         "G28" => h.cmd_g28(gcmd),
         "homing_override:G28" => h.cmd_g28_override(gcmd),
+        "safe_z_home:G28" => h.cmd_g28_safe_z(gcmd),
         "QUERY_ENDSTOPS" | "M119" => h.cmd_query_endstops(),
         _ => return None,
     })

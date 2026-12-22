@@ -10,6 +10,11 @@
 //! printer.ad5x_log: mode, until. The config reads are kiln-config's shape
 //! (modules/kiln.rs), which loads ad5x_mlock first.
 //!
+//! The mode file is written as klippy does, on the reactor with no pause;
+//! in a live run the write goes to the module's thread without a wait
+//! (aio_executor::Executor::spawn), the writes in their order, the last
+//! one made by klippy:disconnect.
+//!
 //! In batch mode statistics never starts its timer, so the ring stays
 //! empty there: the batch oracle shows the commands, the status, the file
 //! and the saved variables; the ring and the dump are this file's tests.
@@ -156,6 +161,8 @@ pub struct LogMode {
     pub was_active: bool,
     pub session_start: f64,
     pub expire_timer: Option<kiln_reactor::Timer<Host>>,
+    /// the mode file's writes in a live run
+    pub executor: super::aio_executor::Executor,
 }
 
 impl LogMode {
@@ -171,6 +178,7 @@ impl LogMode {
             was_active: false,
             session_start,
             expire_timer: None,
+            executor: super::aio_executor::Executor::new("ad5x_log"),
         }
     }
 
@@ -247,6 +255,10 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             && let Some(l) = disconnect_line()
         {
             log::info(&l);
+        }
+        // the mode file's writes still queued
+        if let Some(l) = h.pkg_km1.log.as_mut() {
+            l.executor.join();
         }
         Ok(())
     });
@@ -333,11 +345,17 @@ fn load_mode(h: &mut Host) {
 // LogMode._set
 #[optimize(size)]
 fn set(h: &mut Host, mode: &'static str, until: Option<Until>) {
+    let thread = h.io_in_thread();
     {
         let l = lm(h);
         l.mode = mode;
         l.until = until;
-        write_mode_file(l);
+        let (path, text) = (l.mode_file.clone(), mode_text(mode, until));
+        if thread {
+            l.executor.spawn(Box::new(move || write_mode_file(&path, &text)));
+        } else {
+            write_mode_file(&path, &text);
+        }
     }
     let mut waketime = NEVER;
     if let Some(u) = until {
@@ -384,20 +402,18 @@ fn read_text(path: &str) -> Option<String> {
     Some(s.replace("\r\n", "\n").replace('\r', "\n"))
 }
 
-// LogMode._write_mode_file
+// LogMode._write_mode_file (its text: mode_text)
 #[optimize(size)]
-fn write_mode_file(l: &LogMode) {
-    let text = mode_text(l.mode, l.until);
-    let path = &l.mode_file;
+pub(crate) fn write_mode_file(path: &str, text: &str) {
     let dir = std::path::Path::new(path).parent().map(|p| p.to_path_buf()).unwrap_or_default();
     if dir.as_os_str().is_empty() || !dir.is_dir() {
         return;
     }
-    if read_text(path).as_deref() == Some(text.as_str()) {
+    if read_text(path).as_deref() == Some(text) {
         return;
     }
     let tmp = format!("{path}.tmp");
-    if std::fs::write(&tmp, &text).and_then(|_| std::fs::rename(&tmp, path)).is_err() {
+    if std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, path)).is_err() {
         log::warning(&format!("ad5x_log: unable to write {path}"));
     }
 }
@@ -574,18 +590,27 @@ mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let path = d.join("log-mode").to_string_lossy().into_owned();
         std::fs::write(&path, b"\xff garbled").unwrap();
-        let mut l = LogMode::new(path.clone(), 60., 0.);
-        write_mode_file(&l);
+        write_mode_file(&path, &mode_text("short", None));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "short\n");
-        l.mode = "extended";
-        l.until = Some(Until::Int(5));
-        write_mode_file(&l);
+        write_mode_file(&path, &mode_text("extended", Some(Until::Int(5))));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "extended 5\n");
         assert!(!d.join("log-mode.tmp").exists());
         // no directory: nothing written
-        let l2 = LogMode::new(d.join("no/log-mode").to_string_lossy().into_owned(), 60., 0.);
-        write_mode_file(&l2);
+        write_mode_file(&d.join("no/log-mode").to_string_lossy(), "short\n");
         assert!(!d.join("no").exists());
+        // A live run's writes (set() spawns them): in the thread, in their
+        // order, the last one on the disk after join()
+        let mut l = LogMode::new(path.clone(), 60., 0.);
+        for t in [mode_text("short", None), mode_text("extended", Some(Until::Int(1))), mode_text("extended", Some(Until::Int(2)))] {
+            let p = path.clone();
+            l.executor.spawn(Box::new(move || {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                write_mode_file(&p, &t);
+            }));
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "extended 5\n");
+        l.executor.join();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "extended 2\n");
         let _ = std::fs::remove_dir_all(&d);
     }
 }

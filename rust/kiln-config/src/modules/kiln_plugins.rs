@@ -204,7 +204,7 @@ pub fn record_unported(table: Option<&Json>) -> Option<Unported> {
             out.push(n.to_string());
         }
         // sorted(set(names))
-        out.sort();
+        kiln_py::sort(&mut out);
         out.dedup();
         lists.push(out);
     }
@@ -277,7 +277,7 @@ fn config_lines(path: &str, text: &str, sections: &mut OrderedMap<CfgSection>, s
                 cur = None;
                 let spec = pyos::join(&pyos::dirname(path), kiln_py::strip(spec));
                 let mut files = pyos::glob(&spec);
-                files.sort();
+                kiln_py::sort(&mut files);
                 for f in files {
                     config_file(&f, sections, seen);
                 }
@@ -421,7 +421,7 @@ pub fn before_config_read(config_file_: &str, log: &dyn Fn(Level, &str)) {
     // write_active(**src): scan with the default roots dir, no download
     let found = scan(&src.shipped_dir, &src.user_dir, PLUGINS_ROOT_DIR, &src.catalog_file, None, &device);
     let dirs = (src.shipped_dir.as_str(), src.user_dir.as_str());
-    if let Err(e) = write_active(&src.plugins_file, dirs, &found, &src.ifs_flag, &|m| log(Level::Warning, m)) {
+    if let Err(e) = write_active(&src.plugins_file, dirs, &found, &src.ifs_flag, &device, &|m| log(Level::Warning, m)) {
         log(Level::Info, &format!("ad5x_plugins: can't write {}: {e}", active_path(&src.plugins_file)));
     }
 }
@@ -597,9 +597,9 @@ pub fn sha256_hex(data: &[u8]) -> String {
     h.hexdigest()
 }
 
-/// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/extras: the
+/// ad5x_plugins.py PLUGIN_API_VERSION of this tree's klipper/common/extras: the
 /// version when the paired klippy's ad5x_plugins.py can't be read
-pub const PLUGIN_API_VERSION: &str = "1.22";
+pub const PLUGIN_API_VERSION: &str = "1.29";
 pub const CONFIG_DIR: &str = "/home/klipper/printer_data/config";
 // ad5x_plugins.py SHIPPED_DIR, USER_DIR, FACTORY_CFG, IFS_KLIPPER_FLAG,
 // PLUGINS_ROOT_DIR (before_config_read's defaults)
@@ -620,6 +620,44 @@ pub const READ_LIMIT: usize = 1 << 20;
 pub const ROOT_HOOKS: [&str; 3] = ["install.sh", "update.sh", "uninstall.sh"];
 /// PIN_GIT_KEY: the git config key a pinned INSTALL_PLUGIN sets
 pub const PIN_GIT_KEY: &str = "kiln.pinned";
+// ---- plugin API 1.23: probe plugins (Kiln aaa33ba0, be793847) ----
+/// PROVIDES_API: "provides" and "saved_sections" are read only with this
+/// requires_os or later
+const PROVIDES_API: (u64, u64) = (1, 23);
+/// PROVIDE_ROLES: what a plugin can take over from the printer's config:
+/// the probe, and (Kiln PR #125, plugin API 1.29) the lanes (Moonraker's
+/// lane_data: Kiln's kiln_lanes writes none while such a plugin is on);
+/// at most one enabled plugin provides each
+const PROVIDE_ROLES: [&str; 2] = ["probe", "lanes"];
+/// ROLE_API: the requires_os each role needs; ROLE_NAMES: its name in
+/// plan's reason
+const ROLE_API: [(&str, (u64, u64)); 2] = [("probe", (1, 23)), ("lanes", (1, 29))];
+const ROLE_NAMES: [(&str, &str); 2] = [("probe", "probe"), ("lanes", "filament lanes")];
+
+#[optimize(size)]
+fn role_of<T: Copy>(table: &[(&str, T)], role: &str) -> T {
+    table.iter().find(|(r, _)| *r == role).map(|(_, v)| *v).expect("a PROVIDE_ROLES name")
+}
+/// PROBE_NAME: the probe slot, next to plugins-active.cfg (only on a
+/// printer whose device.json names its stock probe file; not the AD5X)
+pub const PROBE_NAME: &str = "probe-active.cfg";
+const PROBE_HEADER: &str = "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n";
+/// PROBE_ALIASES: the probe hooks' old names, aliases in the probe slot
+const PROBE_ALIASES: [(&str, &str); 2] = [("_PROBE_PRINT_START_BEGIN", "KILN_PROBE_PRINT_START"), ("_PROBE_HOME_AND_MESH", "KILN_PROBE_HOME_AND_MESH")];
+/// PROBE_HOOKS: macros a probe plugin may define although they start with KILN_
+const PROBE_HOOKS: [&str; 2] = ["kiln_probe_print_start", "kiln_probe_home_and_mesh"];
+/// SAVED_SECTIONS_MAX: most saved_sections a plugin may name
+const SAVED_SECTIONS_MAX: usize = 8;
+/// SAVED_DIR_NAME: where a probe plugin's SAVE_CONFIG sections go while
+/// it is off (next to plugins.cfg)
+pub const SAVED_DIR_NAME: &str = ".kiln-saved";
+/// AUTOSAVE_HEADER: Klipper's marker of the SAVE_CONFIG block
+/// (configfile.py AUTOSAVE_HEADER)
+pub const AUTOSAVE_HEADER: &str = "\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n";
+/// PRINTER_CFG_LIMIT: most printer.cfg may hold for the plugin manager to edit it
+pub const PRINTER_CFG_LIMIT: usize = 4 << 20;
+/// NO_PROBE_SLOT: why a probe plugin can't run on a printer without a probe slot
+pub const NO_PROBE_SLOT: &str = "provides the printer's probe, and this printer's config has no probe slot (docs/plugin-api.md \"Probe plugins\")";
 
 thread_local! {
     /// kiln-host's runtime: the load writes plugins-active.cfg and the
@@ -879,6 +917,10 @@ pub struct Info {
     pub confirmed: bool,
     pub blocked: Option<String>,
     pub parts_on: Vec<String>,
+    /// plugin API 1.23: what it takes over from the printer's config
+    /// (sorted, each once) and its SAVE_CONFIG sections (only with provides)
+    pub provides: Vec<String>,
+    pub saved_sections: Vec<String>,
 }
 
 /// str() of a JSON value as Python has it after json.loads
@@ -1005,7 +1047,118 @@ pub fn read_metadata(plugin_dir: &str, name: &str) -> Info {
         meta.parts = d.parts.0;
         first("parts", d.parts.1, &mut meta);
     }
+    // plugin API 1.23: what it takes over from the printer's config (an
+    // older requires_os: not read, as an older Kiln OS doesn't)
+    let req = parse_version(&meta.requires_os);
+    if req.is_some_and(|r| r >= PROVIDES_API) {
+        let (provides, err) = parse_provides(data.get("provides"), req);
+        meta.provides = provides;
+        if let Some(e) = err
+            && meta.error.is_none()
+        {
+            meta.error = Some(format!("plugin.json: provides: {e}"));
+        }
+        let (saved, err) = parse_saved_sections(data.get("saved_sections"), &meta.provides, &pyos::join(plugin_dir, "plugin.cfg"));
+        meta.saved_sections = saved;
+        if let Some(e) = err
+            && meta.error.is_none()
+        {
+            meta.error = Some(format!("plugin.json: saved_sections: {e}"));
+        }
+    }
     meta
+}
+
+/// ad5x_plugins.py section_key: a section's name as Klipper compares it
+/// (lower case, one space between words)
+#[optimize(size)]
+pub fn section_key(name: &str) -> String {
+    words_joined(name).to_lowercase()
+}
+
+/// " ".join(s.split())
+#[optimize(size)]
+fn words_joined(s: &str) -> String {
+    s.split(py::isspace).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// [a-z0-9_] under re.I on a str: ASCII letters, digits and _, and the
+/// four non-ASCII letters whose case folds into a-z (İ ı ſ K)
+#[optimize(size)]
+fn word_char_i(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_' || matches!(c, '\u{130}' | '\u{131}' | '\u{17f}' | '\u{212a}')
+}
+
+/// SAVED_SECTION_RE: ^[a-z0-9_]+( [a-z0-9_.-]+)?$ with re.I
+#[optimize(size)]
+fn saved_section_ok(s: &str) -> bool {
+    let (a, b) = match s.split_once(' ') {
+        Some((a, b)) => (a, Some(b)),
+        None => (s, None),
+    };
+    !a.is_empty() && a.chars().all(word_char_i) && b.is_none_or(|b| !b.is_empty() && b.chars().all(|c| word_char_i(c) || c == '.' || c == '-'))
+}
+
+/// ad5x_plugins.py parse_saved_sections: (names, error); only with
+/// provides, each a section of the plugin's own plugin.cfg
+#[optimize(size)]
+pub fn parse_saved_sections(val: Option<&Json>, provides: &[String], cfg_path: &str) -> (Vec<String>, Option<String>) {
+    let Some(val) = val.filter(|v| !v.is_null()) else { return (Vec::new(), None) };
+    let list: Vec<&str> = match val.as_array() {
+        Some(a) if !a.is_empty() && a.iter().all(Json::is_string) => a.iter().map(|v| v.as_str().unwrap()).collect(),
+        _ => return (Vec::new(), Some("a list of section names".into())),
+    };
+    if provides.is_empty() {
+        return (Vec::new(), Some("only with provides".into()));
+    }
+    if list.len() > SAVED_SECTIONS_MAX {
+        return (Vec::new(), Some(format!("at most {SAVED_SECTIONS_MAX}")));
+    }
+    let bad: Vec<&str> = list.iter().copied().filter(|v| !saved_section_ok(&words_joined(v))).collect();
+    if !bad.is_empty() {
+        return (Vec::new(), Some(format!("not a section name: {}", bad.join(", "))));
+    }
+    let own: Vec<String> = cfg_sections(cfg_path).iter().map(|s| section_key(s)).collect();
+    let other: Vec<&str> = list.iter().copied().filter(|v| !own.contains(&section_key(v))).collect();
+    if !other.is_empty() {
+        return (Vec::new(), Some(format!("not a section of its plugin.cfg: {}", other.join(", "))));
+    }
+    let mut out = Vec::new();
+    let mut seen = Vec::new();
+    for v in list {
+        let k = section_key(v);
+        if !seen.contains(&k) {
+            seen.push(k);
+            out.push(words_joined(v));
+        }
+    }
+    (out, None)
+}
+
+/// ad5x_plugins.py parse_provides: (roles, error); req, the plugin's
+/// requires_os: a role newer than it is an error (PR #125)
+#[optimize(size)]
+pub fn parse_provides(val: Option<&Json>, req: Option<(u64, u64)>) -> (Vec<String>, Option<String>) {
+    let Some(val) = val.filter(|v| !v.is_null()) else { return (Vec::new(), None) };
+    let list: Vec<&str> = match val.as_array() {
+        Some(a) if a.iter().all(Json::is_string) => a.iter().map(|v| v.as_str().unwrap()).collect(),
+        _ => return (Vec::new(), Some("a list of names".into())),
+    };
+    let unknown: Vec<&str> = list.iter().copied().filter(|v| !PROVIDE_ROLES.contains(v)).collect();
+    if !unknown.is_empty() {
+        return (Vec::new(), Some(format!("unknown {} (this system knows {})", unknown.join(", "), PROVIDE_ROLES.join(", "))));
+    }
+    if let Some(req) = req
+        && let Some(v) = list.iter().find(|v| role_of(&ROLE_API, v) > req)
+    {
+        let (major, minor) = role_of(&ROLE_API, v);
+        return (Vec::new(), Some(format!("{v} needs requires_os {major}.{minor} or later")));
+    }
+    // sorted(set(val))
+    let mut out: Vec<String> = list.iter().map(|s| s.to_string()).collect();
+    kiln_py::sort(&mut out);
+    out.dedup();
+    (out, None)
 }
 
 // ad5x_plugins.py parse_module_dirs
@@ -1066,7 +1219,7 @@ pub fn isdir(p: &str) -> bool {
 pub fn listdir_sorted(d: &str) -> Option<Vec<String>> {
     let rd = std::fs::read_dir(d).ok()?;
     let mut v: Vec<String> = rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-    v.sort();
+    kiln_py::sort(&mut v);
     Some(v)
 }
 
@@ -1367,9 +1520,46 @@ pub fn is_official(name: &str, source: &str, catalog: &OrderedMap<CatalogEntry>)
     source == "shipped" || catalog.get(name).is_some_and(|e| e.url.starts_with(OFFICIAL_URL_PREFIX))
 }
 
-// ad5x_plugins.py reserved_names
+/// ad5x_plugins.py cfg_files: plugin.cfg, then the given parts (plugin
+/// API 1.22, file names inside the plugin)
 #[optimize(size)]
-fn reserved_names(plugin_dir: &str) -> Vec<String> {
+pub fn cfg_files(plugin_dir: &str, parts: &[String]) -> Vec<String> {
+    let mut out = vec![pyos::join(plugin_dir, "plugin.cfg")];
+    out.extend(parts.iter().map(|f| pyos::join(plugin_dir, f)));
+    out
+}
+
+/// ad5x_plugins.py parts_cfg_error: cfg_error of each part file there is
+/// (sorted), the error naming the part; None when all parse
+#[optimize(size)]
+fn parts_cfg_error(plugin_dir: &str, parts: &[String]) -> Option<String> {
+    let mut names: Vec<&String> = parts.iter().collect();
+    kiln_py::sort(&mut names);
+    for f in names {
+        let path = pyos::join(plugin_dir, f);
+        if !isfile(&path) {
+            continue;
+        }
+        if let Some(err) = cfg_error(&path) {
+            return Some(err.replacen("plugin.cfg", f, 1));
+        }
+    }
+    None
+}
+
+/// The part file names of a plugin.json's parts, sorted (sorted(parts))
+#[optimize(size)]
+fn part_names(parts: Option<&Parts>) -> Vec<String> {
+    let mut out: Vec<String> = parts.map(|p| p.iter().map(|(f, _)| f.clone()).collect()).unwrap_or_default();
+    kiln_py::sort(&mut out);
+    out
+}
+
+// ad5x_plugins.py reserved_names; probe: the plugin provides the probe
+// (plugin API 1.23), its hook macros (PROBE_HOOKS) are fine; parts: its
+// part files (plugin API 1.22), checked as plugin.cfg is
+#[optimize(size)]
+fn reserved_names(plugin_dir: &str, probe: bool, parts: &[String]) -> Vec<String> {
     let reserved = |s: &str| RESERVED_PREFIXES.iter().any(|p| s.to_lowercase().starts_with(p));
     let mut out = Vec::new();
     let meta = read_metadata(plugin_dir, &pyos::split(plugin_dir).1);
@@ -1392,14 +1582,20 @@ fn reserved_names(plugin_dir: &str) -> Vec<String> {
             out.push(format!("moonraker/components/{f}"));
         }
     }
-    for sec in cfg_sections(&pyos::join(plugin_dir, "plugin.cfg")) {
-        let words: Vec<&str> = sec.split(py::isspace).filter(|s| !s.is_empty()).collect();
-        let mut name = words.first().map(|w| w.to_lowercase()).unwrap_or_default();
-        if name == "gcode_macro" && words.len() > 1 {
-            name = words[1].to_lowercase().trim_start_matches('_').to_string();
-        }
-        if reserved(&name) {
-            out.push(format!("plugin.cfg [{sec}]"));
+    let labels = std::iter::once("plugin.cfg").chain(parts.iter().map(String::as_str));
+    for (label, path) in labels.zip(cfg_files(plugin_dir, parts)) {
+        for sec in cfg_sections(&path) {
+            let words: Vec<&str> = sec.split(py::isspace).filter(|s| !s.is_empty()).collect();
+            let mut name = words.first().map(|w| w.to_lowercase()).unwrap_or_default();
+            if name == "gcode_macro" && words.len() > 1 {
+                name = words[1].to_lowercase().trim_start_matches('_').to_string();
+                if probe && PROBE_HOOKS.contains(&words[1].to_lowercase().as_str()) {
+                    continue;
+                }
+            }
+            if reserved(&name) {
+                out.push(format!("{label} [{sec}]"));
+            }
         }
     }
     out
@@ -1462,8 +1658,13 @@ const AD5X_FEATURES: [(&str, bool); 46] = [
     ("purge.location", true), ("safety.nozzle_force", true), ("sound.buzzer", true), ("tool.multi", false),
     ("z.multi", false),
 ];
-/// AD5X_FEATURE_PARAMS: the AD5X's feature parameters (filament.lanes: count 4)
-const AD5X_FEATURE_PARAMS: [(&str, &str, i64); 1] = [("filament.lanes", "count", 4)];
+/// AD5X_FEATURE_PARAMS: the AD5X's feature parameters (filament.lanes:
+/// count 4; motion.drivers: type tmc, the X/Y drivers' kind)
+#[optimize(size)]
+fn ad5x_feature_params() -> Vec<(String, serde_json::Map<String, Json>)> {
+    let one = |f: &str, p: &str, v: Json| (f.to_string(), serde_json::Map::from_iter([(p.to_string(), v)]));
+    vec![one("filament.lanes", "count", Json::from(4)), one("motion.drivers", "type", Json::from("tmc"))]
+}
 const RULES_API: (u64, u64) = (1, 22);
 const ANY_DEVICE: &str = "*";
 const HARDWARE_KEYS: [&str; 4] = ["requires", "requires_any", "uses", "params"];
@@ -1472,7 +1673,7 @@ const PART_KEYS: [&str; 3] = ["requires", "requires_any", "params"];
 pub const CONFIRM_NAME: &str = ".confirmed.json";
 const CONFIRM_UNDECLARED: &str = "This plugin doesn't say it supports this printer. It may have been made for the AD5X. Check its pins and settings first.";
 /// PRINTER_NAMES: printers' names for the confirmation text
-const PRINTER_NAMES: [(&str, &str); 2] = [("flashforge,ad5x", "AD5X"), ("flashforge,creator5", "Creator 5")];
+const PRINTER_NAMES: [(&str, &str); 3] = [("flashforge,ad5x", "AD5X"), ("flashforge,creator5", "Creator 5"), ("elegoo,neptune4max", "Neptune 4 Max")];
 
 /// A number of a "params" value or a device parameter (Python int or float)
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1545,6 +1746,9 @@ pub struct Device {
     pub params: Vec<(String, serde_json::Map<String, Json>)>,
     /// the registry's addable names
     pub addable: Vec<String>,
+    /// plugin API 1.23: the stock probe file the probe slot includes
+    /// (device.json probe_config: an absolute .cfg path; '' none)
+    pub probe_config: String,
     /// "device.json" or "none"
     pub source: String,
 }
@@ -1646,7 +1850,7 @@ fn parse_needs(val: &Json, keys: &[&str], what: &str) -> std::result::Result<Nee
         _ => return Err(format!("a list of feature names or a table of {}", keys.join(", "))),
     };
     let mut unknown: Vec<&String> = obj.keys().filter(|k| !keys.contains(&k.as_str())).collect();
-    unknown.sort();
+    kiln_py::sort(&mut unknown);
     if !unknown.is_empty() {
         return Err(format!("{what} can't have {}", unknown.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")));
     }
@@ -1890,7 +2094,7 @@ pub fn needs_choices(needs: &Needs, device: &Device) -> (Vec<Vec<String>>, Vec<S
         addable &= group.iter().any(|n| device.can_add(n));
     }
     let mut params: Vec<&(String, Json)> = needs.params.iter().collect();
-    params.sort_by(|a, b| a.0.cmp(&b.0));
+    kiln_py::sort_by(&mut params, |a, b| a.0.cmp(&b.0));
     for (key, val) in params {
         let (feat, pname) = key.rsplit_once('.').unwrap_or(("", key));
         // the value was checked when it was read
@@ -1988,8 +2192,9 @@ pub fn read_device(device_file: &str, features_file: &str, registry_file: &str) 
             ad5x: true,
             compatible: AD5X_COMPATIBLE.iter().map(|s| s.to_string()).collect(),
             features: AD5X_FEATURES.iter().map(|&(n, v)| (n.to_string(), Some(v))).collect(),
-            params: AD5X_FEATURE_PARAMS.iter().map(|&(f, p, v)| (f.to_string(), serde_json::Map::from_iter([(p.to_string(), Json::from(v))]))).collect(),
+            params: ad5x_feature_params(),
             addable: read_features_file(registry_file),
+            probe_config: String::new(),
             source: "none".into(),
         };
     };
@@ -2006,7 +2211,33 @@ pub fn read_device(device_file: &str, features_file: &str, registry_file: &str) 
         _ => Vec::new(),
     };
     let params = dev.get("feature_params").and_then(Json::as_object).map(|p| p.iter().filter_map(|(k, v)| v.as_object().map(|o| (k.clone(), o.clone()))).collect()).unwrap_or_default();
-    Device { ad5x: id == AD5X_ID, id, compatible, features: feats, params, addable: read_features_file(registry_file), source: "device.json".into() }
+    // plugin API 1.23: the stock probe file the probe slot includes
+    let probe_config = match dev.get("probe_config").and_then(Json::as_str) {
+        Some(p) if p.starts_with('/') && p.ends_with(".cfg") => p.to_string(),
+        _ => String::new(),
+    };
+    Device { ad5x: id == AD5X_ID, id, compatible, features: feats, params, addable: read_features_file(registry_file), probe_config, source: "device.json".into() }
+}
+
+/// ad5x_plugins.py catalog_hidden: the AD5X leaves out a catalog entry
+/// whose "devices" names other printers only (owner 2026-12-13, Kiln
+/// 602b2fc6); an entry without "devices", and any entry on another
+/// printer, stays
+#[optimize(size)]
+pub fn catalog_hidden(entry: &CatalogEntry, device: &Device) -> bool {
+    device.ad5x && entry.devices.is_some() && !devices_match(entry.devices.as_deref(), device)
+}
+
+/// ad5x_plugins.py shown_catalog: the catalog as this printer offers it
+#[optimize(size)]
+pub fn shown_catalog(catalog: &OrderedMap<CatalogEntry>, device: &Device) -> OrderedMap<CatalogEntry> {
+    let mut out = OrderedMap::new();
+    for (n, e) in catalog.iter() {
+        if !catalog_hidden(e, device) {
+            out.insert(n, e.clone());
+        }
+    }
+    out
 }
 
 /// ad5x_plugins.py origin_url: the git install's remote.origin.url from
@@ -2219,7 +2450,7 @@ pub fn files_hash(plugin_dir: &str) -> std::result::Result<String, String> {
             paths.push(p);
         }
     }
-    paths.sort();
+    kiln_py::sort(&mut paths);
     let mut out = Sha256::new();
     for p in &paths {
         let full = std::path::Path::new(plugin_dir).join(std::ffi::OsStr::from_bytes(&p[2..]));
@@ -2323,7 +2554,7 @@ pub fn gate_reason(info: &Info, device: &Device) -> Option<String> {
 #[optimize(size)]
 pub fn parts_on(info: &Info, device: &Device) -> Vec<String> {
     let mut parts: Vec<&(String, Needs)> = info.parts.iter().flatten().collect();
-    parts.sort_by(|a, b| a.0.cmp(&b.0));
+    kiln_py::sort_by(&mut parts, |a, b| a.0.cmp(&b.0));
     let mut out = Vec::new();
     for (f, needs) in parts {
         let (missing, pending, _) = needs_check(needs, device);
@@ -2343,7 +2574,10 @@ pub fn parts_on(info: &Info, device: &Device) -> Vec<String> {
 #[optimize(size)]
 pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &str, catalog_download: Option<&str>, device: &Device) -> OrderedMap<Info> {
     let mut found = OrderedMap::new();
+    // the whole list says which plugins are Kiln's own (is_official); the
+    // entries this printer offers (shown_catalog) give pins and updates
     let catalog = read_catalog(catalog_file, catalog_download);
+    let shown = shown_catalog(&catalog, device);
     let confirmed = read_confirmed(&pyos::join(user_dir, CONFIRM_NAME));
     for (source, base) in [("shipped", shipped_dir), ("user", user_dir)] {
         let Some(names) = listdir_sorted(base) else { continue };
@@ -2354,11 +2588,11 @@ pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &s
             }
             let mut info = read_metadata(&d, &name);
             if info.error.is_none() {
-                info.error = cfg_error(&pyos::join(&d, "plugin.cfg"));
+                info.error = cfg_error(&pyos::join(&d, "plugin.cfg")).or_else(|| parts_cfg_error(&d, &part_names(info.parts.as_ref())));
             }
             let official = is_official(&name, source, &catalog);
             if info.error.is_none() && !official {
-                let names = reserved_names(&d);
+                let names = reserved_names(&d, info.provides.iter().any(|p| p == "probe"), &part_names(info.parts.as_ref()));
                 if !names.is_empty() {
                     info.error = Some(format!(
                         "uses names kept for Kiln OS and its official plugins ({}): {}; start them with the plugin's name",
@@ -2381,10 +2615,12 @@ pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &s
             // plugin API 1.17: the checked-out commit of a git install
             // ('' otherwise), and whether the catalog moved its pin
             info.commit = if source == "user" { head_commit(&d) } else { String::new() };
-            info.update = info.pinned && catalog.get(&name).is_some_and(|e| !e.commit.is_empty() && !info.commit.is_empty() && info.commit != e.commit);
+            info.update = info.pinned && shown.get(&name).is_some_and(|e| !e.commit.is_empty() && !info.commit.is_empty() && info.commit != e.commit);
             info.dir = d;
             // plugin API 1.22: which printers (declaration). Legacy:
-            // written for the older rules and not tagged by the catalog
+            // written for the older rules and not tagged by the catalog.
+            // From the whole list (Kiln 72207ab0): a copy of an entry this
+            // printer leaves out (catalog_hidden) is still that plugin
             let (devices, hardware, parts, decl) = declaration(&info, catalog.get(&name));
             info.legacy = is_legacy(&info.requires_os) && decl.as_deref() != Some("catalog");
             info.declared = devices.is_some() || hardware.is_some();
@@ -2394,6 +2630,10 @@ pub fn scan(shipped_dir: &str, user_dir: &str, roots_dir: &str, catalog_file: &s
             info.confirm_key = if info.confirm.is_empty() { String::new() } else { plugin_key(&info) };
             info.confirmed = !info.confirm_key.is_empty() && confirmed.iter().any(|(n, k)| *n == name && *k == info.confirm_key);
             info.blocked = gate_reason(&info, device);
+            if info.blocked.is_none() && info.provides.iter().any(|p| p == "probe") && device.probe_config.is_empty() {
+                // plugin API 1.23: nowhere for its probe to go
+                info.blocked = Some(NO_PROBE_SLOT.into());
+            }
             info.parts_on = parts_on(&info, device);
             found.insert(&name, info);
         }
@@ -2497,6 +2737,14 @@ pub fn plan(names: &[String], found: &OrderedMap<Info>, dirs: Option<(&str, &str
             let clash: Vec<&String> =
                 active[..i].iter().filter(|c| info.conflicts.contains(c) || found.get(c).unwrap().conflicts.contains(name)).collect();
             let owner: Vec<&String> = active[..i].iter().filter(|c| info.owns_ifs && found.get(c).unwrap().owns_ifs).collect();
+            // plugin API 1.23: one probe plugin; 1.29: one lanes plugin
+            // ([(r, c) for r in info['provides'] for c in active[:i] ...])
+            let prev = &active[..i];
+            let role: Vec<(&String, &String)> = info
+                .provides
+                .iter()
+                .flat_map(|r| prev.iter().filter(move |c| found.get(c).unwrap().provides.contains(r)).map(move |c| (r, c)))
+                .collect();
             if !missing.is_empty() {
                 let m: Vec<&str> = missing.iter().map(|s| s.as_str()).collect();
                 skipped.insert(name, format!("needs plugin {}, which is not loaded", m.join(", ")));
@@ -2514,6 +2762,11 @@ pub fn plan(names: &[String], found: &OrderedMap<Info>, dirs: Option<(&str, &str
                     name,
                     format!("drives the IFS, and so does {}, listed before it in plugins.cfg; only one plugin can", owner[0]),
                 );
+                changed = true;
+                break;
+            }
+            if let Some((r, c)) = role.first() {
+                skipped.insert(name, format!("provides the {}, and so does {c}, listed before it in plugins.cfg; only one plugin can", role_of(&ROLE_NAMES, r)));
                 changed = true;
                 break;
             }
@@ -2601,14 +2854,210 @@ pub type Active = (Vec<String>, OrderedMap<String>, Option<String>, String);
 /// ad5x_plugins.py write_active (with found given): plugins-active.cfg
 /// from plugins.cfg as it is now; Err: the OSError's str()
 #[optimize(size)]
-pub fn write_active(plugins_file: &str, dirs: (&str, &str), found: &OrderedMap<Info>, ifs_flag: &str, warn: &dyn Fn(&str)) -> std::result::Result<Active, String> {
+pub fn write_active(plugins_file: &str, dirs: (&str, &str), found: &OrderedMap<Info>, ifs_flag: &str, device: &Device, warn: &dyn Fn(&str)) -> std::result::Result<Active, String> {
     let (names, lines) = read_enabled_with(plugins_file, warn);
     let (active, skipped) = plan(&names, found, Some(dirs), ifs_flag);
     let path = active_path(plugins_file);
     let before = read_regular(&path, READ_LIMIT).ok();
     let text = active_text(&lines, &skipped, found);
     write_if_changed(&path, &text)?;
+    // plugin API 1.23: the probe slot, on a printer that has one
+    if let Some(probe) = probe_text(device, &names, &active, &skipped, found) {
+        write_if_changed(&probe_path(plugins_file), &probe)?;
+    }
     Ok((active, skipped, before, text))
+}
+
+/// ad5x_plugins.py read_quiet: a file's text, None when it can't be read
+#[optimize(size)]
+pub fn read_quiet(path: &str) -> Option<String> {
+    read_regular(path, READ_LIMIT).ok()
+}
+
+/// ad5x_plugins.py probe_path
+#[optimize(size)]
+pub fn probe_path(plugins_file: &str) -> String {
+    pyos::join(&pyos::dirname(plugins_file), PROBE_NAME)
+}
+
+/// ad5x_plugins.py probe_providers: the plugins in names that provide the probe
+#[optimize(size)]
+pub fn probe_providers(names: &[String], found: &OrderedMap<Info>) -> Vec<String> {
+    names.iter().filter(|n| found.get(n).is_some_and(|i| i.provides.iter().any(|p| p == "probe"))).cloned().collect()
+}
+
+/// ad5x_plugins.py probe_text: probe-active.cfg, None on a printer
+/// without a probe slot
+#[optimize(size)]
+pub fn probe_text(device: &Device, enabled: &[String], active: &[String], skipped: &OrderedMap<String>, found: &OrderedMap<Info>) -> Option<String> {
+    if device.probe_config.is_empty() {
+        return None;
+    }
+    let mut out = splitlines(PROBE_HEADER);
+    let running = probe_providers(active, found);
+    let wanted = probe_providers(enabled, found);
+    if let Some(r) = running.first() {
+        out.push(format!("# The probe: plugin {r}"));
+        for (old, new) in PROBE_ALIASES {
+            out.extend(["".into(), format!("[gcode_macro {old}]"), format!("description: Old name of {new}"), "gcode:".into(), format!("    {new} {{rawparams}}")]);
+        }
+    } else if let Some(w) = wanted.first() {
+        let why = skipped.get(w).map_or("skipped", |s| s.as_str());
+        out.push(format!("# The probe: plugin {w}, which can't run ({}); Kiln's stock probe is left out", words_joined(why)));
+    } else {
+        out.push(format!("[include {}]", device.probe_config));
+    }
+    Some(out.join("\n") + "\n")
+}
+
+// ---- plugin API 1.23: a probe plugin's sections of printer.cfg's
+// SAVE_CONFIG block (plugin.json saved_sections, Kiln be793847) ----
+
+/// A SAVE_CONFIG section: (section_key, its "#*#" lines)
+pub type Chunk = (String, Vec<String>);
+/// A SAVE_CONFIG block: (lines before the first section, sections)
+pub type Block = (Vec<String>, Vec<Chunk>);
+
+/// ad5x_plugins.py autosave_lines: Err the ValueError's text
+#[optimize(size)]
+pub fn autosave_lines(lines: &[String]) -> std::result::Result<Block, String> {
+    let mut pre = Vec::new();
+    let mut chunks: Vec<Chunk> = Vec::new();
+    for line in lines {
+        if !line.starts_with("#*#") || (line.chars().count() >= 4 && !line.starts_with("#*# ")) {
+            let head: String = line.chars().take(40).collect();
+            return Err(format!("a line in the SAVE_CONFIG block that isn't Klipper's: {}", py::repr_str(&head)));
+        }
+        let rest: String = line.chars().skip(4).collect();
+        let name = py::strip(&rest);
+        if let Some(inner) = name.strip_prefix('[').and_then(|n| n.strip_suffix(']')) {
+            chunks.push((section_key(inner), vec![line.clone()]));
+        } else if let Some(c) = chunks.last_mut() {
+            c.1.push(line.clone());
+        } else {
+            pre.push(line.clone());
+        }
+    }
+    for (_, chunk) in chunks.iter_mut() {
+        while chunk.len() > 1 && py::rstrip(chunk.last().unwrap()) == "#*#" {
+            chunk.pop();
+        }
+    }
+    Ok((pre, chunks))
+}
+
+/// ad5x_plugins.py split_autosave: (head up to and with Klipper's marker,
+/// its block), (text, None) without one; Err the ValueError's text
+#[optimize(size)]
+pub fn split_autosave(text: &str) -> std::result::Result<(String, Option<Block>), String> {
+    let Some(pos) = text.find(AUTOSAVE_HEADER) else {
+        if text.contains("\n#*# ") {
+            return Err("#*# lines without Klipper's SAVE_CONFIG marker".into());
+        }
+        return Ok((text.to_string(), None));
+    };
+    let head = &text[..pos + AUTOSAVE_HEADER.len()];
+    let body = &text[head.len()..];
+    if text[..pos].contains("\n#*# ") || body.contains(py::strip(AUTOSAVE_HEADER)) {
+        return Err("the SAVE_CONFIG block is damaged".into());
+    }
+    let body = body.trim_end_matches('\n');
+    let lines: Vec<String> = if body.is_empty() { Vec::new() } else { body.split('\n').map(str::to_string).collect() };
+    Ok((head.to_string(), Some(autosave_lines(&lines)?)))
+}
+
+/// "\n#*#\n".join("\n".join(c) for k, c in chunks)
+#[optimize(size)]
+fn chunks_text(chunks: &[Chunk]) -> String {
+    chunks.iter().map(|(_, c)| c.join("\n")).collect::<Vec<_>>().join("\n#*#\n")
+}
+
+/// ad5x_plugins.py join_autosave
+#[optimize(size)]
+pub fn join_autosave(head: &str, block: &Block) -> String {
+    let (pre, chunks) = block;
+    let mut lines = pre.clone();
+    if !chunks.is_empty() {
+        lines.push(chunks_text(chunks));
+    }
+    if lines.is_empty() { head.to_string() } else { format!("{head}{}\n", lines.join("\n")) }
+}
+
+/// ad5x_plugins.py take_sections: (printer.cfg without the sections keys
+/// names, the sections taken, the key of the one after the first taken)
+#[optimize(size)]
+pub fn take_sections(text: &str, keys: &[String]) -> std::result::Result<(String, Vec<Chunk>, String), String> {
+    let (head, block) = split_autosave(text)?;
+    let Some((pre, chunks)) = block else { return Ok((text.to_string(), Vec::new(), String::new())) };
+    let taken: Vec<Chunk> = chunks.iter().filter(|c| keys.contains(&c.0)).cloned().collect();
+    if taken.is_empty() {
+        return Ok((text.to_string(), Vec::new(), String::new()));
+    }
+    let kept: Vec<Chunk> = chunks.iter().filter(|c| !keys.contains(&c.0)).cloned().collect();
+    let first = chunks.iter().position(|c| *c == taken[0]).unwrap();
+    let nxt = chunks[first + 1..].iter().find(|c| !keys.contains(&c.0)).map(|c| c.0.clone()).unwrap_or_default();
+    Ok((join_autosave(&head, &(pre, kept)), taken, nxt))
+}
+
+/// ad5x_plugins.py put_sections: the sections taken back, before nxt
+/// when it is there, else at the end; a new block when there is none
+#[optimize(size)]
+pub fn put_sections(text: &str, taken: &[Chunk], nxt: &str) -> std::result::Result<String, String> {
+    let (mut head, block) = split_autosave(text)?;
+    let (pre, chunks) = match block {
+        Some(b) => b,
+        None => {
+            head = format!("{text}{}{AUTOSAVE_HEADER}", if text.is_empty() || text.ends_with('\n') { "" } else { "\n" });
+            (Vec::new(), Vec::new())
+        }
+    };
+    let at = if nxt.is_empty() { chunks.len() } else { chunks.iter().position(|c| c.0 == nxt).unwrap_or(chunks.len()) };
+    let mut all: Vec<Chunk> = chunks[..at].to_vec();
+    all.extend(taken.iter().cloned());
+    all.extend(chunks[at..].iter().cloned());
+    Ok(join_autosave(&head, &(pre, all)))
+}
+
+/// ad5x_plugins.py saved_text: a plugin's moved-aside sections file
+#[optimize(size)]
+pub fn saved_text(name: &str, config_file: &str, taken: &[Chunk], nxt: &str, when: &str) -> String {
+    let mut out = vec![
+        format!("# Kiln OS: plugin {name}'s calibration, the SAVE_CONFIG sections"),
+        format!("# Klipper saved for it in {config_file}, moved here when the"),
+        format!("# plugin was turned off ({when}). ENABLE_PLUGIN NAME={name} puts them"),
+        "# back. docs/plugin-api.md \"Probe plugins\".".to_string(),
+    ];
+    if !nxt.is_empty() {
+        out.push(format!("# next: {nxt}"));
+    }
+    out.push(chunks_text(taken));
+    out.join("\n") + "\n"
+}
+
+/// ad5x_plugins.py read_saved: saved_text's file as (sections, next)
+#[optimize(size)]
+pub fn read_saved(text: &str) -> std::result::Result<(Vec<Chunk>, String), String> {
+    let mut nxt = String::new();
+    let mut lines = Vec::new();
+    for line in text.split('\n') {
+        if let Some(n) = line.strip_prefix("# next: ") {
+            nxt = section_key(n);
+        } else if line.starts_with("#*#") {
+            lines.push(line.to_string());
+        }
+    }
+    Ok((autosave_lines(&lines)?.1, nxt))
+}
+
+/// ad5x_plugins.py read_printer_cfg: printer.cfg's text for an edit;
+/// Err the OSError's or ValueError's text
+#[optimize(size)]
+pub fn read_printer_cfg(path: &str) -> std::result::Result<String, String> {
+    let text = read_regular(path, PRINTER_CFG_LIMIT + 1).map_err(|e| e.text().to_string())?;
+    if text.len() > PRINTER_CFG_LIMIT {
+        return Err(format!("bigger than {PRINTER_CFG_LIMIT} bytes"));
+    }
+    Ok(text)
 }
 
 /// ad5x_plugins.py uses_active: the factory config includes
@@ -2657,7 +3106,7 @@ pub fn collisions(names: &[String], found: &OrderedMap<Info>, ifs_flag: &str) ->
         let kinds = [
             if info.components { module_names(&pyos::join(d, "moonraker/components")) } else { Vec::new() },
             if info.python { module_names(&pyos::join(d, "python")) } else { Vec::new() },
-            cfg_sections(&pyos::join(d, "plugin.cfg")),
+            cfg_files(d, &info.parts_on).iter().flat_map(|path| cfg_sections(path)).collect(),
         ];
         for (kind, items) in kinds.iter().enumerate() {
             for item in items {
@@ -2719,7 +3168,10 @@ pub struct AD5XPlugins {
     pub roots_dir: String,
     pub agent_dir: String,
     pub uses_active: bool,
+    /// the catalog as this printer offers it (shown_catalog); catalog_all:
+    /// every entry, for is_official (Kiln 602b2fc6 _read_catalog)
     pub catalog: OrderedMap<CatalogEntry>,
+    pub catalog_all: OrderedMap<CatalogEntry>,
     pub found: OrderedMap<Info>,
     pub loaded: Vec<String>,
     pub active: Vec<String>,
@@ -2737,6 +3189,8 @@ pub struct AD5XPlugins {
     pub device_files: (String, String, String),
     pub device: Device,
     pub confirm_file: String,
+    /// plugin API 1.23: probe plugins' calibration moved aside
+    pub saved_dir: String,
 }
 
 struct Ctx<'a> {
@@ -2794,8 +3248,12 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         config.get("features_file").d(FEATURES_FILE).s()?,
     );
     let confirm_file = pyos::join(&user_dir, CONFIRM_NAME);
-    let catalog = read_catalog(&catalog_file, catalog_download.as_deref());
+    // plugin API 1.23: probe plugins' calibration moved aside
+    let saved_dir = config.get("saved_dir").d(pyos::join(&pyos::dirname(&plugins_file), SAVED_DIR_NAME)).s()?;
     let device = read_device(&device_files.0, &device_files.1, &device_files.2);
+    // _read_catalog: every entry, and the ones this printer offers
+    let catalog_all = read_catalog(&catalog_file, catalog_download.as_deref());
+    let catalog = shown_catalog(&catalog_all, &device);
     let found = scan(&shipped_dir, &user_dir, &roots_dir, &catalog_file, catalog_download.as_deref(), &device);
     let loaded = read_enabled(&p.shared, &plugins_file).0;
     let (active, skipped) = plan(&loaded, &found, Some((&shipped_dir, &user_dir)), &ifs_flag);
@@ -2829,21 +3287,32 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     });
     if uses_active {
         let dirs = (shipped_dir.as_str(), user_dir.as_str());
+        let probe = probe_path(&plugins_file);
+        let probe_before = read_quiet(&probe);
+        // (before, text, the probe slot after)
         let res = if runtime() {
             // write_active
             let shared = cx.p.shared.clone();
-            write_active(&plugins_file, dirs, &found, &ifs_flag, &|m| shared.log_warning(m)).map(|a| (a.2, a.3))
+            write_active(&plugins_file, dirs, &found, &ifs_flag, &device, &|m| shared.log_warning(m)).map(|a| (a.2, a.3, read_quiet(&probe)))
         } else {
             // compared, not written
             let (names, lines) = read_enabled(&cx.p.shared, &plugins_file);
-            let skipped2 = plan(&names, &found, Some(dirs), &ifs_flag).1;
-            Ok((read_regular(&active_path(&plugins_file), READ_LIMIT).ok(), active_text(&lines, &skipped2, &found)))
+            let (active2, skipped2) = plan(&names, &found, Some(dirs), &ifs_flag);
+            let after = probe_text(&device, &names, &active2, &skipped2, &found).or_else(|| read_quiet(&probe));
+            Ok((read_regular(&active_path(&plugins_file), READ_LIMIT).ok(), active_text(&lines, &skipped2, &found), after))
         };
         match res {
-            Ok((Some(b), text)) if effective_lines(&b) != effective_lines(&text) => {
+            Ok((Some(b), text, _)) if effective_lines(&b) != effective_lines(&text) => {
                 cx.warn(&format!("Plugins changed after Klipper read {ACTIVE_NAME}; RESTART to load them as plugins.cfg says"));
             }
-            Ok(_) => {}
+            Ok((_, _, after)) => {
+                // effective_lines(read_quiet(probe)): None reads as no lines
+                if let Some(pb) = &probe_before
+                    && effective_lines(pb) != effective_lines(after.as_deref().unwrap_or(""))
+                {
+                    cx.warn(&format!("The probe changed after Klipper read {PROBE_NAME}; RESTART to load it as plugins.cfg says"));
+                }
+            }
             Err(e) => cx.p.log(Level::Info, &format!("ad5x_plugins: can't write {}: {e}", active_path(&plugins_file))),
         }
     }
@@ -2889,6 +3358,19 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     {
         return Err(Error::config(format!("Plugin {} drives the IFS: its plugin.cfg must set [ifs] enable: False", owners[0])));
     }
+    // _check_probe (plugin API 1.23): a probe plugin on that can't run
+    // stops the start (the stock probe was left out of the slot)
+    if !device.probe_config.is_empty() {
+        let wanted = probe_providers(&loaded, &found);
+        if let Some(w) = wanted.first()
+            && probe_providers(&active, &found).is_empty()
+        {
+            let why = skipped.get(w).map_or("skipped", |s| s.as_str());
+            return Err(Error::config(format!(
+                "Plugin {w} provides the probe but can't run: {why}. Kiln's stock probe is not loaded in its place. Fix that, or DISABLE_PLUGIN NAME={w} to go back to the stock probe"
+            )));
+        }
+    }
     let modules = load_extras(&mut cx, config, &active, &found)?;
     let p = cx.p;
     for cmd in ["INSTALL_PLUGIN", "UPDATE_PLUGIN", "REMOVE_PLUGIN", "UPDATE_PLUGIN_CATALOG"] {
@@ -2912,6 +3394,7 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         agent_dir,
         uses_active,
         catalog,
+        catalog_all,
         found: found.clone(),
         loaded,
         active,
@@ -2926,6 +3409,7 @@ fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         device_files,
         device,
         confirm_file,
+        saved_dir,
     });
     // load_config: Kiln's name too, printer.kiln_plugins on the AD5X (Kiln
     // 1.21, docs/devices.md "Kiln names")
@@ -2994,7 +3478,7 @@ fn load_extras(cx: &mut Ctx, config: &ConfigWrapper, active: &[String], found: &
             }
         }
     }
-    wanted.sort();
+    kiln_py::sort(&mut wanted);
     let mut modules: Vec<(String, Module)> = Vec::new();
     for (m, name) in &wanted {
         match cx.p.registry.plugin(m) {
@@ -3328,7 +3812,7 @@ mod tests {
     #[test]
     #[optimize(size)]
     fn plugin_api_version_from_ad5x_plugins_py() {
-        let tree = include_str!("../../../../data/kiln-extras/ad5x_plugins.py");
+        let tree = include_str!("../../../../data/kiln-extras/common/extras/ad5x_plugins.py");
         assert_eq!(parse_plugin_api_version(tree).as_deref(), Some(PLUGIN_API_VERSION));
         let v12 = tree.replace(&format!("PLUGIN_API_VERSION = \"{PLUGIN_API_VERSION}\""), "PLUGIN_API_VERSION = \"1.13\"");
         assert_eq!(parse_plugin_api_version(&v12).as_deref(), Some("1.13"));
@@ -3732,7 +4216,7 @@ mod tests {
         };
         let cases = crate::pyjson::loads(include_str!("kiln_plugins_devices_cases.json")).unwrap();
         let cases = cases.as_array().unwrap();
-        assert_eq!(cases.len(), 471);
+        assert_eq!(cases.len(), 492);
         let tmp = tmpdir("devices");
         let mut devices: Vec<(String, Device)> = Vec::new();
         for (i, c) in cases.iter().enumerate() {
@@ -3771,7 +4255,7 @@ mod tests {
                     }
                     let d = read_device(&paths[0], &paths[1], &paths[2]);
                     let mut addable = d.addable.clone();
-                    addable.sort();
+                    kiln_py::sort(&mut addable);
                     let got = json!({
                         "id": d.id, "ad5x": d.ad5x, "compatible": d.compatible,
                         "features": d.features.iter().map(|(n, v)| json!([n, v])).collect::<Vec<_>>(),
@@ -3835,6 +4319,128 @@ mod tests {
                         }
                     }
                     assert_eq!(files_hash(&d).unwrap(), c["want"].as_str().unwrap(), "files_hash case {i}");
+                }
+                k => panic!("kind {k}"),
+            }
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    // tools/edge-oracle/kiln/p_probe_cases.py: plugin API 1.23's probe and
+    // catalog rules and the SAVE_CONFIG block helpers as CPython runs them
+    #[test]
+    #[optimize(size)]
+    fn probe_as_cpython() {
+        use serde_json::json;
+        let text = |j: &Json| serde_json::to_string(j).unwrap();
+        let want_text = |c: &Json, k: &str| text(&crate::pyjson::loads(c[k].as_str().unwrap()).unwrap());
+        let strs = |j: &Json| -> Vec<String> { j.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect() };
+        let ostrs = |j: &Json| -> Option<Vec<String>> { j.as_array().map(|a| a.iter().map(|x| x.as_str().unwrap().to_string()).collect()) };
+        let res = |r: std::result::Result<Json, String>| match r {
+            Ok(v) => json!([v, null]),
+            Err(e) => json!([null, e]),
+        };
+        let cases = crate::pyjson::loads(include_str!("kiln_plugins_probe_cases.json")).unwrap();
+        let cases = cases.as_array().unwrap();
+        assert_eq!(cases.len(), 303);
+        let tmp = tmpdir("probe");
+        let nofile = format!("{tmp}/nofile");
+        let ad5x = read_device(&nofile, &nofile, &nofile);
+        assert!(ad5x.ad5x);
+        let dev = |id: &str, is_ad5x: bool, compat: &str, probe: &str| Device {
+            id: id.into(),
+            ad5x: is_ad5x,
+            compatible: vec![compat.into()],
+            probe_config: probe.into(),
+            ..ad5x.clone()
+        };
+        let mut found: OrderedMap<Info> = OrderedMap::new();
+        // p_probe_cases.py's F (Kiln PR #125: hh, afc, both with lanes)
+        let roles: [(&str, &[&str]); 7] = [
+            ("eddy", &["probe"]),
+            ("tap", &["probe"]),
+            ("other", &[]),
+            ("third", &["probe"]),
+            ("hh", &["lanes"]),
+            ("afc", &["lanes"]),
+            ("both", &["lanes", "probe"]),
+        ];
+        for (n, p) in roles {
+            let provides = p.iter().map(|r| r.to_string()).collect();
+            found.insert(n, Info { name: n.into(), compatible: true, provides, ..Info::default() });
+        }
+        for (i, c) in cases.iter().enumerate() {
+            match c["kind"].as_str().unwrap() {
+                k @ ("meta" | "reserved") => {
+                    let d = format!("{tmp}/m{i}");
+                    std::fs::create_dir_all(&d).unwrap();
+                    std::fs::write(format!("{d}/plugin.json"), c["json"].as_str().unwrap()).unwrap();
+                    if let Some(cfg) = c["cfg"].as_str() {
+                        std::fs::write(format!("{d}/plugin.cfg"), cfg).unwrap();
+                    }
+                    if k == "meta" {
+                        let m = read_metadata(&d, &format!("m{i}"));
+                        let got = json!({"provides": m.provides, "saved_sections": m.saved_sections, "error": m.error});
+                        assert_eq!(text(&got), want_text(c, "want"), "read_metadata case {i}");
+                    } else {
+                        assert_eq!(reserved_names(&d, c["probe"].as_bool().unwrap(), &[]), strs(&c["want"]), "reserved_names case {i}");
+                    }
+                }
+                "device" => {
+                    let p = format!("{tmp}/dev{i}.json");
+                    if let Some(t) = c["text"].as_str() {
+                        std::fs::write(&p, t).unwrap();
+                    }
+                    assert_eq!(read_device(&p, &nofile, &nofile).probe_config, c["want"].as_str().unwrap(), "read_device case {i}");
+                }
+                "made_for" => assert_eq!(made_for(ostrs(&c["devices"]).as_deref()), c["want"].as_str().unwrap(), "made_for case {i}"),
+                "hidden" => {
+                    let d = match c["device"].as_str().unwrap() {
+                        "ad5x" => dev("ad5x", true, "flashforge,ad5x", ""),
+                        "c5" => dev("creator5", false, "flashforge,creator5", ""),
+                        _ => dev("neptune4max", false, "elegoo,neptune4max", ""),
+                    };
+                    let e = CatalogEntry { devices: ostrs(&c["devices"]), ..CatalogEntry::default() };
+                    assert_eq!(catalog_hidden(&e, &d), c["want"].as_bool().unwrap(), "catalog_hidden case {i}");
+                }
+                "plan" => {
+                    let (active, skipped) = plan(&strs(&c["names"]), &found, None, &nofile);
+                    let sk: Vec<Json> = skipped.iter().map(|(k, v)| json!([k, v])).collect();
+                    assert_eq!(text(&json!([active, sk])), want_text(c, "want"), "plan case {i}");
+                }
+                "probe_text" => {
+                    let mut skipped: OrderedMap<String> = OrderedMap::new();
+                    for e in c["skipped"].as_array().unwrap() {
+                        skipped.insert(e[0].as_str().unwrap(), e[1].as_str().unwrap().into());
+                    }
+                    let d = dev("creator5", false, "flashforge,creator5", c["probe"].as_str().unwrap());
+                    let got = probe_text(&d, &strs(&c["names"]), &strs(&c["active"]), &skipped, &found);
+                    assert_eq!(got.as_deref(), c["want"].as_str(), "probe_text case {i}");
+                }
+                "split" => {
+                    let got = res(split_autosave(c["text"].as_str().unwrap()).map(|(h, b)| json!([h, b])));
+                    assert_eq!(text(&got), want_text(c, "want"), "split_autosave case {i}");
+                }
+                "take" => {
+                    let t = c["text"].as_str().unwrap();
+                    let r = take_sections(t, &strs(&c["keys"]));
+                    assert_eq!(text(&res(r.clone().map(|v| json!(v)))), want_text(c, "want"), "take_sections case {i}");
+                    let Ok((new, taken, nxt)) = r else { continue };
+                    if taken.is_empty() {
+                        continue;
+                    }
+                    let put = |t: &str, n: &str| res(put_sections(t, &taken, n).map(Json::String));
+                    assert_eq!(text(&put(&new, &nxt)), want_text(c, "back"), "put_sections case {i}");
+                    assert_eq!(text(&put(&new, "")), want_text(c, "end"), "put_sections end case {i}");
+                    assert_eq!(text(&put("[printer]\nkinematics: corexy", &nxt)), want_text(c, "fresh"), "put_sections fresh case {i}");
+                    assert_eq!(text(&put("", "x")), want_text(c, "empty"), "put_sections empty case {i}");
+                    let saved = saved_text("eddy", "/pd/config/printer.cfg", &taken, &nxt, "2026-12-21 04:05");
+                    assert_eq!(saved, c["saved"].as_str().unwrap(), "saved_text case {i}");
+                    assert_eq!(text(&res(read_saved(&saved).map(|v| json!(v)))), want_text(c, "read"), "read_saved case {i}");
+                }
+                "read_saved" => {
+                    let got = res(read_saved(c["text"].as_str().unwrap()).map(|v| json!(v)));
+                    assert_eq!(text(&got), want_text(c, "want"), "read_saved case {i}");
                 }
                 k => panic!("kind {k}"),
             }

@@ -158,6 +158,10 @@ pub struct Host {
     pub pkg_r1: extras::pkg_r1::State,
     pub pkg_d1: extras::pkg_d1::State,
     // ---- Stage 7 end ----
+    // batch hw
+    pub pkg_hw: extras::pkg_hw::State,
+    // batch hw2
+    pub pkg_hw2: extras::pkg_hw2::State,
     pub mh: MotionHost,
     pub w: Rc<Guarded<Shared>>,
     /// reactor.py's reactor (kiln-reactor): the Host is its root
@@ -290,12 +294,16 @@ impl Host {
         // stage 7: the Kiln modules' own serial ports (dev/tty.rs) follow
         // --allow-device as the boards do
         crate::dev::tty::set_allow_device(live.as_ref().is_some_and(|l| l.allow_device));
+        // Printer.run: "Start printer at ..." (before _connect's config
+        // read), each Printer of batch mode too
+        crate::live::log_start_printer(build.borrow().reactor.monotonic());
+        // configfile's logging.warning() lines (an unreadable SAVE_CONFIG
+        // block) go to the log, as klippy's
+        *printer.shared.log_hook.borrow_mut() = Some(Rc::new(|m: &str| log::warning(m)));
         // ---- L ----
         if let Some(l) = &live {
             build.borrow_mut().live = Some(crate::printer::LiveStart { allow_device: l.allow_device });
-            // Printer.run: "Start printer at ..." (before _connect's
-            // config read); configfile.log_config with a log file
-            crate::live::log_start_printer(build.borrow().reactor.monotonic());
+            // configfile.log_config with a log file
             printer.log_config = Some(Rc::new(crate::live::log_config));
         }
         // ---- L end ----
@@ -423,6 +431,8 @@ impl Host {
             pkg_h1: x.pkg_h1,
             pkg_r1: x.pkg_r1,
             pkg_d1: x.pkg_d1,
+            pkg_hw: x.pkg_hw,
+            pkg_hw2: x.pkg_hw2,
             mh,
             w: b.w,
             reactor: b.reactor,
@@ -970,7 +980,8 @@ impl Host {
         let all: Vec<usize> = self.w.borrow().enable_lines.iter().map(|e| e.stepper).collect();
         self.set_motors_enable(&all, 0)?;
         self.mh.th.kin.clear_homing_state("xyz");
-        Ok(())
+        // batch hw: z_tilt's ZAdjustStatus listens
+        self.send_event("stepper_enable:motor_off", &[]).map_err(|e| cerr(e.msg))
     }
 
     fn cmd_set_stepper_enable(&mut self, gcmd: &GCodeCommand, name: &str) -> CResult {

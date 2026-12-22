@@ -168,7 +168,11 @@ impl State {
             }),
             SensorRef::Generic(i) => match self.sensors[i].sensor.adc() {
                 Some(a) => a.adc_callback(samples).map(|(read_time, temp)| {
-                    self.sensors[i].temperature_callback(read_time, temp);
+                    if let Some(n) = self.sensors[i].temperature_callback(read_time, temp)
+                        && let Some(r) = &self.live_reactor
+                    {
+                        kick_next(r, i, n);
+                    }
                 }),
                 None => Ok(()),
             },
@@ -195,7 +199,7 @@ impl State {
             ids.push((gcode_id.to_string(), s));
         }
         // sorted(items()): by gcode_id (unique keys)
-        ids.sort_by(|a, b| a.0.cmp(&b.0));
+        kiln_py::sort_by(&mut ids, |a, b| a.0.cmp(&b.0));
         self.gcode_ids = ids;
         self.available_heaters = ph.available_heaters.clone();
         self.available_sensors = ph.available_sensors.clone();
@@ -311,4 +315,10 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
         return Some(Ok(v));
     }
     None
+}
+
+/// temperature_probe._temp_callback's register_async_callback(
+/// self._check_kick_next) for package H's sensor `i` (hw2_tprobe.rs)
+pub fn kick_next(r: &crate::world::HostReactor, i: usize, name: &'static str) {
+    r.register_async_callback(name, move |h: &mut crate::printer::Host, _| h.tp_check_kick_next(i), kiln_reactor::NOW);
 }

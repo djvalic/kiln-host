@@ -55,6 +55,7 @@ pub struct Spec {
 
 impl Spec {
     /// Popen(argv) with everything to DEVNULL (ad5x_sound)
+    #[optimize(size)]
     pub fn quiet(argv: Vec<String>) -> Spec {
         Spec { argv, env: None, stdout: Out::Null, stderr: Out::Null, new_session: false }
     }
@@ -80,6 +81,7 @@ thread_local! {
     static SPAWNER: RefCell<Option<Spawner>> = const { RefCell::new(None) };
 }
 
+#[optimize(size)]
 pub fn set_spawner(f: Option<Spawner>) {
     SPAWNER.with(|s| *s.borrow_mut() = f);
 }
@@ -91,6 +93,7 @@ pub enum Child {
 }
 
 /// Popen.returncode of an exit status: the code, or -signal
+#[optimize(size)]
 fn exit_code(st: std::process::ExitStatus) -> i32 {
     match st.code() {
         Some(c) => c,
@@ -100,6 +103,7 @@ fn exit_code(st: std::process::ExitStatus) -> i32 {
 
 /// os.get_exec_path(env): the PATH entries (Python's os.defpath when
 /// there is no PATH)
+#[optimize(size)]
 fn exec_path(env: Option<&[(String, String)]>) -> Vec<String> {
     let path = match env {
         Some(e) => e.iter().rev().find(|(k, _)| k == "PATH").map(|(_, v)| v.clone()),
@@ -112,6 +116,7 @@ fn exec_path(env: Option<&[(String, String)]>) -> Vec<String> {
 /// it can be executed), else the first PATH entry where it is an executable file. Python
 /// tries execve on each entry and keeps the first error that is not
 /// ENOENT/ENOTDIR; here the same through access(2).
+#[optimize(size)]
 pub fn resolve(program: &str, env: Option<&[(String, String)]>) -> io::Result<String> {
     if program.contains('/') {
         // execve's ENOENT / EACCES here, not from posix_spawn: qemu-user
@@ -151,6 +156,7 @@ struct FileError {
 }
 
 impl std::fmt::Display for FileError {
+    #[optimize(size)]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&kiln_serial::sys::py_oserror(&io::Error::from_raw_os_error(self.errno), &self.filename))
     }
@@ -160,6 +166,7 @@ impl std::error::Error for FileError {}
 
 /// str() of the OSError Popen raises: for a program it can't run "[Errno
 /// 2] No such file or directory: 'git'", for /dev/null its own name
+#[optimize(size)]
 pub fn py_error(e: &io::Error, program: &str) -> String {
     if let Some(fe) = e.get_ref().and_then(|x| x.downcast_ref::<FileError>()) {
         return fe.to_string();
@@ -168,6 +175,7 @@ pub fn py_error(e: &io::Error, program: &str) -> String {
 }
 
 /// os.devnull (a test points it elsewhere)
+#[optimize(size)]
 fn devnull_path() -> String {
     DEVNULL.with(|d| d.borrow().clone()).unwrap_or_else(|| "/dev/null".into())
 }
@@ -179,6 +187,7 @@ thread_local! {
 /// Popen._get_devnull: os.open(os.devnull, os.O_RDWR), once per Popen,
 /// before the program is looked up and run (subprocess._get_handles comes
 /// before _execute_child); its error names /dev/null
+#[optimize(size)]
 fn open_devnull() -> io::Result<std::fs::File> {
     let path = devnull_path();
     std::fs::OpenOptions::new().read(true).write(true).open(&path).map_err(|e| match e.raw_os_error() {
@@ -188,12 +197,14 @@ fn open_devnull() -> io::Result<std::fs::File> {
 }
 
 /// subprocess.Popen(spec.argv, stdin=DEVNULL, ...)
+#[optimize(size)]
 pub fn spawn(spec: &Spec) -> io::Result<Child> {
     spawn_stdin(spec, false).map(|(c, _)| c)
 }
 
 /// Popen with stdin=PIPE when `pipe` (subprocess.run's input=): the
 /// write end of the child's stdin (None for a scripted child)
+#[optimize(size)]
 fn spawn_stdin(spec: &Spec, pipe: bool) -> io::Result<(Child, Option<std::process::ChildStdin>)> {
     if let Some(r) = SPAWNER.with(|s| s.borrow().as_ref().and_then(|f| f(spec))) {
         return r.map(|c| (Child::Scripted(c), None));
@@ -227,6 +238,7 @@ fn spawn_stdin(spec: &Spec, pipe: bool) -> io::Result<(Child, Option<std::proces
     Ok((Child::Real { child, out, returncode: None }, stdin))
 }
 
+#[optimize(size)]
 fn spawn_cmd(cmd: &mut Command, new_session: bool) -> io::Result<std::process::Child> {
     if new_session {
         cmd.setsid(true);
@@ -237,6 +249,7 @@ fn spawn_cmd(cmd: &mut Command, new_session: bool) -> io::Result<std::process::C
 
 impl Child {
     /// Popen.pid
+    #[optimize(size)]
     pub fn pid(&self) -> u32 {
         match self {
             Child::Real { child, .. } => child.id(),
@@ -245,6 +258,7 @@ impl Child {
     }
 
     /// Popen.poll()
+    #[optimize(size)]
     pub fn poll(&mut self) -> Option<i32> {
         match self {
             Child::Real { child, returncode, .. } => {
@@ -259,6 +273,7 @@ impl Child {
         }
     }
 
+    #[optimize(size)]
     fn signal(&mut self, sig: i32, group: bool) -> io::Result<()> {
         match self {
             Child::Real { child, returncode, .. } => {
@@ -279,22 +294,26 @@ impl Child {
     }
 
     /// Popen.terminate() (SIGTERM)
+    #[optimize(size)]
     pub fn terminate(&mut self) -> io::Result<()> {
         self.signal(libc::SIGTERM, false)
     }
 
     /// Popen.kill() (SIGKILL)
+    #[optimize(size)]
     pub fn kill(&mut self) -> io::Result<()> {
         self.signal(libc::SIGKILL, false)
     }
 
     /// os.killpg(proc.pid, sig)
+    #[optimize(size)]
     pub fn killpg(&mut self, sig: i32) -> io::Result<()> {
         self.signal(sig, true)
     }
 
     /// Popen.wait(timeout): None is subprocess.TimeoutExpired. Python
     /// polls with sleeps of 0.5 ms doubling up to 50 ms; so does this.
+    #[optimize(size)]
     pub fn wait_timeout(&mut self, timeout: f64) -> Option<i32> {
         if let Child::Scripted(s) = self {
             return s.wait(Some(timeout));
@@ -316,6 +335,7 @@ impl Child {
     }
 
     /// Popen.wait()
+    #[optimize(size)]
     pub fn wait(&mut self) -> i32 {
         match self {
             Child::Real { child, returncode, .. } => {
@@ -331,6 +351,7 @@ impl Child {
     }
 
     /// proc.stdout.read(): everything until EOF (stdout=PIPE)
+    #[optimize(size)]
     pub fn read_output(&mut self) -> Vec<u8> {
         match self {
             Child::Real { out, .. } => {
@@ -348,6 +369,7 @@ impl Child {
 /// subprocess.run(argv, stdout=PIPE, ..., timeout=): (returncode, stdout);
 /// Err(TimedOut) is subprocess.TimeoutExpired (the child killed, as run
 /// does).
+#[optimize(size)]
 pub fn run(spec: &Spec, timeout: f64) -> io::Result<(i32, Vec<u8>)> {
     run_input(spec, timeout, None)
 }
@@ -355,6 +377,7 @@ pub fn run(spec: &Spec, timeout: f64) -> io::Result<(i32, Vec<u8>)> {
 /// subprocess.run(..., input=data): stdin a pipe the data is written to
 /// (from a thread, then closed, as communicate does), else DEVNULL
 /// (ad5x_plugins.py read_gitmodules: `git config -f -` reads stdin)
+#[optimize(size)]
 pub fn run_input(spec: &Spec, timeout: f64, input: Option<&[u8]>) -> io::Result<(i32, Vec<u8>)> {
     let (mut c, stdin) = spawn_stdin(spec, input.is_some())?;
     let writer = match (stdin, input) {
@@ -413,6 +436,7 @@ pub fn run_input(spec: &Spec, timeout: f64, input: Option<&[u8]>) -> io::Result<
 mod tests {
     use super::*;
 
+    #[optimize(size)]
     fn sh(script: &str) -> Vec<String> {
         vec!["sh".into(), "-c".into(), script.into()]
     }
@@ -421,6 +445,7 @@ mod tests {
     /// child leads its own session and group), the env replaced, the
     /// program found in the env's PATH
     #[test]
+    #[optimize(size)]
     fn job_session_pipe_env() {
         let env = vec![("PATH".to_string(), "/usr/bin:/bin".to_string()), ("GIT_TERMINAL_PROMPT".into(), "0".into())];
         let spec = Spec {
@@ -445,6 +470,7 @@ mod tests {
     /// the session leader check without the race: the child reports its
     /// own sid and pid
     #[test]
+    #[optimize(size)]
     fn setsid_in_child() {
         let script = "read -r a b c d e f rest < /proc/self/stat; echo $a $f; s=$(cut -d' ' -f6 /proc/$$/stat); echo $$ $s";
         let spec = Spec { argv: sh(script), env: None, stdout: Out::Pipe, stderr: Out::Null, new_session: true };
@@ -465,6 +491,7 @@ mod tests {
 
     /// the player: terminate, wait(.5), returncode -15; kill -9
     #[test]
+    #[optimize(size)]
     fn terminate_kill_returncode() {
         let mut c = spawn(&Spec::quiet(sh("sleep 5"))).unwrap();
         assert_eq!(c.poll(), None);
@@ -484,6 +511,7 @@ mod tests {
     }
 
     #[test]
+    #[optimize(size)]
     fn errors_and_run() {
         let e = spawn(&Spec::quiet(vec!["kiln-no-such-player".into()])).err().unwrap();
         assert_eq!(py_error(&e, "kiln-no-such-player"), "[Errno 2] No such file or directory: 'kiln-no-such-player'");
@@ -502,6 +530,7 @@ mod tests {
     /// subprocess.run(..., input=): the data on the child's stdin, closed
     /// after it (git config -f - reads to EOF)
     #[test]
+    #[optimize(size)]
     fn run_with_input() {
         let spec = Spec { argv: sh("cat; echo end"), env: None, stdout: Out::Pipe, stderr: Out::Stdout, new_session: false };
         assert_eq!(run_input(&spec, 5., Some(b"a\nb\n")).unwrap(), (0, b"a\nb\nend\n".to_vec()));
@@ -516,6 +545,7 @@ mod tests {
     /// program: when that fails the OSError names /dev/null, not the
     /// player, and nothing runs (os.devnull pointed at an unreadable file)
     #[test]
+    #[optimize(size)]
     fn devnull_error_names_devnull() {
         let d = std::env::temp_dir().join(format!("kiln-devnull-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
@@ -546,6 +576,7 @@ mod tests {
     /// logged as the player's ("[Errno 13] Permission denied:
     /// '/usr/bin/ad5x-sound'"), must name /dev/null as Python does
     #[test]
+    #[optimize(size)]
     fn real_devnull_unreadable() {
         if std::env::var_os("KILN_SPAWN_DEVNULL_INNER").is_some() {
             let e = spawn(&Spec::quiet(sh("true"))).err().expect("spawn with /dev/null unreadable");
@@ -585,24 +616,30 @@ mod tests {
 
     struct Fake(Option<i32>);
     impl ChildScript for Fake {
+        #[optimize(size)]
         fn pid(&self) -> u32 {
             4242
         }
+        #[optimize(size)]
         fn poll(&mut self) -> Option<i32> {
             self.0
         }
+        #[optimize(size)]
         fn signal(&mut self, sig: i32, _group: bool) {
             self.0 = Some(-sig);
         }
+        #[optimize(size)]
         fn wait(&mut self, _timeout: Option<f64>) -> Option<i32> {
             self.0
         }
+        #[optimize(size)]
         fn read_output(&mut self) -> Vec<u8> {
             b"done".to_vec()
         }
     }
 
     #[test]
+    #[optimize(size)]
     fn scripted() {
         set_spawner(Some(Box::new(|spec: &Spec| (spec.argv[0] == "/usr/bin/ad5x-sound").then(|| Ok(Box::new(Fake(None)) as Box<dyn ChildScript>)))));
         let mut c = spawn(&Spec::quiet(vec!["/usr/bin/ad5x-sound".into(), "beep".into()])).unwrap();

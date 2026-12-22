@@ -7,8 +7,6 @@
 
 use std::hint::black_box;
 
-use crate::pyval::PyVal;
-
 unsafe extern "C" {
     fn cos(x: f64) -> f64;
     fn sin(x: f64) -> f64;
@@ -49,9 +47,10 @@ pub const CHANNEL_ACTIVITY: [(i64, &str); 6] =
 pub const OPERATIONS: [&str; 10] = ["load", "unload", "swap", "eject", "prefeed", "refill", "tune", "select", "feed", "retract"];
 pub const PHASES: [&str; 9] = ["heating", "cutting", "unloading", "homing", "selecting", "feeding", "purging", "priming", "homing_printer"];
 
-/// ifs.MATERIAL_TEMPS (the config shape has the table with temp_<type>)
-pub const MATERIAL_TEMPS: [(&str, f64); 7] =
-    [("PLA", 220.), ("PLA-CF", 220.), ("SILK", 230.), ("TPU", 230.), ("ABS", 250.), ("PETG", 250.), ("PETG-CF", 250.)];
+// The material helpers are kiln_materials.py's since Kiln PR #125 (ifs.py
+// imports them): extras/kiln_materials.rs
+pub use crate::extras::kiln_materials::{format_color, parse_color, parse_material, Material, BED_TEMP_MAX};
+use crate::extras::kiln_materials::is_hex;
 
 /// ifs.REFILL_MATCHES, MAP_MODES
 pub const REFILL_MATCHES: [&str; 3] = ["exact", "similar", "any"];
@@ -59,6 +58,11 @@ pub const MAP_MODES: [&str; 2] = ["fixed", "loaded"];
 
 /// ifs.FILAMENT_SCAN_BYTES, PRINT_END_STATES
 pub const FILAMENT_SCAN_BYTES: u64 = 128 * 1024;
+/// ifs.FIRST_TOOL_SCAN_LINES, FIRST_TOOL_SCAN_BYTES: IFS_FILE_FIRST_TOOL
+/// looks for the first T<n> in this many G-code lines from the top
+/// (comment lines not counted), never past this many bytes
+pub const FIRST_TOOL_SCAN_LINES: usize = 3000;
+pub const FIRST_TOOL_SCAN_BYTES: usize = 1024 * 1024;
 pub const PRINT_END_STATES: [&str; 4] = ["complete", "cancelled", "error", "standby"];
 
 /// ifs.PRIME_AT_PRINT_MARGIN, RECONNECT_INTERVAL, MCU_FEED_STEP_TIME,
@@ -94,14 +98,6 @@ pub fn load_dist_var(chan: i64) -> String {
 /// ifs.LOADED_SOURCES, SAVED_SOURCES
 pub const LOADED_SOURCES: [&str; 3] = ["kiln", "user", "adopted"];
 pub const SAVED_SOURCES: [&str; 2] = ["user", "adopted"];
-
-/// ifs.SPOOL_FIELDS, SPOOL_TEXT_MAX, SPOOL_TEXT_BAD, BED_TEMP_MAX,
-/// SPOOL_ID_MAX
-pub const SPOOL_FIELDS: [&str; 5] = ["spool_id", "vendor", "name", "filament_id", "bed_temp"];
-pub const SPOOL_TEXT_MAX: usize = 64;
-pub const SPOOL_TEXT_BAD: [char; 5] = ['"', '\'', '\\', ';', '%'];
-pub const BED_TEMP_MAX: i64 = 130;
-pub const SPOOL_ID_MAX: i64 = (1 << 31) - 1;
 
 /// ifs.IfsError (and SlotEmpty, HeadNotClear by their text): `fault` as
 /// the Python's; `not_ported` marks a path kiln-host stops at (a later
@@ -181,205 +177,6 @@ pub fn reported_count(v: Option<i128>) -> Option<i64> {
 pub fn mask_channels(mask: Option<i64>, count: i64) -> Vec<i64> {
     let m = mask.unwrap_or(0);
     (1..=count).filter(|c| (m >> (c - 1)) & 1 != 0).collect()
-}
-
-#[optimize(size)]
-fn is_hex(c: char) -> bool {
-    c.is_ascii_hexdigit()
-}
-
-// ifs.parse_color: '#RRGGBB', 'RRGGBB', '#RGB' or 'RGB' -> (r, g, b), or
-// None. re.match(r"^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", text.strip()):
-// after strip() no final "\n" is left for the `$`
-#[optimize(size)]
-pub fn parse_color(text: &str) -> Option<(i64, i64, i64)> {
-    let t = kiln_py::strip(text);
-    let digits = t.strip_prefix('#').unwrap_or(t);
-    let n = digits.chars().count();
-    if !(n == 3 || n == 6) || !digits.chars().all(is_hex) {
-        return None;
-    }
-    let digits: String = if n == 3 { digits.chars().flat_map(|c| [c, c]).collect() } else { digits.to_string() };
-    let v = i64::from_str_radix(&digits, 16).ok()?;
-    Some((v >> 16 & 0xff, v >> 8 & 0xff, v & 0xff))
-}
-
-// ifs.format_color: '#RRGGBB', or None for an empty or invalid colour
-#[optimize(size)]
-pub fn format_color(text: &str) -> Option<String> {
-    parse_color(text).map(|(r, g, b)| format!("#{r:02X}{g:02X}{b:02X}"))
-}
-
-// ifs.parse_material: the material name (upper case) or None; Err for
-// an unusable one (ValueError)
-#[optimize(size)]
-pub fn parse_material(text: &str) -> Result<Option<String>, ()> {
-    let t = kiln_py::strip(text);
-    if t.is_empty() || t == "?" {
-        return Ok(None);
-    }
-    // r"^[A-Za-z0-9+_.-]{1,16}$" (no "\n" left after strip)
-    let n = t.chars().count();
-    if n > 16 || !t.chars().all(|c| c.is_ascii_alphanumeric() || "+_.-".contains(c)) {
-        return Err(());
-    }
-    Ok(Some(t.to_ascii_uppercase()))
-}
-
-/// A slot's entry (ifs.empty_material: type, color, temp, then
-/// SPOOL_FIELDS, the dict's order)
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Material {
-    pub mtype: Option<String>,
-    pub color: Option<String>,
-    pub temp: Option<f64>,
-    pub spool_id: Option<i64>,
-    pub vendor: Option<String>,
-    pub name: Option<String>,
-    pub filament_id: Option<String>,
-    pub bed_temp: Option<i64>,
-}
-
-#[optimize(size)]
-fn opt_str(v: &Option<String>) -> PyVal {
-    v.as_ref().map_or(PyVal::None, |s| PyVal::str(s))
-}
-
-#[optimize(size)]
-fn opt_int(v: Option<i64>) -> PyVal {
-    v.map_or(PyVal::None, |i| PyVal::Int(i as i128))
-}
-
-impl Material {
-    /// The spool fields as Python values, SPOOL_FIELDS' order
-    #[optimize(size)]
-    pub fn spool_items(&self) -> [(&'static str, PyVal); 5] {
-        [
-            ("spool_id", opt_int(self.spool_id)),
-            ("vendor", opt_str(&self.vendor)),
-            ("name", opt_str(&self.name)),
-            ("filament_id", opt_str(&self.filament_id)),
-            ("bed_temp", opt_int(self.bed_temp)),
-        ]
-    }
-    /// dict(m): the saved form (ifs_materials)
-    #[optimize(size)]
-    pub fn to_py(&self) -> PyVal {
-        let mut d = vec![
-            ("type", opt_str(&self.mtype)),
-            ("color", opt_str(&self.color)),
-            ("temp", self.temp.map_or(PyVal::None, PyVal::Float)),
-        ];
-        d.extend(self.spool_items());
-        PyVal::dict(d)
-    }
-    /// any(m.values()): a value set that is true in Python
-    #[optimize(size)]
-    pub fn any_set(&self) -> bool {
-        let s = |v: &Option<String>| v.as_ref().is_some_and(|t| !t.is_empty());
-        let i = |v: Option<i64>| v.is_some_and(|x| x != 0);
-        s(&self.mtype) || s(&self.color) || self.temp.is_some_and(|t| t != 0.) || i(self.spool_id) || s(&self.vendor) || s(&self.name) || s(&self.filament_id) || i(self.bed_temp)
-    }
-    #[optimize(size)]
-    fn clear_spool(&mut self) {
-        self.spool_id = None;
-        self.vendor = None;
-        self.name = None;
-        self.filament_id = None;
-        self.bed_temp = None;
-    }
-}
-
-// ifs.set_material_type: another type is another spool (its details
-// cleared); the same type keeps them
-#[optimize(size)]
-pub fn set_material_type(m: &mut Material, mtype: Option<String>) {
-    if mtype != m.mtype {
-        m.clear_spool();
-    }
-    m.mtype = mtype;
-}
-
-/// `"" if text is None else str(text)` of a value (a command's text, or a
-/// saved variable)
-#[optimize(size)]
-fn text_of(v: &PyVal) -> String {
-    match v {
-        PyVal::None => String::new(),
-        _ => crate::pyval::str_of(v),
-    }
-}
-
-// ifs.parse_slot_text: VENDOR=, NAME=, FILAMENT_ID=: the text as sent
-// (spaces around dropped), None for empty; Err if it can't be kept
-#[optimize(size)]
-pub fn parse_slot_text(v: &PyVal) -> Result<Option<String>, ()> {
-    let s = text_of(v);
-    let t = kiln_py::strip(&s);
-    if t.is_empty() {
-        return Ok(None);
-    }
-    if t.chars().count() > SPOOL_TEXT_MAX || !t.chars().all(kiln_py::isprintable) || t.chars().any(|c| SPOOL_TEXT_BAD.contains(&c)) {
-        return Err(());
-    }
-    Ok(Some(t.to_string()))
-}
-
-// ifs.parse_spool_id: SPOOL_ID=: whole number from 1, None for empty; Err
-// otherwise (a bool too)
-#[optimize(size)]
-pub fn parse_spool_id(v: &PyVal) -> Result<Option<i64>, ()> {
-    if matches!(v, PyVal::Bool(_)) {
-        return Err(());
-    }
-    let s = text_of(v);
-    let t = kiln_py::strip(&s);
-    if t.is_empty() {
-        return Ok(None);
-    }
-    // r"^[1-9][0-9]{0,9}$" (no "\n" left after strip)
-    let b = t.as_bytes();
-    if b.len() > 10 || !(b'1'..=b'9').contains(&b[0]) || !b.iter().all(u8::is_ascii_digit) {
-        return Err(());
-    }
-    let n: i64 = t.parse().map_err(|_| ())?;
-    if n > SPOOL_ID_MAX {
-        return Err(());
-    }
-    Ok(Some(n))
-}
-
-// ifs.parse_bed_temp: BED_TEMP=: 0..BED_TEMP_MAX, whole or a plain
-// decimal (rounded half to even); None for empty or 0; Err otherwise
-#[optimize(size)]
-pub fn parse_bed_temp(v: &PyVal) -> Result<Option<i64>, ()> {
-    if matches!(v, PyVal::Bool(_)) {
-        return Err(());
-    }
-    let s = text_of(v);
-    let t = kiln_py::strip(&s);
-    if t.is_empty() {
-        return Ok(None);
-    }
-    // r"^[0-9]{1,3}(\.[0-9]{1,3})?$"
-    let (whole, frac) = match t.split_once('.') {
-        Some((w, f)) => (w, Some(f)),
-        None => (t, None),
-    };
-    let digits = |s: &str, n: usize| (1..=n).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
-    if !digits(whole, 3) || frac.is_some_and(|f| !digits(f, 3)) {
-        return Err(());
-    }
-    let x = kiln_py::parse_float(t).map_err(|_| ())?;
-    if x > BED_TEMP_MAX as f64 {
-        return Err(());
-    }
-    // int(round(t))
-    let deg = x.round_ties_even() as i64;
-    if x > 0. && deg == 0 {
-        return Err(());
-    }
-    Ok(if deg == 0 { None } else { Some(deg) })
 }
 
 /// Python's float `a % b` (float_rem: fmod, the sign of b)
@@ -584,6 +381,8 @@ pub fn parse_counts(reply: &str, key: &str, count: Option<usize>) -> Option<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extras::kiln_materials::{parse_bed_temp, parse_slot_text, parse_spool_id, set_material_type};
+    use crate::pyval::PyVal;
 
     // Values from CPython 3.14 running klipper/extras/ifs.py
     // (flush_volume, stock_color_quirk, colorsys.rgb_to_hsv; vol's bits
@@ -899,23 +698,26 @@ mod tests {
     #[optimize(size)]
     fn bed_temps() {
         let s = |t: &str| PyVal::str(t);
-        assert_eq!(parse_bed_temp(&s("60")), Ok(Some(60)));
-        assert_eq!(parse_bed_temp(&s("60.5")), Ok(Some(60)));
-        assert_eq!(parse_bed_temp(&s("61.5")), Ok(Some(62)));
-        assert_eq!(parse_bed_temp(&s("0")), Ok(None));
-        assert_eq!(parse_bed_temp(&s("0.4")), Err(()));
-        assert_eq!(parse_bed_temp(&s("0.5")), Err(()));
-        assert_eq!(parse_bed_temp(&s("0.6")), Ok(Some(1)));
-        assert_eq!(parse_bed_temp(&s("130")), Ok(Some(130)));
-        assert_eq!(parse_bed_temp(&s("130.001")), Err(()));
-        assert_eq!(parse_bed_temp(&s("1000")), Err(()));
-        assert_eq!(parse_bed_temp(&s("60.1234")), Err(()));
-        assert_eq!(parse_bed_temp(&s("-5")), Err(()));
-        assert_eq!(parse_bed_temp(&s(".5")), Err(()));
-        assert_eq!(parse_bed_temp(&PyVal::Float(60.0)), Ok(Some(60)));
-        assert_eq!(parse_bed_temp(&PyVal::Int(70)), Ok(Some(70)));
-        assert_eq!(parse_bed_temp(&PyVal::Bool(true)), Err(()));
-        assert_eq!(parse_bed_temp(&s("")), Ok(None));
+        assert_eq!(parse_bed_temp(&s("60"), BED_TEMP_MAX), Ok(Some(60)));
+        assert_eq!(parse_bed_temp(&s("60.5"), BED_TEMP_MAX), Ok(Some(60)));
+        assert_eq!(parse_bed_temp(&s("61.5"), BED_TEMP_MAX), Ok(Some(62)));
+        assert_eq!(parse_bed_temp(&s("0"), BED_TEMP_MAX), Ok(None));
+        assert_eq!(parse_bed_temp(&s("0.4"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s("0.5"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s("0.6"), BED_TEMP_MAX), Ok(Some(1)));
+        assert_eq!(parse_bed_temp(&s("130"), BED_TEMP_MAX), Ok(Some(130)));
+        assert_eq!(parse_bed_temp(&s("130.001"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s("1000"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s("60.1234"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s("-5"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s(".5"), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&PyVal::Float(60.0), BED_TEMP_MAX), Ok(Some(60)));
+        assert_eq!(parse_bed_temp(&PyVal::Int(70), BED_TEMP_MAX), Ok(Some(70)));
+        assert_eq!(parse_bed_temp(&PyVal::Bool(true), BED_TEMP_MAX), Err(()));
+        assert_eq!(parse_bed_temp(&s(""), BED_TEMP_MAX), Ok(None));
+        // another bed_max (kiln_materials.parse_bed_temp, PR #125)
+        assert_eq!(parse_bed_temp(&s("130.5"), 140), Ok(Some(130)));
+        assert_eq!(parse_bed_temp(&s("110"), 100), Err(()));
     }
 
     #[test]

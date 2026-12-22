@@ -5,12 +5,17 @@
 //! FILAMENT_SCAN_BYTES), the loaded-slot map (_match_slot, _map_loaded),
 //! the shared-slot warning, the print watch (_watch_print,
 //! _catch_print_start, _note_print_state) and zMod-compat's restore
-//! (_zmod_restore).
+//! (_zmod_restore), the file's first tool change (_parse_first_tool,
+//! IFS_FILE_FIRST_TOOL).
+//!
+//! In a live run the file's scan is made ahead, in virtual_sdcard's
+//! executor thread when the file is opened (`prefetch`); the print start
+//! takes it if the file is unchanged, else reads in the reactor as klippy.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::os::unix::fs::MetadataExt;
 
-use super::model::{self, FILAMENT_SCAN_BYTES, PRINT_END_STATES};
+use super::model::{self, FILAMENT_SCAN_BYTES, FIRST_TOOL_SCAN_BYTES, PRINT_END_STATES};
 use super::state::{color_distance, ifs};
 use crate::gcode::CResult;
 use crate::printer::Host;
@@ -18,6 +23,31 @@ use crate::pyval::PyVal;
 
 /// (types, colours, used) per tool
 pub type Filaments = (Vec<String>, Vec<String>, Vec<String>);
+
+/// _file_filaments' cache key: (path, st_size, st_mtime_ns)
+pub type Key = (String, u64, i128);
+
+/// A scan made ahead in virtual_sdcard's executor thread when the file
+/// was opened (live runs only): the key it was made for and its result
+pub struct Prefetch {
+    pub key: Key,
+    pub res: std::io::Result<Filaments>,
+}
+
+#[optimize(size)]
+pub(crate) fn file_key(path: String, st: &std::fs::Metadata) -> Key {
+    (path, st.size(), st.mtime() as i128 * 1_000_000_000 + st.mtime_nsec() as i128)
+}
+
+/// _file_filaments' os.stat and _parse_file_filaments, made off the
+/// reactor at the file's open: the print start then reads nothing if the
+/// file is unchanged (None: no stat, the print start reads as before)
+#[optimize(size)]
+pub fn prefetch(path: String, real: &std::path::Path) -> Option<Prefetch> {
+    let st = std::fs::metadata(real).ok()?;
+    let res = parse_file_filaments(real, st.size());
+    Some(Prefetch { key: file_key(path, &st), res })
+}
 
 /// str.splitlines(): \n, \r, \r\n, \v, \f, \x1c, \x1d, \x1e, \x85,
 /// U+2028, U+2029 end a line
@@ -122,6 +152,91 @@ pub fn used_tools(used: &[String], tools: std::ops::Range<usize>) -> Vec<usize> 
     tools.filter(|&t| used.is_empty() || prints(t)).collect()
 }
 
+// IFS._parse_first_tool's loop: the digits of the first line that is
+// T<n> alone (FIRST_TOOL_RE `[Tt](\d+)$` matched at the start of the line
+// with its comment cut and bytes.strip()), within FIRST_TOOL_SCAN_LINES
+// non-empty lines; Python's int(): no leading zeros, any length
+#[optimize(size)]
+pub fn first_tool_digits(data: &[u8]) -> Option<String> {
+    // bytes.strip(): ASCII whitespace, \x0b included
+    let ws = |c: &u8| matches!(c, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c);
+    let mut lines = 0;
+    for raw in data.split(|&c| c == b'\n') {
+        let code = raw.split(|&c| c == b';').next().unwrap_or(raw);
+        let start = code.iter().position(|c| !ws(c)).unwrap_or(code.len());
+        let end = code.iter().rposition(|c| !ws(c)).map_or(start, |i| i + 1);
+        let line = &code[start..end];
+        if line.is_empty() {
+            continue;
+        }
+        lines += 1;
+        if lines > model::FIRST_TOOL_SCAN_LINES {
+            break;
+        }
+        if let [b'T' | b't', digits @ ..] = line
+            && !digits.is_empty()
+            && digits.iter().all(u8::is_ascii_digit)
+        {
+            let d = std::str::from_utf8(digits).unwrap_or_default().trim_start_matches('0');
+            return Some(if d.is_empty() { "0".into() } else { d.into() });
+        }
+    }
+    None
+}
+
+// IFS._parse_first_tool: the tool of the file's first tool change line
+// within FIRST_TOOL_SCAN_LINES G-code lines and FIRST_TOOL_SCAN_BYTES from
+// the top (a line cut at the byte limit dropped); None without one
+#[optimize(size)]
+pub fn parse_first_tool(path: &std::path::Path) -> std::io::Result<Option<String>> {
+    let mut f = std::fs::File::open(path)?;
+    let mut data = vec![0u8; FIRST_TOOL_SCAN_BYTES];
+    let n = read_full(&mut f, &mut data)?;
+    data.truncate(n);
+    if n == FIRST_TOOL_SCAN_BYTES {
+        // data[:data.rfind(b'\n') + 1]
+        let keep = data.iter().rposition(|&c| c == b'\n').map_or(0, |i| i + 1);
+        data.truncate(keep);
+    }
+    Ok(first_tool_digits(&data))
+}
+
+// IFS.cmd_IFS_FILE_FIRST_TOOL: the printing file's first tool change into
+// printer.ifs.file_first_tool (-1 none)
+#[optimize(size)]
+pub fn cmd_file_first_tool(h: &mut Host, _gcmd: &mut kiln_motion::gcode::GCodeCommand) -> CResult {
+    ifs(h).file_first_tool = -1;
+    let Some((path, real)) = sd_file_path(h) else {
+        h.respond_info("IFS: no file printing, no first tool", true);
+        return Ok(());
+    };
+    let digits = match parse_first_tool(&real) {
+        Ok(d) => d,
+        Err(e) => {
+            let text = kiln_serial::sys::py_oserror(&e, &path);
+            kiln_serial::log::warning(&format!("ifs: cannot read {path} for its first tool: {text}"));
+            let base = path.rsplit('/').next().unwrap_or(&path);
+            h.respond_info(&format!("IFS: warning: cannot read {base} for its first tool: {text}"), true);
+            return Ok(());
+        }
+    };
+    let Some(digits) = digits else {
+        // One colour: the file never changes tool, what is loaded prints
+        h.respond_info("IFS: no tool change near the top of the file", true);
+        return Ok(());
+    };
+    let s = ifs(h);
+    let tool = digits.parse::<usize>().ok().filter(|t| s.tools().contains(t));
+    let Some(tool) = tool else {
+        let last = s.tools().end as i64 - 1;
+        h.respond_info(&format!("IFS: the file's first tool change T{digits} is not a tool here (T0-T{last}), none loaded for it"), true);
+        return Ok(());
+    };
+    ifs(h).file_first_tool = tool as i64;
+    h.respond_info(&format!("IFS: the file's first tool is T{tool}"), true);
+    Ok(())
+}
+
 /// The file printing now: (klippy's path, where kiln-host reads it)
 #[optimize(size)]
 fn sd_file_path(h: &Host) -> Option<(String, std::path::PathBuf)> {
@@ -135,6 +250,17 @@ fn sd_file_path(h: &Host) -> Option<(String, std::path::PathBuf)> {
     Some((f.name.clone(), real))
 }
 
+/// _file_filaments' _parse_file_filaments call: the scan made at the
+/// open (a live run) if it was made of this file as it is now (`key`:
+/// the same path, size and mtime), else read here as klippy does
+#[optimize(size)]
+pub fn scan(pre: Option<Prefetch>, key: &Key, real: &std::path::Path) -> std::io::Result<Filaments> {
+    match pre {
+        Some(p) if p.key == *key => p.res,
+        _ => parse_file_filaments(real, key.1),
+    }
+}
+
 impl Host {
     // IFS._file_filaments: (types, colours, used) of the file printing
     // now, read once per print (the cache), one warning per print for an
@@ -143,13 +269,15 @@ impl Host {
     pub fn ifs_file_filaments(&mut self) -> Filaments {
         let Some((path, real)) = sd_file_path(self) else { return Default::default() };
         let r = std::fs::metadata(&real).and_then(|st| {
-            let key = (path.clone(), st.size(), st.mtime() as i128 * 1_000_000_000 + st.mtime_nsec() as i128);
-            if let Some((k, res)) = &ifs(self).file_filaments_cache
+            let key = file_key(path.clone(), &st);
+            let s = ifs(self);
+            if let Some((k, res)) = &s.file_filaments_cache
                 && *k == key
             {
                 return Ok((key, res.clone(), true));
             }
-            parse_file_filaments(&real, st.size()).map(|res| (key, res, false))
+            let pre = s.file_prefetch.take();
+            scan(pre, &key, &real).map(|res| (key, res, false))
         });
         match r {
             Ok((key, res, cached)) => {
@@ -328,6 +456,7 @@ impl Host {
         let ended = was_running && is_end;
         if state == Some("printing") && !was_running {
             // A new print (not a resume): its first tool load purges
+            super::run::resume_clear(self, "a new print");
             let s = ifs(self);
             s.first_swap_pending = true;
             s.refill_pending = None;
@@ -345,7 +474,11 @@ impl Host {
         if ended {
             s.file_filaments_cache = None;
             s.file_filaments_warned = None;
+            // Not at the start: START_PRINT may ask before the state is seen
+            s.file_first_tool = -1;
             super::refill::refill_disarm(self, "the print ended");
+            // Ended, cancelled or stopped by an error: nothing to resume
+            super::run::resume_clear(self, "the print ended");
         }
         let s = ifs(self);
         if ended && s.tool_map.iter().copied().ne(s.channels()) {
@@ -403,6 +536,34 @@ mod tests {
         assert_eq!(parse(&p), (v(&["TPU"]), vec![], vec![]));
     }
 
+    /// The scan made at the open is used for the same file unchanged,
+    /// read again when the file changed or was another
+    #[test]
+    #[optimize(size)]
+    fn prefetched_scan_used_only_for_the_same_file() {
+        let p = tmp("pre.gcode", b"; filament_type = PLA\n");
+        let pre = prefetch("/sd/pre.gcode".into(), &p).unwrap();
+        assert_eq!(pre.res.as_ref().unwrap(), &(v(&["PLA"]), vec![], vec![]));
+        let key = file_key("/sd/pre.gcode".into(), &std::fs::metadata(&p).unwrap());
+        assert_eq!(pre.key, key);
+        // a scan result the file doesn't give: taken without a read
+        let fake = || Prefetch { key: key.clone(), res: Ok((v(&["TPU"]), vec![], vec![])) };
+        assert_eq!(scan(Some(fake()), &key, &p).unwrap().0, v(&["TPU"]));
+        // another path, or the file rewritten (size or mtime): read again
+        let other = ("/sd/other.gcode".to_string(), key.1, key.2);
+        assert_eq!(scan(Some(fake()), &other, &p).unwrap().0, v(&["PLA"]));
+        std::fs::write(&p, b"; filament_type = PETG\n").unwrap();
+        let key2 = file_key("/sd/pre.gcode".into(), &std::fs::metadata(&p).unwrap());
+        assert_ne!(key2, key);
+        assert_eq!(scan(Some(fake()), &key2, &p).unwrap().0, v(&["PETG"]));
+        assert_eq!(scan(None, &key2, &p).unwrap().0, v(&["PETG"]));
+        // an open's error is kept for the print start's warning
+        let gone = Prefetch { key: key2.clone(), res: Err(std::io::Error::from_raw_os_error(13)) };
+        assert_eq!(scan(Some(gone), &key2, &p).unwrap_err().raw_os_error(), Some(13));
+        // no stat at the open: nothing made ahead
+        assert!(prefetch("/sd/x".into(), &p.with_file_name("missing.gcode")).is_none());
+    }
+
     // test_ifs.py 13c3's edge_file
     #[optimize(size)]
     fn edge_file(name: &str, cut: bool) -> std::path::PathBuf {
@@ -453,6 +614,42 @@ mod tests {
         assert_eq!(used_tools(&v(&["1.5", "0.00", "x"]), 0..4), vec![0, 2, 3]);
         assert_eq!(used_tools(&v(&["0", "0", "0", "0"]), 0..4), Vec::<usize>::new());
         assert_eq!(used_tools(&v(&["nan", "-1", " 2 ", "1_0"]), 0..4), vec![2, 3]);
+    }
+
+    // Values from CPython running ifs.py's _parse_first_tool on the same bytes
+    #[test]
+    #[optimize(size)]
+    fn first_tool_as_python() {
+        let d = |b: &[u8]| first_tool_digits(b);
+        assert_eq!(d(b"; T3 in a comment\nG28\nM104 T1 S200\nT2 ; first\nT1\n").as_deref(), Some("2"));
+        assert_eq!(d(b"t007\n").as_deref(), Some("7"));
+        assert_eq!(d(b"T\nT1x\nTT1\n T4\x0b\r\n").as_deref(), Some("4"));
+        assert_eq!(d(b"\xffT1\nT5").as_deref(), Some("5"));
+        assert_eq!(d(b"T99999999999999999999999\n").as_deref(), Some("99999999999999999999999"));
+        assert_eq!(d(b"\n\n  ;x\n\tT0\t;y").as_deref(), Some("0"));
+        assert_eq!(d(b"T1\r\n").as_deref(), Some("1"));
+        assert_eq!(d(b"T\xd9\xa1\n"), None);
+        assert_eq!(d(b"T1 2\n"), None);
+        // Comment lines (thumbnails) aren't counted; 3000 G-code lines are
+        assert_eq!(d(&[&b"; thumbnail\n".repeat(5000)[..], b"T3\n"].concat()).as_deref(), Some("3"));
+        assert_eq!(d(&[&b"G1\n".repeat(2999)[..], b"T3\n"].concat()).as_deref(), Some("3"));
+        assert_eq!(d(&[&b"G1\n".repeat(3000)[..], b"T3\n"].concat()), None);
+        // The byte limit: a line cut at it is dropped
+        const B: usize = FIRST_TOOL_SCAN_BYTES;
+        let fill = |n: usize| {
+            let line = [&b";"[..], &[b'x'; 1022], b"\n"].concat();
+            let mut out = Vec::new();
+            while out.len() + line.len() <= n {
+                out.extend_from_slice(&line);
+            }
+            out.resize(n, b'\n');
+            out
+        };
+        let file = |name: &str, data: Vec<u8>| parse_first_tool(&tmp(name, &data)).unwrap();
+        assert_eq!(file("ft-a", [fill(B - 2), b"T4".to_vec()].concat()), None);
+        assert_eq!(file("ft-b", [fill(B - 3), b"T4\n".to_vec()].concat()).as_deref(), Some("4"));
+        assert_eq!(file("ft-c", [fill(B - 1), b"T4\n".to_vec()].concat()), None);
+        assert_eq!(file("ft-d", b"G28\nT1".to_vec()).as_deref(), Some("1"));
     }
 
     #[test]

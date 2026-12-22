@@ -31,7 +31,7 @@ start, and the commands Fluidd, Mainsail and HelixScreen send.
 
 ## Config cases
 
-238 config variants (Kiln OS's config with plugins on and off, broken
+461 config variants (Kiln OS's config with plugins on and off, broken
 configs, wrong values) are loaded by both hosts: the same errors and
 warnings, word for word, and the same objects. A config kiln-host can't
 handle is refused with a clear message, never guessed.
@@ -41,7 +41,7 @@ handle is refused with a clear message, never guessed.
 Batch mode has no real time. For what depends on timing (timers, the
 reactor, serial retransmits, the IFS conversation, heaters' control
 loops), Python klippy runs against scripted boards and records a trace;
-kiln-host replays the same scenario and must give the same trace. 76
+kiln-host replays the same scenario and must give the same trace. 170
 scenarios at the time of writing, each also run with deliberate changes
 to show that the comparison notices them. A test rig with fake boards and
 Moonraker, Fluidd, Mainsail and HelixScreen checks the whole stack.
@@ -66,7 +66,7 @@ list of such mutants on every run.
 ## Coverage of Kiln OS's Python
 
 Kiln OS's own Python (its klippy extras and their tests) is listed item by
-item: 1097 of 1097 items are mapped to a test or justified (for example
+item: 2030 of 2030 items are mapped to a test or justified (for example
 code only reachable on hardware that the AD5X doesn't have).
 
 ## On the printer
@@ -94,4 +94,4 @@ for reference, `rust/kiln-proto/check-oracle.sh`,
 `rust/kiln-motion/check-oracle.sh`, `rust/kiln-serial/tests/batch_ref.sh`,
 and the `*.py` reference generators under `rust/*/tests/`. Comments in the
 code that point at `docs/bleeding-edge.md` or `tools/` refer to the Kiln OS
-tree (https://github.com/djvalic/kiln-os).
+tree (https://github.com/kilnos-labs/kiln-os).

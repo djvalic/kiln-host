@@ -39,25 +39,12 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
     })
 }
 
-// RunoutHelper.cmd_QUERY_FILAMENT_SENSOR / cmd_SET_FILAMENT_SENSOR
+// RunoutHelper.cmd_QUERY_FILAMENT_SENSOR / cmd_SET_FILAMENT_SENSOR (any
+// RunoutHelper's: batch hw's sensors too)
 fn filament_sensor_command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> CResult {
-    let i = sensor_index(h)?;
-    if name == "SET_FILAMENT_SENSOR" {
-        return h.pkg_e.filament_sensors[i].runout_helper.cmd_set_filament_sensor(gcmd);
-    }
-    let msg = h.pkg_e.filament_sensors[i].runout_helper.query_msg();
-    h.respond_info(&msg, true);
-    Ok(())
-}
-
-/// The sensor a SENSOR= mux command matched
-fn sensor_index(h: &Host) -> Result<usize, kiln_motion::CommandError> {
-    let v = h.mux_value.as_deref().unwrap_or("");
-    h.pkg_e
-        .filament_sensors
-        .iter()
-        .position(|s| s.runout_helper.name == v)
-        .ok_or_else(|| crate::gcode::cerr(format!("kiln-host: no filament sensor for SENSOR={v}")))
+    let v = h.mux_value.clone().unwrap_or_default();
+    let r = h.runout_by_name(&v).ok_or_else(|| crate::gcode::cerr(format!("kiln-host: no filament sensor for SENSOR={v}")))?;
+    h.filament_sensor_command(r, name, gcmd)
 }
 
 /// printer.lookup_object(name).get_status(eventtime) of the package's

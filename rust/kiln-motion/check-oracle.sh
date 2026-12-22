@@ -35,7 +35,7 @@ done
 [ -f "$KLIPPY/toolhead.py" ] || { echo "no $KLIPPY: run tools/edge-oracle.sh first" >&2; exit 1; }
 out=$repo/rust/target/motion-oracle
 rm -rf "$out"; mkdir -p "$out"
-"$PY" -I "$here/tests/motion_ref.py" "$KLIPPY" "$repo/klipper/ad5x.cfg" "$out" "$here"/tests/seq/*.gcode
+"$PY" -I "$here/tests/motion_ref.py" "$KLIPPY" "$repo/klipper/ad5x/ad5x.cfg" "$out" "$here"/tests/seq/*.gcode
 if [ $update = 1 ]; then
     cp "$out"/ad5x.cfg "$out"/cart.cfg "$out"/digests.txt "$here/tests/data/"
 fi

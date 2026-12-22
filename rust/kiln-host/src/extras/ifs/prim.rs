@@ -21,8 +21,8 @@ use crate::printer::Host;
 /// The commands package I1 ports
 pub const PORTED: [&str; 4] = ["IFS_SELECT", "IFS_FEED", "IFS_RETRACT", "IFS_RELEASE"];
 
-/// What a primitive raises: ifs.IfsError, its subclasses HeadNotClear
-/// and SlotEmpty (a caller catches them by type), or anything else (a
+/// What a primitive raises: ifs.IfsError, its subclasses HeadNotClear,
+/// SlotEmpty and IfsFault (a caller catches them by type), or anything else (a
 /// G-code error of a command it ran, or an internal error: `except
 /// Exception`)
 #[derive(Debug)]
@@ -30,6 +30,9 @@ pub enum OpError {
     Ifs(IfsError),
     HeadNotClear(IfsError),
     SlotEmpty(IfsError),
+    /// ifs.IfsFault: the fault state (127) read where the IFS should be
+    /// ready (Kiln 4966a53e)
+    Fault(IfsError),
     Gcode(CommandError),
 }
 
@@ -52,7 +55,15 @@ impl OpError {
     #[optimize(size)]
     pub fn ifs(&self) -> Option<&IfsError> {
         match self {
-            OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) => Some(e),
+            OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) | OpError::Fault(e) => Some(e),
+            OpError::Gcode(_) => None,
+        }
+    }
+    /// The IfsError to change (`e.args = ...`), None for the others
+    #[optimize(size)]
+    pub fn ifs_mut(&mut self) -> Option<&mut IfsError> {
+        match self {
+            OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) | OpError::Fault(e) => Some(e),
             OpError::Gcode(_) => None,
         }
     }
@@ -253,13 +264,14 @@ pub fn refuse_no_head_mcu(h: &mut Host) -> CResult {
 
 // IFS._release_after_error: release a lane after a failed operation;
 // stock firmware: F15 first, the fault latched until then refuses F39
-// (Kiln d6b65371)
+// (Kiln d6b65371). The wait after F15 is after_reset: the fault it
+// clears may still be read (Kiln 4966a53e)
 #[optimize(size)]
 pub fn release_after_error(h: &mut Host, chan: i64) -> Result<(), OpError> {
     if !ifs(h).is_mcu_mode {
         super::serial::request(h, super::serial::fcode::RESET)?;
         let t = ifs(h).cfg.select_timeout;
-        wait_ready(h, t, &format!("release channel {chan}"))?;
+        super::stock::wait_ready_ex(h, t, &format!("release channel {chan}"), true)?;
     }
     release(h, chan)
 }
@@ -281,7 +293,124 @@ pub fn load(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<(), OpEr
         )
         .into());
     }
-    backend(h).load(h, chan, length, speed)
+    ifs(h).load_fed = false;
+    let r = backend(h).load(h, chan, length, speed);
+    // Not stock: stock (and Kiln before) raised with the lane still fed,
+    // its tip in the 4-in-1 merge, where the next slot's load jammed on it
+    // (Discord report #17, Kiln ifs-fixes-131). Pulled back first; the
+    // error stays the load's (kind and fault), with a note
+    let r = match r {
+        Err(mut e) if e.ifs().is_some() && !e.not_ported() && ifs(h).load_fed && !ifs(h).stop_requested => {
+            let note = pull_back_failed_load(h, chan);
+            if !note.is_empty() {
+                if let Some(ie) = e.ifs_mut() {
+                    ie.msg = format!("{}; {note}", ie.msg);
+                }
+            }
+            Err(e)
+        }
+        r => r,
+    };
+    // finally
+    ifs(h).load_fed = false;
+    r
+}
+
+/// _pull_back_failed_load's lane move after the toolhead check: (pull
+/// until the sensor clears first, the lane move's mm): the sensor sees
+/// filament: until it clears, then the tube length; else (or no sensor)
+/// the unload and tube lengths in one move
+#[optimize(size)]
+pub(super) fn pull_back_plan(head: Option<bool>, unload_len: f64, tube_len: f64) -> (bool, f64) {
+    if head == Some(true) {
+        (true, tube_len)
+    } else {
+        (false, tube_len + unload_len)
+    }
+}
+
+/// _pull_back_failed_load's note when the pull-back failed (WHY its
+/// error), and whether it blocks the tube: the toolhead sensor reads
+/// clear now (and the tube isn't blocked already)
+#[optimize(size)]
+pub(super) fn pull_back_failed_note(chan: i64, why: &str, head: Option<bool>, tube_blocked: bool) -> (String, bool) {
+    if head != Some(false) || tube_blocked {
+        return (format!("pulling slot {chan} back failed ({why})"), false);
+    }
+    (
+        format!(
+            "pulling slot {chan} back failed ({why}): its strand may still sit in the tube above the toolhead sensor. IFS_FIND_HEAD_SLOT SLOT={chan} pulls it back; pulled out by hand: IFS_SET_CHANNEL CHANNEL=0"
+        ),
+        true,
+    )
+}
+
+// IFS._pull_back_failed_load: after the last load try failed with the
+// lane fed, pull it back as an unload does, so its tip leaves the merge.
+// Serial: F15 first (the fault latched until then refuses F11); a slot
+// that reads empty is left. The extruder and the toolhead don't move.
+// Never fails: the note for the load's error ("" none)
+#[optimize(size)]
+fn pull_back_failed_load(h: &mut Host, chan: i64) -> String {
+    let what = format!("pull slot {chan} back");
+    let r = (|| -> Result<Option<String>, OpError> {
+        if !ifs(h).is_mcu_mode {
+            super::serial::request(h, super::serial::fcode::RESET)?;
+            let t = ifs(h).cfg.select_timeout;
+            super::stock::wait_ready_ex(h, t, &what, true)?;
+            let s = ifs(h);
+            // self._mask(st.get('silk_state', 0))
+            if !s.mask(Some(s.st("silk_state").unwrap_or(0) as i64)).contains(&chan) {
+                kiln_serial::log::info(&format!("ifs: failed load: slot {chan} reads empty at the IFS, not pulled back"));
+                return Ok(Some(format!("slot {chan} reads empty at the IFS, not pulled back")));
+            }
+        }
+        track(h, Some("unloading"), Some("unloading"), Some(chan));
+        let (unload_len, tube_len, speed) = {
+            let s = ifs(h);
+            (s.unload_len(), s.tube_len(), s.cfg.unload_speed)
+        };
+        let head = head_has_filament(h)?;
+        let (until_clear, tube) = pull_back_plan(head, unload_len, tube_len);
+        if until_clear {
+            retract_until_clear(h, chan, unload_len, speed, &what, false, true)?;
+        }
+        if tube != 0. {
+            super::find::lane_move(h, chan, -tube, speed, &what)?;
+        }
+        Ok(None)
+    })();
+    let e = match r {
+        Ok(Some(note)) => return note,
+        Ok(None) => {
+            kiln_serial::log::info(&format!("ifs: slot {chan} pulled back after the failed load"));
+            return format!("slot {chan} pulled back");
+        }
+        Err(e) => e,
+    };
+    let why = super::ops::op_text(&e);
+    kiln_serial::log::info(&format!("ifs: {what} after the failed load: {why}"));
+    let settle = ifs(h).cfg.find_settle;
+    if settle != 0. {
+        // A fresh reading, after the moves that ended
+        let t = h.monotonic() + settle;
+        h.pause(t);
+    }
+    let head = head_state(h).unwrap_or(None);
+    let (note, block) = pull_back_failed_note(chan, &why, head, ifs(h).tube_blocked);
+    if block {
+        // The strand left the sensor (or never reached it) and may still
+        // be in the merge: the next load would feed into it
+        let s = ifs(h);
+        s.tube_blocked = true;
+        s.tube_slot = chan;
+        if let Err(e) = h.ifs_save_variable("ifs_tube_blocked", &crate::pyval::PyVal::Bool(true)) {
+            // except Exception in the Python: the note stays
+            kiln_serial::log::info(&format!("ifs: {what} after the failed load: {}", e.0));
+        }
+        kiln_serial::log::info(&format!("ifs: pull-back of slot {chan} failed with the toolhead empty: tube blocked"));
+    }
+    note
 }
 
 // IFS._push: extruder and IFS feed together (length: push_length if
@@ -298,7 +427,7 @@ impl From<OpError> for Fail {
     #[optimize(size)]
     fn from(e: OpError) -> Fail {
         match e {
-            OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) => Fail::Ifs(e),
+            OpError::Ifs(e) | OpError::HeadNotClear(e) | OpError::SlotEmpty(e) | OpError::Fault(e) => Fail::Ifs(e),
             OpError::Gcode(e) => Fail::Other(e),
         }
     }
@@ -389,4 +518,38 @@ fn cmd_retract(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 fn cmd_release(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let chan = get_channel(h, gcmd)?;
     run_op(h, "select", chan, |h| release(h, chan))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // test_ifs.py discord_17 T1/T2: the toolhead sensor full: pull until it
+    // clears, then retract_length; clear or no sensor: unload_length +
+    // retract_length in one lane move (F11 C3 L70 with 30 + 40)
+    #[test]
+    #[optimize(size)]
+    fn pull_back_plan_as_python() {
+        assert_eq!(pull_back_plan(Some(true), 30., 40.), (true, 40.));
+        assert_eq!(pull_back_plan(Some(false), 30., 40.), (false, 70.));
+        assert_eq!(pull_back_plan(None, 60., 70.), (false, 130.));
+        assert_eq!(pull_back_plan(Some(true), 30., 0.), (true, 0.));
+    }
+
+    // test_ifs.py discord_17 T4: a failed pull-back blocks the tube only
+    // with the sensor reading clear (not full, not unknown) and the tube
+    // not blocked already; the note names the slot either way
+    #[test]
+    #[optimize(size)]
+    fn pull_back_failed_note_as_python() {
+        let why = "pull slot 3 back faulted (stall 4): the strand did not move";
+        let (n, b) = pull_back_failed_note(3, why, Some(false), false);
+        assert!(b);
+        assert_eq!(n, "pulling slot 3 back failed (pull slot 3 back faulted (stall 4): the strand did not move): its strand may still sit in the tube above the toolhead sensor. IFS_FIND_HEAD_SLOT SLOT=3 pulls it back; pulled out by hand: IFS_SET_CHANNEL CHANNEL=0");
+        for (head, blocked) in [(Some(true), false), (None, false), (Some(false), true)] {
+            let (n, b) = pull_back_failed_note(3, "x", head, blocked);
+            assert!(!b);
+            assert_eq!(n, "pulling slot 3 back failed (x)");
+        }
+    }
 }

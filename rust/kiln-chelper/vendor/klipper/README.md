@@ -1,8 +1,8 @@
 # Klipper's chelper C (vendored)
 
 The files in `klippy/chelper/` are Klipper's own C helpers, unchanged,
-from upstream Klipper commit 29d4ec2d6d840ee839333306003a400da186d41d
-(https://github.com/Klipper3d/klipper/tree/29d4ec2d6d840ee839333306003a400da186d41d/klippy/chelper).
+from upstream Klipper commit 9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247
+(https://github.com/Klipper3d/klipper/tree/9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247/klippy/chelper).
 Klipper is by Kevin O'Connor and contributors, licensed under the GNU
 GPLv3 (`COPYING`); each file keeps its own header.
 

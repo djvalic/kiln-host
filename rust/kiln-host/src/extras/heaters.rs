@@ -220,13 +220,18 @@ impl super::pid_calibrate::TuneHeater for TuneIo<'_> {
 pub enum HeaterSensor {
     Adc(AdcSensor),
     Spi(Rc<SpiSensor>),
+    /// batch hw: an I2C or 1-wire sensor (hw_sensors.rs)
+    Bus(Rc<super::hw_sensors::BusRt>),
+    /// batch hw: temperature_host or temperature_combined (sensors.rs),
+    /// package H's sensors index
+    Other(usize),
 }
 
 impl HeaterSensor {
     pub fn adc(&self) -> Option<&AdcSensor> {
         match self {
             HeaterSensor::Adc(a) => Some(a),
-            HeaterSensor::Spi(_) => None,
+            HeaterSensor::Spi(_) | HeaterSensor::Bus(_) | HeaterSensor::Other(_) => None,
         }
     }
 }
@@ -429,6 +434,14 @@ fn hook_setup_pin(p: &mut Printer, pin_type: &str, pin: &Object) -> Result<Optio
         super::output_pin::register_gens(p, pwm.gens());
         return Ok(Some(pwm));
     }
+    // batch hw2: an adc_scaled pin (its MCU_adc, scaled)
+    if let Some(sp) = pin.downcast_ref::<kiln_config::modules::hw2::ScaledAdcPin>() {
+        return super::hw2_adc::scaled_setup_pin(p, sp).map(|a| a.map(|a| a as Object));
+    }
+    // batch hw2: an ads1x1x input
+    if let Some(ap) = pin.downcast_ref::<kiln_config::modules::hw2::AdsPin>() {
+        return super::hw2_adc::ads_setup_pin(p, ap).map(|a| a.map(|a| a as Object));
+    }
     let Some(mp) = pin.downcast_ref::<McuPin>() else {
         // a pin on a chip that is not an MCU: the heater hook reports it
         return Ok(None);
@@ -455,7 +468,21 @@ fn hook_setup_pin(p: &mut Printer, pin_type: &str, pin: &Object) -> Result<Optio
 // extruder's M104/M109
 fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) -> Result<()> {
     let spi = c.sensor.runtime.clone().and_then(|o| o.downcast::<SpiSensor>().ok());
+    let bus = c.sensor.runtime.clone().and_then(|o| o.downcast::<super::hw_sensors::BusRt>().ok());
+    // batch hw: temperature_host, temperature_combined (their setup_minmax
+    // is load_other's)
+    let other = match &c.sensor.convert {
+        kiln_config::modules::heaters::Convert::Host { .. } | kiln_config::modules::heaters::Convert::Combined { .. } => {
+            match super::temperature_sensor::load_heater_other(p, config, &c.sensor, c.min_temp, c.max_temp) {
+                Some(r) => Some(r?),
+                None => None,
+            }
+        }
+        _ => None,
+    };
     let sensor = match (spi, AdcSensor::of(&c.sensor)) {
+        _ if other.is_some() => HeaterSensor::Other(other.unwrap()),
+        _ if bus.is_some() => HeaterSensor::Bus(bus.unwrap()),
         (Some(s), _) => HeaterSensor::Spi(s),
         (None, Some(a)) => HeaterSensor::Adc(a),
         (None, None) => {
@@ -470,6 +497,8 @@ fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) ->
     match &sensor {
         HeaterSensor::Adc(a) => a.setup_minmax(&c.sensor, c.min_temp, c.max_temp)?,
         HeaterSensor::Spi(s) => s.setup_minmax(c.min_temp, c.max_temp)?,
+        HeaterSensor::Bus(s) => s.setup_minmax(c.min_temp, c.max_temp),
+        HeaterSensor::Other(_) => {}
     }
     mcu_pwm.setup_cycle_time(c.pwm_cycle_time, false);
     mcu_pwm.setup_max_duration(MAX_HEAT_TIME);
@@ -486,7 +515,15 @@ fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) ->
             s.target.set(Some(Target::Sensor(SensorRef::Heater(i))));
             None
         }
+        HeaterSensor::Bus(s) => {
+            s.target.set(Some(Target::Sensor(SensorRef::Heater(i))));
+            None
+        }
+        HeaterSensor::Other(_) => None,
     });
+    if let Some(si) = other {
+        super::temperature_sensor::heater_attached(p, si, i);
+    }
     if let Some(adc) = adc { adc.setup_adc_callback(Rc::new(move |cx, samples| {
         pkg_h::state_of(cx).sensor_callback(SensorRef::Heater(i), samples);
         // PrinterExtruder.check_move reads heater.can_extrude (stage 7 S:
@@ -518,7 +555,13 @@ fn hook_heater(p: &mut Printer, config: &ConfigWrapper, c: &Rc<HeaterConfig>) ->
 pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = (p.registry.shape("heaters").load_config.unwrap())(p, config)?;
     if let Some(ph) = o.downcast_ref::<sheaters::Heaters>() {
-        ph.borrow_mut().hooks = Some(Hooks { setup_pin: hook_setup_pin, heater: hook_heater, spi_sensor: super::spi_temperature::hook_spi_sensor });
+        ph.borrow_mut().hooks = Some(Hooks {
+            setup_pin: hook_setup_pin,
+            heater: hook_heater,
+            spi_sensor: super::spi_temperature::hook_spi_sensor,
+            bus_sensor: super::hw_sensors::hook_bus_sensor,
+            host_sensor: super::sensors::hook_host_sensor,
+        });
     }
     let fileoutput = p.start_args.contains_key("debugoutput");
     with_state(p, |st| st.fileoutput = fileoutput);

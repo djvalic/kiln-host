@@ -27,10 +27,10 @@ KLIPPY = os.path.join(KLIPPER, 'klippy')
 
 # Same lists as build.rs
 SOURCES = ['pyhelper.c', 'stepcompress.c', 'steppersync.c', 'itersolve.c',
-           'trapq.c', 'msgblock.c', 'kin_cartesian.c', 'kin_corexy.c',
-           'kin_corexz.c', 'kin_delta.c', 'kin_deltesian.c', 'kin_polar.c',
-           'kin_rotary_delta.c', 'kin_winch.c', 'kin_extruder.c',
-           'kin_shaper.c', 'kin_idex.c', 'kin_generic.c', 'trdispatch.c']
+           'trapq.c', 'msgblock.c', 'kin_cartesian.c', 'kin_delta.c',
+           'kin_deltesian.c', 'kin_polar.c', 'kin_rotary_delta.c',
+           'kin_winch.c', 'kin_extruder.c', 'kin_shaper.c', 'kin_idex.c',
+           'trdispatch.c']
 HEADERS = ['compiler.h', 'list.h', 'serialqueue.h', 'stepcompress.h',
            'steppersync.h', 'itersolve.h', 'pyhelper.h', 'trapq.h',
            'pollreactor.h', 'msgblock.h']
@@ -126,13 +126,9 @@ class Runner:
 
     def sk(self, kid, kind, *args):
         if kind == 'cartesian':
-            sk = ffi.gc(lib.cartesian_stepper_alloc(args[0].encode()), lib.free)
-            enc = [args[0]]
-        elif kind == 'corexy':
-            sk = ffi.gc(lib.corexy_stepper_alloc(args[0].encode()), lib.free)
-            enc = [args[0]]
-        elif kind == 'generic_cartesian':
-            sk = ffi.gc(lib.generic_cartesian_stepper_alloc(*args), lib.free)
+            # Klipper v0.14: one cartesian_stepper_alloc(a_x, a_y, a_z) for
+            # cartesian, corexy and generic cartesian axes
+            sk = ffi.gc(lib.cartesian_stepper_alloc(*args), lib.free)
             enc = [fbits(a) for a in args]
         elif kind == 'extruder':
             sk = ffi.gc(lib.extruder_stepper_alloc(),
@@ -568,6 +564,10 @@ def common_queries(r, kids, sids, t_end):
         r.q_history(sid, 0, 1 << 62, mx=7)
 
 
+# cartesian.py (v0.14): the coefficients of each axis
+AXIS_COEFFS = {'x': (1., 0., 0.), 'y': (0., 1., 0.), 'z': (0., 0., 1.)}
+
+
 def scen_cartesian():
     r = Runner('cartesian', ['mcu'])
     r.trapq('tq')
@@ -575,7 +575,7 @@ def scen_cartesian():
                                     ('stepper_y', 'y', 1, XY_STEP, 1),
                                     ('stepper_z', 'z', 2, Z_STEP, 0)):
         r.stepper(sid, 'mcu', oid, inv)
-        r.sk('sk_' + axis, 'cartesian', axis)
+        r.sk('sk_' + axis, 'cartesian', *AXIS_COEFFS[axis])
         r.se_set_sk(sid, 'sk_' + axis)
         r.set_trapq('sk_' + axis, 'tq', sd)
         r.sk_set_position('sk_' + axis, (110., 110., 10.))
@@ -600,16 +600,17 @@ def scen_cartesian():
 
 def setup_corexy(r, shaper=None):
     r.trapq('tq')
-    for sid, kind, oid, inv in (('stepper_x', '+', 0, 0),
-                                ('stepper_y', '-', 1, 1)):
+    # corexy.py (v0.14): stepper_x (1, 1, 0), stepper_y (1, -1, 0)
+    for sid, coeffs, oid, inv in (('stepper_x', (1., 1., 0.), 0, 0),
+                                  ('stepper_y', (1., -1., 0.), 1, 1)):
         k = 'sk_' + sid[-1]
         r.stepper(sid, 'mcu', oid, inv)
-        r.sk(k, 'corexy', kind)
+        r.sk(k, 'cartesian', *coeffs)
         r.se_set_sk(sid, k)
         r.set_trapq(k, 'tq', XY_STEP)
         r.sk_set_position(k, (110., 110., 10.))
     r.stepper('stepper_z', 'mcu', 2, 0)
-    r.sk('sk_z', 'cartesian', 'z')
+    r.sk('sk_z', 'cartesian', *AXIS_COEFFS['z'])
     r.se_set_sk('stepper_z', 'sk_z')
     r.set_trapq('sk_z', 'tq', Z_STEP)
     r.sk_set_position('sk_z', (110., 110., 10.))
@@ -746,11 +747,11 @@ def scen_edges():
     r = Runner('edge_cases', ['mcu'])
     r.trapq('tq')
     r.stepper('stepper_x', 'mcu', 3, 0)
-    r.sk('sk_x', 'cartesian', 'x')
+    r.sk('sk_x', 'cartesian', *AXIS_COEFFS['x'])
     r.se_set_sk('stepper_x', 'sk_x')
     r.set_trapq('sk_x', 'tq', XY_STEP)
     r.stepper('stepper_g', 'mcu', 4, 0)     # generic cartesian, a = (1,-1,0)
-    r.sk('sk_g', 'generic_cartesian', 1., -1., 0.)
+    r.sk('sk_g', 'cartesian', 1., -1., 0.)
     r.se_set_sk('stepper_g', 'sk_g')
     r.set_trapq('sk_g', 'tq', XY_STEP)
     r.connect()
@@ -793,6 +794,34 @@ def scen_edges():
     return r.finish()
 
 
+def scen_generic():
+    # v0.14's generic path (kin_cartesian.c cartesian_stepper_calc_position:
+    # coefficients that aren't one of the fast-path axes) and corexz's
+    r = Runner('generic_coeffs', ['mcu'])
+    r.trapq('tq')
+    for sid, coeffs, oid in (('stepper_a', (.5, -1., .25), 0),
+                             ('stepper_b', (1., 0., -1.), 1),
+                             ('stepper_c', (1., 0., 1.), 2)):
+        k = 'sk_' + sid[-1]
+        r.stepper(sid, 'mcu', oid, 0)
+        r.sk(k, 'cartesian', *coeffs)
+        r.se_set_sk(sid, k)
+        r.set_trapq(k, 'tq', XY_STEP)
+        r.sk_set_position(k, (110., 110., 10.))
+    r.connect()
+    r.scan_windows()
+    th = Toolhead(r, 'tq')
+    rnd = random.Random(5)
+    xy_mix(th, rnd, 40)
+    for zt in (12., 9.8, 10.2, 10.):
+        th.move((th.pos[0], th.pos[1], zt), 25., 500.)
+    arc(th, 110., 110., 20., 48, 150., 8000.)
+    th.flush_all()
+    common_queries(r, ['sk_a', 'sk_b', 'sk_c'],
+                   ['stepper_a', 'stepper_b', 'stepper_c'], th.t)
+    return r.finish()
+
+
 def sha256f(path):
     with open(path, 'rb') as f:
         return hashlib.sha256(f.read()).hexdigest()
@@ -803,7 +832,8 @@ def main():
     with open(os.path.join(KLIPPER, '.kiln-stamp')) as f:
         commit, patches = f.read().split()[:2]
     scen = [scen_cartesian(), scen_corexy(), scen_shaper('zv'),
-            scen_shaper('mzv'), scen_shaper('ei'), scen_print(), scen_edges()]
+            scen_shaper('mzv'), scen_shaper('ei'), scen_print(), scen_edges(),
+            scen_generic()]
     gcc = os.popen('gcc -dumpfullversion').read().strip()
     out = {
         'klipper_commit': commit, 'patches_sha256': patches,

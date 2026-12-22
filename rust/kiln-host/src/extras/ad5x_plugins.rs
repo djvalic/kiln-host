@@ -140,7 +140,7 @@ enum RootDone {
     Update,
     /// ENABLE_PLUGIN's done: install.sh, then plugins.cfg (plugin API
     /// 1.22: confirm_key saved when this ENABLE_PLUGIN confirms it)
-    Install { name: String, version: String, source: String, restart: bool, confirm_key: Option<String> },
+    Install { name: String, version: String, source: String, restart: bool, confirm_key: Option<String>, saved_sections: Vec<String> },
     /// ENABLE_PLUGIN FORCE=1 of a plugin on but not confirmed (plugin API
     /// 1.22, _confirm_enabled's done): install.sh or update.sh, then the
     /// confirmation
@@ -178,7 +178,10 @@ pub struct Plugins {
     pub roots_dir: String,
     pub agent_dir: String,
     pub uses_active: bool,
+    /// the catalog as this printer offers it (shown_catalog); catalog_all:
+    /// every entry, for is_official
     pub catalog: OrderedMap<CatalogEntry>,
+    pub catalog_all: OrderedMap<CatalogEntry>,
     pub job_file: String,
     pub job: Job,
     /// a new number each time self.job is a new dict (`self.job is job`)
@@ -207,6 +210,8 @@ pub struct Plugins {
     pub device_files: (String, String, String),
     pub device: kp::Device,
     pub confirm_file: String,
+    /// plugin API 1.23: probe plugins' calibration moved aside
+    pub saved_dir: String,
 }
 
 #[optimize(size)]
@@ -245,6 +250,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         agent_dir: c.agent_dir.clone(),
         uses_active: c.uses_active,
         catalog: c.catalog.clone(),
+        catalog_all: c.catalog_all.clone(),
         job: saved_job(&job_file),
         job_file,
         job_id: 0,
@@ -274,6 +280,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         device_files: c.device_files.clone(),
         device: c.device.clone(),
         confirm_file: c.confirm_file.clone(),
+        saved_dir: c.saved_dir.clone(),
     };
     super::modules(p).borrow_mut().x.pkg_p.plugins = Some(pl);
     load::on(p, "klippy:ready", |h, _| {
@@ -316,6 +323,13 @@ fn rescan(h: &mut Host) {
     let p = pl(h);
     p.device = read_device(p);
     p.found = kp::scan(&p.shipped_dir, &p.user_dir, &p.roots_dir, &p.catalog_file, p.catalog_download.as_deref(), &p.device);
+}
+
+// AD5XPlugins._read_catalog: every entry, and the ones this printer offers
+#[optimize(size)]
+fn read_catalog(p: &mut Plugins) {
+    p.catalog_all = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
+    p.catalog = kp::shown_catalog(&p.catalog_all, &p.device);
 }
 
 // read_device(*self.device_files)
@@ -609,7 +623,7 @@ fn submodule_errors(d: &str, parent: Option<&str>) -> Vec<String> {
     };
     let schemes: Vec<String> = SUBMODULE_PROTOCOLS.split(':').filter(|p| !p.is_empty()).map(|p| format!("{p}://")).collect();
     let mut errors = Vec::new();
-    subs.sort_by(|a, b| a.0.cmp(&b.0));
+    kiln_py::sort_by(&mut subs, |a, b| a.0.cmp(&b.0));
     for (name, sub) in &subs {
         let get = |k: &str| sub.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str()).unwrap_or("");
         let (url, path) = (get("url"), get("path"));
@@ -833,7 +847,7 @@ pub fn pack_root(root_dir: &str) -> Result<(Vec<u8>, String), String> {
         let dir = pyos::join(root_dir, rel);
         let mut names: Vec<String> =
             std::fs::read_dir(&dir).map_err(|e| os_error(&e, &dir))?.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
-        names.sort();
+        kiln_py::sort(&mut names);
         for name in names {
             let path = if rel.is_empty() { name.clone() } else { pyos::join(rel, &name) };
             let full = pyos::join(root_dir, &path);
@@ -1141,7 +1155,7 @@ pub fn write_moonraker(path: &str, names: &[String], found: &OrderedMap<Info>, i
         } else if !is_dir {
             return Err(format!("{pdir} isn't a folder"));
         }
-        files.sort();
+        kiln_py::sort(&mut files);
         for (p, t) in &files {
             changed |= kp::write_if_changed(p, t)?;
         }
@@ -1171,7 +1185,7 @@ fn write_active(h: &mut Host) -> Vec<String> {
     if !p.uses_active {
         return plan_now(p);
     }
-    match kp::write_active(&p.plugins_file, (&p.shipped_dir, &p.user_dir), &p.found, &p.ifs_flag, &|m| log::warning(m)) {
+    match kp::write_active(&p.plugins_file, (&p.shipped_dir, &p.user_dir), &p.found, &p.ifs_flag, &p.device, &|m| log::warning(m)) {
         Ok(a) => a.0,
         Err(e) => {
             log::info(&format!("ad5x_plugins: can't write {}: {e}", kp::active_path(&p.plugins_file)));
@@ -1369,12 +1383,18 @@ fn restart_moonraker(h: &mut Host) {
 fn catalog_entry(h: &mut Host, gcmd: &GCodeCommand) -> Result<(String, CatalogEntry), kiln_motion::CommandError> {
     let name = name_param(gcmd)?;
     let p = pl(h);
-    p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
+    read_catalog(p);
+    // (Kiln 602b2fc6) an entry made for other printers only
+    if !p.catalog.contains(&name)
+        && let Some(hidden) = p.catalog_all.get(&name)
+    {
+        return Err(cerr(format!("Plugin {name} is made for {}; the AD5X doesn't offer it", kp::made_for(hidden.devices.as_deref()))));
+    }
     match p.catalog.get(&name) {
         Some(e) => Ok((name, e.clone())),
         None => {
             let mut names: Vec<&String> = p.catalog.keys().collect();
-            names.sort();
+            kiln_py::sort(&mut names);
             let offered = names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ");
             Err(cerr(format!("'{name}' is not in the plugin catalog. Offered: {}", if offered.is_empty() { "none" } else { &offered })))
         }
@@ -1530,6 +1550,14 @@ fn root_request(h: &mut Host, name: &str, action: &str, done: RootDone) -> CResu
     if p.job.state == "running" {
         return Err(cerr(format!("Busy: {} {}", p.job.action, p.job.name)));
     }
+    // Another printer may have no root update agent yet (Kiln 2ed98414):
+    // refused at once; the AD5X is unchanged
+    if !p.device.ad5x && !std::path::Path::new(&p.agent_dir).is_dir() {
+        return Err(cerr(format!(
+            "Plugin {name}: its root/{action}.sh can't run on this printer: Kiln OS has no root update agent here yet ({} missing)",
+            p.agent_dir
+        )));
+    }
     let tar = pyos::join(&p.agent_dir, &format!("plugin-{name}.tar"));
     let request = pyos::join(&p.agent_dir, "plugin-request");
     let (mut data, mut sha) = (Vec::new(), String::new());
@@ -1614,7 +1642,7 @@ fn run_root_done(h: &mut Host, done: RootDone, answer: &str) -> Result<(), Strin
             }
             Ok(())
         }
-        RootDone::Install { name, version, source, restart, confirm_key } => {
+        RootDone::Install { name, version, source, restart, confirm_key, saved_sections } => {
             if !ok {
                 return Err(format!("root/install.sh {answer}; the plugin stays off"));
             }
@@ -1623,6 +1651,11 @@ fn run_root_done(h: &mut Host, done: RootDone, answer: &str) -> Result<(), Strin
                 rescan(h);
             }
             end_job(h, "done", &format!("root/install.sh ok; {name} {version} enabled ({source})"));
+            // plugin API 1.23: its calibration moved aside back
+            let back = put_back(h, &name, &saved_sections);
+            if !back.is_empty() {
+                h.respond_info(&back, true);
+            }
             apply(h, None, &[name], &[], Some(restart)).map_err(Fail::text)
         }
         RootDone::Confirm { name, action, key, restart } => {
@@ -1698,7 +1731,8 @@ fn host_warning(h: &mut Host, name: &str, info: &Info) {
         && let Some(table) = kp::record_unported(rec.get("unported"))
     {
         let config_dir = pyos::dirname(&pyos::abspath(&p.plugins_file));
-        let sections = kp::read_config_sections(&pyos::join(&info.dir, "plugin.cfg"), &[]);
+        let files = kp::cfg_files(&info.dir, &info.parts_on);
+        let sections = kp::read_config_sections(&files[0], &files[1..]);
         let problems = kp::section_problems(&sections, &table, &[(name.to_string(), info.dir.clone())], &config_dir);
         let problems: Vec<_> = problems.into_iter().map(|(_, w)| (None, w)).collect();
         why = kp::problem_text(&problems, 3);
@@ -2039,7 +2073,7 @@ fn update(h: &mut Host, from_cmd: bool, name: &str, d: &str, on: bool, reask: bo
     let error = |msg: String| if from_cmd { Fail::Cmd(cerr(msg)) } else { Fail::Exc(msg) };
     let (name, d) = (name.to_string(), d.to_string());
     let p = pl(h);
-    p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
+    read_catalog(p);
     let entry = p.catalog.get(&name).cloned();
     // Kiln's own plugins (plugin API 1.17: pinned in the catalog too) get
     // pinned here when they come from the catalog's repository
@@ -2119,9 +2153,8 @@ fn catalog_done(h: &mut Host, rc: i32, out: &str) -> Result<String, String> {
         let t = tail(out, 300);
         return Err(if t.is_empty() { "the plugin list check failed".into() } else { t.to_string() });
     }
-    let p = pl(h);
-    p.catalog = kp::read_catalog(&p.catalog_file, p.catalog_download.as_deref());
     rescan(h);
+    read_catalog(pl(h));
     Ok(out.to_string())
 }
 
@@ -2241,6 +2274,15 @@ fn cmd_remove(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     if on || root {
         check_idle(h)?;
     }
+    if on {
+        // plugin API 1.23: its calibration out of printer.cfg first (kept
+        // aside: installed again and enabled, it comes back)
+        let saved = info.as_ref().map(|i| i.saved_sections.clone()).unwrap_or_default();
+        let moved = move_aside(h, &name, &saved, "removed")?;
+        if !moved.is_empty() {
+            h.respond_info(&moved, true);
+        }
+    }
     if root {
         // root/uninstall.sh first (root's copy), then the removal,
         // whatever it answered
@@ -2304,7 +2346,7 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let p = pl(h);
     let Some(info) = p.found.get(&name).cloned() else {
         let mut names: Vec<&String> = p.found.keys().collect();
-        names.sort();
+        kiln_py::sort(&mut names);
         let avail = names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ");
         return Err(cerr(format!("Unknown plugin '{name}'. Available: {}", if avail.is_empty() { "none" } else { &avail })));
     };
@@ -2357,14 +2399,31 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
             )));
         }
     }
+    if info.provides.iter().any(|r| r == "probe") {
+        // plugin API 1.23: one probe, in the printer's probe slot
+        if p.device.probe_config.is_empty() {
+            return Err(cerr(format!("Plugin {name} {}", kp::NO_PROBE_SLOT)));
+        }
+        if let Some(o) = kp::probe_providers(&enabled, &p.found).first() {
+            return Err(cerr(format!("Plugin {name} can't be on together with {o}: both provide the printer's probe and only one can; disable {o} first")));
+        }
+    }
     check_idle(h)?;
+    put_back_check(h, &name, &info)?;
     root_gate(gcmd, &name, &info)?;
     host_warning(h, &name, &info);
     if info.root {
         // root/install.sh first; plugins.cfg only after it said ok
         let restart = int_param(gcmd, "RESTART", 1)? != 0;
         let confirm_key = confirm.then(|| info.confirm_key.clone());
-        let done = RootDone::Install { name: name.clone(), version: info.version.clone(), source: info.source.clone(), restart, confirm_key };
+        let done = RootDone::Install {
+            name: name.clone(),
+            version: info.version.clone(),
+            source: info.source.clone(),
+            restart,
+            confirm_key,
+            saved_sections: info.saved_sections.clone(),
+        };
         return root_request(h, &name, "install", done);
     }
     if confirm {
@@ -2375,7 +2434,199 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         rescan(h);
     }
     h.respond_info(&format!("Plugin {name} {} enabled ({}){}", info.version, info.source, if confirm { ", confirmed for this printer" } else { "" }), true);
+    // plugin API 1.23: its calibration moved aside back in printer.cfg
+    let back = put_back(h, &name, &info.saved_sections);
+    if !back.is_empty() {
+        h.respond_info(&back, true);
+    }
     apply(h, Some(gcmd), &[name], &[], None).map_err(Fail::cmd)
+}
+
+// ---- plugin API 1.23: a probe plugin's calibration in printer.cfg
+// (Kiln be793847) ----
+
+// AD5XPlugins._saved_path
+#[optimize(size)]
+fn saved_path(p: &Plugins, name: &str) -> String {
+    pyos::join(&p.saved_dir, &format!("{name}.cfg"))
+}
+
+// AD5XPlugins._config_file: printer.cfg as Klipper started with it
+#[optimize(size)]
+fn config_file(h: &Host) -> Option<String> {
+    h.printer.get_start_args().get("config_file").filter(|p| !p.is_empty()).cloned()
+}
+
+// AD5XPlugins._save_pending: configfile's save_config_pending
+#[optimize(size)]
+fn save_pending(h: &Host) -> bool {
+    h.printer.configfile().borrow().autosave.save_config_pending
+}
+
+// AD5XPlugins._autosave_sync: Klipper's own copy of the SAVE_CONFIG block
+// like printer.cfg now (a SAVE_CONFIG before the restart writes it as it is)
+#[optimize(size)]
+fn autosave_sync(h: &Host, drop: &[String], add: &[kp::Chunk]) {
+    let cf = h.printer.configfile();
+    let mut cf = cf.borrow_mut();
+    let fc = &mut cf.autosave.fileconfig;
+    for sec in fc.sections() {
+        if drop.contains(&kp::section_key(&sec)) {
+            fc.remove_section(&sec);
+        }
+    }
+    if !add.is_empty() {
+        let text: Vec<String> = add.iter().flat_map(|(_, c)| c.iter().map(|l| l.chars().skip(4).collect::<String>())).collect();
+        if let Err(e) = fc.read_string(&(text.join("\n") + "\n"), "<string>") {
+            log::error(&format!("ad5x_plugins: Klipper's SAVE_CONFIG copy: {}", e.0));
+        }
+    }
+}
+
+// AD5XPlugins._refuse_pending
+#[optimize(size)]
+fn refuse_pending(h: &Host, name: &str, what: &str) -> CResult {
+    if save_pending(h) {
+        return Err(cerr(format!(
+            "Plugin {name} not {what}: printer.cfg's SAVE_CONFIG block changes for its calibration, and Klipper has SAVE_CONFIG changes not written yet. SAVE_CONFIG (or RESTART to drop them) first, then try again"
+        )));
+    }
+    Ok(())
+}
+
+/// time.strftime(fmt) of the wall clock: "%Y%m%d_%H%M%S" (stamp) or
+/// "%Y-%m-%d %H:%M"
+#[optimize(size)]
+fn strftime_now(stamp: bool) -> String {
+    let tm = crate::live::log::localtime(crate::live::log::time_time() as i64);
+    if stamp {
+        format!("{:04}{:02}{:02}_{:02}{:02}{:02}", tm.year, tm.mon, tm.mday, tm.hour, tm.min, tm.sec)
+    } else {
+        format!("{:04}-{:02}-{:02} {:02}:{:02}", tm.year, tm.mon, tm.mday, tm.hour, tm.min)
+    }
+}
+
+/// re.match(re.escape(base) + r"-\d{8}_\d{6}\.cfg$", f)
+#[optimize(size)]
+fn first_copy_name(base: &str, f: &str) -> bool {
+    let Some(rest) = f.strip_prefix(base).and_then(|r| r.strip_prefix('-')) else { return false };
+    // $: also before a final newline
+    let rest = rest.strip_suffix('\n').unwrap_or(rest);
+    let c: Vec<char> = rest.chars().collect();
+    c.len() == 19
+        && c[..8].iter().all(|&d| kiln_py::text::is_re_digit(d))
+        && c[8] == '_'
+        && c[9..15].iter().all(|&d| kiln_py::text::is_re_digit(d))
+        && c[15..].iter().collect::<String>() == ".cfg"
+}
+
+/// "[a], [b]" of the sections' names as their first line has them
+#[optimize(size)]
+fn chunk_names(taken: &[kp::Chunk], sep: &str) -> String {
+    taken
+        .iter()
+        .map(|(_, c)| {
+            let rest: String = c[0].chars().skip(4).collect();
+            let n = strip(&rest);
+            let inner: String = n.chars().skip(1).take(n.chars().count().saturating_sub(2)).collect();
+            format!("[{inner}]")
+        })
+        .collect::<Vec<_>>()
+        .join(sep)
+}
+
+// AD5XPlugins._move_aside: before plugin name goes off, its saved_sections
+// out of printer.cfg's SAVE_CONFIG block into SAVED_DIR_NAME/<name>.cfg;
+// the console message ("" nothing moved); an error keeps it on
+#[optimize(size)]
+fn move_aside(h: &mut Host, name: &str, saved_sections: &[String], what: &str) -> Result<String, kiln_motion::CommandError> {
+    let keys: Vec<String> = saved_sections.iter().map(|s| kp::section_key(s)).collect();
+    let Some(path) = config_file(h).filter(|_| !keys.is_empty()) else { return Ok(String::new()) };
+    let (text, new, taken, nxt) = match kp::read_printer_cfg(&path).and_then(|t| kp::take_sections(&t, &keys).map(|r| (t, r))) {
+        Ok((t, (n, tk, nx))) => (t, n, tk, nx),
+        Err(e) => return Err(cerr(format!("Plugin {name} not {what}: can't read the SAVE_CONFIG block of {path} ({e}) to move its calibration aside"))),
+    };
+    if taken.is_empty() {
+        return Ok(String::new());
+    }
+    refuse_pending(h, name, what)?;
+    let p = pl(h);
+    let saved = saved_path(p, name);
+    let saved_dir = p.saved_dir.clone();
+    let res = (|| -> Result<(), String> {
+        std::fs::create_dir_all(&saved_dir).map_err(|e| os_error(&e, &saved_dir))?;
+        let base = pyos::splitext(&pyos::split(&path).1).0;
+        let listing = std::fs::read_dir(&saved_dir).map_err(|e| os_error(&e, &saved_dir))?;
+        let have = listing.filter_map(|e| e.ok()).any(|e| first_copy_name(&base, &e.file_name().to_string_lossy()));
+        if !have {
+            // printer.cfg as it was, the first time
+            write_new(&pyos::join(&saved_dir, &format!("{base}-{}.cfg", strftime_now(true))), text.as_bytes())?;
+        }
+        write_new(&saved, kp::saved_text(name, &path, &taken, &nxt, &strftime_now(false)).as_bytes())?;
+        write_new(&path, new.as_bytes())
+    })();
+    if let Err(e) = res {
+        return Err(cerr(format!("Plugin {name} not {what}: can't move its calibration aside: {e}")));
+    }
+    autosave_sync(h, &keys, &[]);
+    let names = chunk_names(&taken, ", ");
+    log::info(&format!("ad5x_plugins: {name}: {names} moved from {path} to {saved}"));
+    Ok(format!(
+        "Plugin {name}: its calibration {names} moved out of {}'s SAVE_CONFIG block to {saved}; ENABLE_PLUGIN NAME={name} puts it back",
+        pyos::split(&path).1
+    ))
+}
+
+// AD5XPlugins._put_back_check: ENABLE_PLUGIN refused while Klipper has
+// SAVE_CONFIG changes waiting and the calibration would go back
+#[optimize(size)]
+fn put_back_check(h: &mut Host, name: &str, info: &Info) -> CResult {
+    if kp::isfile(&saved_path(pl(h), name)) && !info.saved_sections.is_empty() && config_file(h).is_some() {
+        refuse_pending(h, name, "enabled")?;
+    }
+    Ok(())
+}
+
+// AD5XPlugins._put_back: after plugin name went on, its sections moved
+// aside back into printer.cfg's SAVE_CONFIG block (printer.cfg's own win)
+#[optimize(size)]
+fn put_back(h: &mut Host, name: &str, saved_sections: &[String]) -> String {
+    let saved = saved_path(pl(h), name);
+    let keys: Vec<String> = saved_sections.iter().map(|s| kp::section_key(s)).collect();
+    let Some(path) = config_file(h).filter(|_| !keys.is_empty() && kp::isfile(&saved)) else { return String::new() };
+    let read = (|| -> Result<_, String> {
+        let (every, nxt) = kp::read_saved(&kp::read_regular(&saved, kp::READ_LIMIT).map_err(|e| e.text().to_string())?)?;
+        let text = kp::read_printer_cfg(&path)?;
+        let there = kp::split_autosave(&text)?.1;
+        Ok((every, nxt, text, there))
+    })();
+    let (every, nxt, text, there) = match read {
+        Ok(r) => r,
+        Err(e) => return format!("Plugin {name}: its calibration in {saved} didn't go back into {path}: {e}"),
+    };
+    let taken: Vec<kp::Chunk> = every.iter().filter(|c| keys.contains(&c.0)).cloned().collect();
+    let have: Vec<String> = there.map(|b| b.1).unwrap_or_default().into_iter().map(|c| c.0).filter(|k| keys.contains(k)).collect();
+    if !have.is_empty() {
+        let list = have.iter().map(|k| repr_str(k)).collect::<Vec<_>>().join(", ");
+        log::info(&format!("ad5x_plugins: {name}: {path} has [{list}], {saved} kept aside"));
+        return format!(
+            "Plugin {name}: {} has its calibration ([{}]), calibrated again since it was moved aside: that one is used; the old one stays in {saved}",
+            pyos::split(&path).1,
+            have.join("], [")
+        );
+    }
+    if taken.is_empty() {
+        return String::new();
+    }
+    if let Err(e) = kp::put_sections(&text, &taken, &nxt).and_then(|t| write_new(&path, t.as_bytes())) {
+        return format!("Plugin {name}: its calibration in {saved} didn't go back into {path}: {e}");
+    }
+    if taken.len() == every.len() {
+        unlink_quiet(&saved);
+    }
+    autosave_sync(h, &[], &taken);
+    log::info(&format!("ad5x_plugins: {name}: {saved} back in {path}"));
+    format!("Plugin {name}: its calibration {} is back in {}'s SAVE_CONFIG block", chunk_names(&taken, ", "), pyos::split(&path).1)
 }
 
 // ---- plugin API 1.22: which printers ----
@@ -2399,7 +2650,7 @@ fn save_confirm(h: &mut Host, name: &str, key: Option<&str>) -> Result<(), Strin
         }
     }
     // json.dumps(data, indent=2, sort_keys=True) + "\n"
-    data.sort();
+    kiln_py::sort(&mut data);
     let mut text = String::from("{");
     for (i, (k, v)) in data.iter().enumerate() {
         text.push_str(if i == 0 { "\n  " } else { ",\n  " });
@@ -2518,6 +2769,12 @@ fn cmd_disable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         return Err(cerr(format!("Plugin {name} is needed by {}: disable that first", join(&users))));
     }
     check_idle(h)?;
+    // plugin API 1.23: its calibration out of printer.cfg first
+    let saved = pl(h).found.get(&name).map(|i| i.saved_sections.clone()).unwrap_or_default();
+    let moved = move_aside(h, &name, &saved, "disabled")?;
+    if !moved.is_empty() {
+        h.respond_info(&moved, true);
+    }
     if root {
         // root/uninstall.sh first (root's copy), then off
         let restart = int_param(gcmd, "RESTART", 1)? != 0;
@@ -2540,7 +2797,7 @@ fn cmd_list(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
             names.push(n.clone());
         }
     }
-    names.sort();
+    kiln_py::sort(&mut names);
     for name in names {
         let on = enabled.contains(&name);
         let Some(info) = p.found.get(&name) else {
@@ -2561,6 +2818,9 @@ fn cmd_list(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
         }
         if info.owns_ifs {
             notes.push("drives the IFS".into());
+        }
+        if !info.saved_sections.is_empty() && kp::isfile(&saved_path(p, &name)) {
+            notes.push("calibration moved aside: ENABLE_PLUGIN puts it back".into());
         }
         if info.root {
             notes.push(if info.root_installed { "root scripts installed".into() } else { "runs code as root: ENABLE_PLUGIN ROOT=1".into() });
@@ -2648,14 +2908,19 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
                     ("pinned", PyVal::Bool(i.pinned)),
                     ("update", PyVal::Bool(i.update)),
                     ("commit", s(&i.commit)),
-                    ("community", PyVal::Bool(!kp::is_official(n, &i.source, &p.catalog))),
+                    // plugin API 1.23: what it takes over, its calibration
+                    // and whether that is moved aside
+                    ("provides", strs(&i.provides)),
+                    ("saved_sections", strs(&i.saved_sections)),
+                    ("saved_aside", PyVal::Bool(!i.saved_sections.is_empty() && kp::isfile(&saved_path(p, n)))),
+                    ("community", PyVal::Bool(!kp::is_official(n, &i.source, &p.catalog_all))),
                 ]);
                 // plugin API 1.22: on this printer
                 let mut v = v;
                 if let PyVal::Dict(d) = &mut v {
                     d.extend(sort_keys(&i.sort));
                     let mut parts: Vec<&String> = i.parts.iter().flatten().map(|(f, _)| f).collect();
-                    parts.sort();
+                    kiln_py::sort(&mut parts);
                     d.extend([
                         // the effective declaration (Kiln a00ceb98)
                         (s("devices"), i.devices.as_ref().map_or(PyVal::None, |v| strs(v))),

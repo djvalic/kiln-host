@@ -35,6 +35,12 @@ pub struct SensorGeneric {
     /// None: a temperature_sensor) and its target_temp
     pub fan: Option<usize>,
     pub target: f64,
+    /// batch hw: the heater whose sensor this is (a temperature_host or
+    /// temperature_combined sensor_type of a heater; full_name empty)
+    pub heater: Option<usize>,
+    /// batch hw2: z_thermal_adjust's or temperature_probe's smoothed
+    /// temperature (its callback, get_temp, stats and status)
+    pub hw2: Option<Rc<std::cell::RefCell<super::hw2_temp::Smooth>>>,
 }
 
 /// The sensor of a temperature_sensor section
@@ -46,6 +52,8 @@ pub enum SensorKind {
     Combined(CombinedSensor),
     /// spi_temperature's chips (stage 17)
     Spi(Rc<super::spi_temperature::SpiSensor>),
+    /// batch hw: the I2C and 1-wire sensors (hw_sensors.rs)
+    Bus(Rc<super::hw_sensors::BusRt>),
 }
 
 impl SensorKind {
@@ -58,27 +66,41 @@ impl SensorKind {
 }
 
 impl SensorGeneric {
-    // PrinterSensorGeneric.temperature_callback
-    pub fn temperature_callback(&mut self, _read_time: f64, temp: f64) {
+    // PrinterSensorGeneric.temperature_callback; true: a
+    // temperature_probe's _check_kick_next to register (kick_next)
+    pub fn temperature_callback(&mut self, _read_time: f64, temp: f64) -> Option<&'static str> {
+        if let Some(s) = &self.hw2 {
+            return s.borrow_mut().temperature_callback(_read_time, temp);
+        }
         self.last_temp = temp;
         if py::truthy(temp) {
             self.measured_min = py::min2(self.measured_min, temp);
             self.measured_max = py::max2(self.measured_max, temp);
         }
+        None
     }
 
     // PrinterSensorGeneric.get_temp (TemperatureFan.get_temp: its target)
     pub fn get_temp(&self) -> (f64, f64) {
+        if let Some(s) = &self.hw2 {
+            return s.borrow().get_temp();
+        }
         (self.last_temp, if self.fan.is_some() { self.target } else { 0. })
     }
 
     // PrinterSensorGeneric.stats
     pub fn stats(&self) -> (bool, String) {
+        if let Some(s) = &self.hw2 {
+            return s.borrow().stats();
+        }
         (false, format!("{}: temp={}", self.name, py::fmt_f(self.last_temp, 1)))
     }
 
     // PrinterSensorGeneric.get_status
     pub fn get_status(&self) -> PyVal {
+        if let Some(s) = &self.hw2 {
+            return s.borrow().get_status();
+        }
         PyVal::dict(vec![
             ("temperature", PyVal::Float(py::round_ndigits(self.last_temp, 2))),
             ("measured_min_temp", PyVal::Float(py::round_ndigits(self.measured_min, 2))),
@@ -128,6 +150,17 @@ pub fn attach(
         }));
         return Ok(Some(i));
     }
+    // batch hw: an I2C or 1-wire sensor
+    if let Some(s) = cfg.runtime.clone().and_then(|o| o.downcast::<super::hw_sensors::BusRt>().ok()) {
+        s.setup_minmax(min_temp, max_temp);
+        let i = push(p, name, config, min_temp, max_temp, SensorKind::Bus(s.clone()), fan);
+        use super::spi_temperature::Target;
+        s.target.set(Some(match fan {
+            Some(_) => Target::Fan(i),
+            None => Target::Sensor(SensorRef::Generic(i)),
+        }));
+        return Ok(Some(i));
+    }
     let Some(sensor) = AdcSensor::of(cfg) else {
         load::build(p).borrow_mut().limits.push(format!("temperature sensor type '{}' ({})", cfg.sensor_type, config.get_name()));
         return Ok(None);
@@ -156,6 +189,28 @@ pub fn attach(
     Ok(Some(i))
 }
 
+/// batch hw: a heater's temperature_host or temperature_combined sensor
+/// (the factory's object, made before Heater.__init__): its entry in
+/// package H's sensors, without a name (None: another sensor type).
+/// `heater_attached` then sets the heater.
+pub fn load_heater_other(p: &mut Printer, config: &ConfigWrapper, cfg: &kiln_config::modules::heaters::Sensor, min_temp: f64, max_temp: f64) -> Option<Result<usize>> {
+    let name = config.get_name().split(kiln_config::py::isspace).filter(|w| !w.is_empty()).last().unwrap_or("").to_string();
+    let kind = match sensors::load_other(p, config, cfg, &name, min_temp, max_temp)? {
+        Ok(k) => k,
+        Err(e) => return Some(Err(e)),
+    };
+    let i = push(p, &name, config, min_temp, max_temp, kind, None);
+    load::build(p).borrow_mut().x.pkg_h.sensors[i].full_name = String::new();
+    Some(Ok(i))
+}
+
+/// The heater of sensor `i` (load_heater_other's), then the sensor's
+/// event handlers
+pub fn heater_attached(p: &mut Printer, i: usize, heater: usize) {
+    load::build(p).borrow_mut().x.pkg_h.sensors[i].heater = Some(heater);
+    sensors::after_load(p, i);
+}
+
 /// The SensorGeneric of a loaded section in package H's list: its index
 fn push(p: &Printer, name: &str, config: &ConfigWrapper, min_temp: f64, max_temp: f64, sensor: SensorKind, fan: Option<usize>) -> usize {
     let s = SensorGeneric {
@@ -169,6 +224,8 @@ fn push(p: &Printer, name: &str, config: &ConfigWrapper, min_temp: f64, max_temp
         measured_max: 0.,
         fan,
         target: 0.,
+        heater: None,
+        hw2: None,
     };
     let b = load::build(p);
     let mut b = b.borrow_mut();
@@ -194,8 +251,18 @@ impl crate::printer::Host {
     /// The temperature callback of package H's sensor `i`: a
     /// temperature_sensor's, or a temperature_fan's (its control)
     pub fn sensor_temperature_callback(&mut self, i: usize, read_time: f64, temp: f64) {
+        if let Some(hi) = self.pkg_h.sensors[i].heater {
+            // Heater.temperature_callback
+            self.pkg_h.sensor_temperature(SensorRef::Heater(hi), read_time, temp);
+            self.sync_can_extrude(hi);
+            return;
+        }
         match self.pkg_h.sensors[i].fan {
-            None => self.pkg_h.sensors[i].temperature_callback(read_time, temp),
+            None => {
+                if let Some(n) = self.pkg_h.sensors[i].temperature_callback(read_time, temp) {
+                    super::pkg_h::kick_next(&self.reactor, i, n);
+                }
+            }
             Some(j) => {
                 // TemperatureFan.temperature_callback
                 self.pkg_h.sensors[i].last_temp = temp;

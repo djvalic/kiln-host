@@ -323,6 +323,12 @@ pub struct McuEndstop {
 #[derive(Clone)]
 pub enum Endstop {
     Mcu(Rc<McuEndstop>),
+    /// batch hw: probe.HomingViaProbeHelper (probe:z_virtual_endstop): G28
+    /// homes through the probe (homing.rs's home_z_via_probe)
+    Probe,
+    /// batch hw: trigger_analog.MCU_trigger_analog (probe_eddy_current's
+    /// sensor, trigger_analog.rs)
+    Analog(Rc<crate::extras::trigger_analog::TriggerAnalog>),
     Other(String),
 }
 
@@ -437,7 +443,7 @@ impl kiln_chelper::TrdispatchSerial for TrdSerial {
 // ---- the calls on the host's endstops (MCUs and steppers are the host's) ----
 
 impl crate::printer::Host {
-    fn mcu_arc(&self, m: usize) -> Arc<Mcu> {
+    pub fn mcu_arc(&self, m: usize) -> Arc<Mcu> {
         self.w.borrow().mcus[m].mcu.clone().expect("MCU connected")
     }
 
@@ -446,6 +452,9 @@ impl crate::printer::Host {
         match &self.pkg_m1.endstops[e] {
             Endstop::Mcu(m) => Ok(m.clone()),
             Endstop::Other(what) => Err(format!("kiln-host: homing with {what} is not ported")),
+            Endstop::Analog(_) => Err("kiln-host: a trigger_analog endstop has no MCU_endstop".to_string()),
+            // HomingViaProbeHelper._raise_error
+            Endstop::Probe => Err("Internal error. Can't home via HomingViaProbeHelper.".to_string()),
         }
     }
 
@@ -453,7 +462,8 @@ impl crate::printer::Host {
     pub fn endstop_steppers(&self, e: usize) -> Vec<usize> {
         match &self.pkg_m1.endstops[e] {
             Endstop::Mcu(m) => m.dispatch.get_steppers(),
-            Endstop::Other(_) => Vec::new(),
+            Endstop::Analog(a) => a.dispatch.get_steppers(),
+            Endstop::Other(_) | Endstop::Probe => Vec::new(),
         }
     }
 
@@ -468,12 +478,16 @@ impl crate::printer::Host {
         rest_time: f64,
         triggered: bool,
     ) -> Result<Completion, String> {
+        if let Endstop::Analog(a) = &self.pkg_m1.endstops[e] {
+            let a = a.clone();
+            return self.ta_home_start(&a, print_time);
+        }
         let es = self.mcu_endstop(e)?;
         let mcu = self.mcu_arc(es.mcu);
         let clock = mcu.clocksync.print_time_to_clock(print_time);
         let rest_ticks = mcu.clocksync.print_time_to_clock(print_time + rest_time) - clock;
         es.rest_ticks.set(rest_ticks);
-        let trigger_completion = self.dispatch_start(&es, print_time)?;
+        let trigger_completion = self.dispatch_start(&es.dispatch, print_time)?;
         let args = [
             es.oid.get().expect("endstop oid") as i64,
             clock,
@@ -491,13 +505,15 @@ impl crate::printer::Host {
     /// live mode: the reactor completion of endstop e's trigger (set by
     /// home_start)
     pub fn trigger_rcomp(&self, e: usize) -> Option<kiln_reactor::Completion<bool>> {
+        if let Endstop::Analog(a) = &self.pkg_m1.endstops[e] {
+            return a.dispatch.trigger_rcomp.borrow().clone();
+        }
         self.mcu_endstop(e).ok()?.dispatch.trigger_rcomp.borrow().clone()
     }
 
     /// `TriggerDispatch.start(print_time)`
-    fn dispatch_start(&mut self, es: &McuEndstop, print_time: f64) -> Result<Completion, String> {
+    pub fn dispatch_start(&mut self, d: &TriggerDispatch, print_time: f64) -> Result<Completion, String> {
         let tc: Completion = Rc::new(Cell::new(None));
-        let d = &es.dispatch;
         *d.trigger_completion.borrow_mut() = Some(tc.clone());
         let trsyncs = d.trsyncs.borrow().clone();
         // ---- M ----
@@ -539,11 +555,37 @@ impl crate::printer::Host {
     /// `MCU_endstop.home_wait(home_end_time)`: the trigger time, 0 if not
     /// triggered; Err: the command error's text
     pub fn home_wait(&mut self, e: usize, home_end_time: f64) -> Result<f64, String> {
+        if let Endstop::Analog(a) = &self.pkg_m1.endstops[e] {
+            let a = a.clone();
+            return self.ta_home_wait(&a, home_end_time);
+        }
         let es = self.mcu_endstop(e)?;
         let mcu = self.mcu_arc(es.mcu);
         let live = crate::extras::live_m::is_live(self);
         let d = &es.dispatch;
-        // TriggerDispatch.wait_end(end_time)
+        self.dispatch_wait_end(d, home_end_time);
+        let oid = es.oid.get().expect("endstop oid") as i64;
+        es.send_home(&mcu, &[oid, 0, 0, 0, 0, 0, 0, 0], 0);
+        let res = self.dispatch_stop(d)?;
+        if res >= REASON_COMMS_TIMEOUT {
+            return Err("Communication timeout during homing".into());
+        }
+        if res != REASON_ENDSTOP_HIT {
+            return Ok(0.);
+        }
+        if !live {
+            // is_fileoutput: the home end time, no endstop_query_state
+            return Ok(home_end_time);
+        }
+        let params = self.endstop_query_state(&es, 0)?;
+        let next_clock = mcu.clocksync.clock32_to_clock64(params.int("next_clock").unwrap_or(0) as u32) as i64;
+        Ok(mcu.clocksync.clock_to_print_time((next_clock - es.rest_ticks.get()) as f64))
+    }
+
+    /// `TriggerDispatch.wait_end(end_time)`
+    pub fn dispatch_wait_end(&mut self, d: &TriggerDispatch, home_end_time: f64) {
+        let mcu = self.mcu_arc(d.mcu);
+        let live = crate::extras::live_m::is_live(self);
         d.trsyncs.borrow()[0].set_home_end_time(&mcu, home_end_time);
         if live {
             // self._trigger_completion.wait()
@@ -563,9 +605,11 @@ impl crate::printer::Host {
             // is_fileoutput: complete(True), then wait() returns at once
             tc.set(Some(true));
         }
-        let oid = es.oid.get().expect("endstop oid") as i64;
-        es.send_home(&mcu, &[oid, 0, 0, 0, 0, 0, 0, 0], 0);
-        // TriggerDispatch.stop()
+    }
+
+    /// `TriggerDispatch.stop()`: the trigger reason
+    pub fn dispatch_stop(&mut self, d: &TriggerDispatch) -> Result<i64, String> {
+        let live = crate::extras::live_m::is_live(self);
         d.td.stop();
         let res: Vec<i64> = if live {
             let trsyncs = d.trsyncs.borrow().clone();
@@ -577,23 +621,10 @@ impl crate::printer::Host {
         } else {
             d.trsyncs.borrow().iter().map(|t| t.stop()).collect()
         };
-        let res = match res.iter().find(|&&r| r >= REASON_COMMS_TIMEOUT) {
+        Ok(match res.iter().find(|&&r| r >= REASON_COMMS_TIMEOUT) {
             Some(&r) => r,
             None => res[0],
-        };
-        if res >= REASON_COMMS_TIMEOUT {
-            return Err("Communication timeout during homing".into());
-        }
-        if res != REASON_ENDSTOP_HIT {
-            return Ok(0.);
-        }
-        if !live {
-            // is_fileoutput: the home end time, no endstop_query_state
-            return Ok(home_end_time);
-        }
-        let params = self.endstop_query_state(&es, 0)?;
-        let next_clock = mcu.clocksync.clock32_to_clock64(params.int("next_clock").unwrap_or(0) as u32) as i64;
-        Ok(mcu.clocksync.clock_to_print_time((next_clock - es.rest_ticks.get()) as f64))
+        })
     }
 
     // ---- M ----
@@ -630,6 +661,15 @@ impl crate::printer::Host {
     /// `MCU_endstop.query_endstop(print_time)`: batch mode answers 0
     /// without a query
     pub fn query_endstop(&mut self, e: usize, print_time: f64) -> Result<i64, String> {
+        if matches!(self.pkg_m1.endstops[e], Endstop::Probe) {
+            // HomingViaProbeHelper.query_endstop: the probe's query_endstop
+            // (probe_eddy_current's has no query_endstop_cb: False)
+            let pe = self.probe_endstop();
+            if matches!(self.pkg_m1.endstops[pe], Endstop::Analog(_)) {
+                return Ok(0);
+            }
+            return self.query_endstop(pe, print_time);
+        }
         let es = self.mcu_endstop(e)?;
         let mcu = self.mcu_arc(es.mcu);
         let clock = mcu.clocksync.print_time_to_clock(print_time);

@@ -139,7 +139,7 @@ pub fn wrapped(h: &mut Host, by: &str, prev: &Entry, gcmd: &mut GCodeCommand) ->
     }
     let cmd = gcmd.command.clone();
     let mut params: Vec<(&String, &String)> = gcmd.get_command_parameters().iter().collect();
-    params.sort();
+    kiln_py::sort(&mut params);
     let items: Vec<String> = params.iter().map(|(k, v)| format!("({}, {})", kiln_py::repr_str(k), kiln_py::repr_str(v))).collect();
     h.respond_info(&format!("edge_hooks: before {cmd} [{}]", items.join(", ")), true);
     Some(h.call(prev, gcmd).map(|_| h.respond_info(&format!("edge_hooks: after {cmd}"), true)))

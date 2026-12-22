@@ -27,6 +27,8 @@ pub fn register(r: &mut Registry) {
     r.register("homing_override", lc(homing_override_load_config));
     r.register("manual_stepper", lcp(manual_stepper_load_config_prefix));
     r.register("tmc2209", lcp(super::motion_tmc::tmc2209_load_config_prefix));
+    // batch hw
+    r.register("tmc2208", lcp(super::motion_tmc::tmc2208_load_config_prefix));
     r.register("input_shaper", lc(input_shaper_load_config));
 }
 

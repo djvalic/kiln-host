@@ -46,6 +46,8 @@ pub struct State {
 pub enum Owner {
     Pin(usize),
     Fan(usize),
+    /// batch hw: [servo NAME] (Rt.servos)
+    Servo(usize),
 }
 
 /// The special cases a request callback returns (`return action,
@@ -86,6 +88,8 @@ pub enum Obj {
     PwmCycle(usize),
     /// stage 15: [pwm_tool NAME] (Rt.pwm_tools)
     PwmTool(usize),
+    /// batch hw: [servo NAME] (Rt.servos)
+    Servo(usize),
 }
 
 /// The package's runtime objects
@@ -110,6 +114,8 @@ pub struct Rt {
     pub pwm_cycles: Vec<super::pwm_cycle_time::PwmCycle>,
     /// stage 15: [pwm_tool NAME]
     pub pwm_tools: Vec<super::pwm_tool::PwmTool>,
+    /// batch hw: [servo NAME]
+    pub servos: Vec<super::hw_servo::Servo>,
     pub printer_fan: Option<usize>,
     pub leds: Vec<led::PwmLed>,
     /// the status objects by name (printer.lookup_object(name))
@@ -153,6 +159,11 @@ impl Rt {
                 let fan = &mut self.fans[i];
                 let io: &dyn McuIo = &*mcus[fan.mcu];
                 fan.apply_speed(io, print_time, value).map_err(|e| e.0)
+            }
+            Owner::Servo(i) => {
+                let s = &mut self.servos[i];
+                let io: &dyn McuIo = &*mcus[s.mcu];
+                s.set_pwm(io, print_time, value).map_err(|e| e.0)
             }
         }
     }
@@ -304,6 +315,7 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
         Obj::Led(i) => r.leds[i].helper.get_status(),
         Obj::PwmCycle(i) => r.pwm_cycles[i].get_status(),
         Obj::PwmTool(i) => r.pwm_tools[i].get_status(),
+        Obj::Servo(i) => r.servos[i].get_status(),
     }))
 }
 
@@ -510,7 +522,7 @@ mod tests {
         let mut rt = rt_with(&io);
         let c = kiln_config::modules::heaters_fan::LedColor { red: 0., green: 0., blue: 0., white: 0., name: "chamber_led".into() };
         let pwm = McuPwm::new(0, "PA11", false);
-        rt.leds.push(led::PwmLed { pins: vec![(3, pwm)], mcu: 0, last_print_time: 0., prev_color: [0.; 4], helper: led::LedHelper::new(&c, 1) });
+        rt.leds.push(led::PwmLed { pins: vec![(3, pwm)], mcu: 0, last_print_time: 0., prev_color: [0.; 4], helper: led::LedHelper::new(&c, 1), chain: None });
         rt.led_bgfunc(0, None, [0., 0., 0., 0.], true, Some(1.));
         assert!(rt.reactor_cbs.is_empty());
         rt.led_bgfunc(0, None, [0., 0., 0., 0.25], false, Some(1.));

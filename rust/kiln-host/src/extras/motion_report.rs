@@ -89,9 +89,9 @@ impl Host {
             dtrapqs.push((ms.name.clone(), ms.trapq.clone()));
         }
         let mut steppers: Vec<String> = self.w.borrow().steppers.iter().map(|s| s.name.clone()).collect();
-        steppers.sort();
+        kiln_py::sort(&mut steppers);
         let mut tnames: Vec<String> = dtrapqs.iter().map(|(n, _)| n.clone()).collect();
-        tnames.sort();
+        kiln_py::sort(&mut tnames);
         let mr = &mut self.pkg_m.motion_report;
         set(&mut mr.last_status, "steppers", PyVal::List(steppers.into_iter().map(PyVal::Str).collect()));
         set(&mut mr.last_status, "trapq", PyVal::List(tnames.into_iter().map(PyVal::Str).collect()));

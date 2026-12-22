@@ -1,7 +1,10 @@
 //! extras/save_variables.py: SAVE_VARIABLE and the variables file, written
 //! with configparser (sorted names, `name = repr(value)`) and read back
 //! with ast.literal_eval (pyval.rs). The file is read and written through
-//! the aio executor, as in klippy (each call a reactor pause).
+//! the aio executor, as in klippy (each call a reactor pause): in a live
+//! run in the executor's thread (aio_executor.rs), the write first, then
+//! the read back, each waited for before the next; in place (open "w"),
+//! as klippy, no temporary file.
 //!
 //! The config path is the printer's; `--root DIR` (main.rs) maps absolute
 //! paths under DIR, as the oracle's sandbox does.
@@ -30,6 +33,8 @@ pub struct SaveVariables {
     pub path: PathBuf,
     /// allVariables (file order)
     pub all: Vec<(String, PyVal)>,
+    /// aio.allocate_executor("save_variables")
+    pub executor: super::aio_executor::Executor,
 }
 
 /// A config path under `root` (absolute paths only)
@@ -50,7 +55,12 @@ fn load(path: &Path) -> Result<Vec<(String, PyVal)>, (String, bool)> {
 }
 
 fn load_inner(path: &Path) -> Result<Vec<(String, PyVal)>, String> {
-    let text = std::fs::read(path).map_err(|e| e.to_string())?;
+    parse(std::fs::read(path))
+}
+
+/// The variables of the file's bytes (varfile.read's result)
+fn parse(text: std::io::Result<Vec<u8>>) -> Result<Vec<(String, PyVal)>, String> {
+    let text = text.map_err(|e| e.to_string())?;
     let text = String::from_utf8(text).map_err(|e| e.to_string())?;
     let sections = pyval::configparser_read(&text)?;
     let mut all: Vec<(String, PyVal)> = Vec::new();
@@ -86,7 +96,12 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             return Err(kiln_config::Error::config("Unable to parse existing variable file"));
         }
     };
-    super::modules(p).borrow_mut().x.savevars = Some(SaveVariables { filename: c.filename.clone(), path, all });
+    super::modules(p).borrow_mut().x.savevars = Some(SaveVariables {
+        filename: c.filename.clone(),
+        path,
+        all,
+        executor: super::aio_executor::Executor::new("save_variables"),
+    });
     // klippy reads the file through aio_executor here (a pause of
     // _connect): the live replay makes that pause (live::replay::load_aio)
     crate::live::replay::load_aio(p);
@@ -108,9 +123,9 @@ impl Host {
     /// loadVariables() through the executor
     fn sv_load(&mut self) -> CResult {
         let path = self.savevars.as_ref().unwrap().path.clone();
-        let r = load_inner(&path);
-        self.executor_wait();
-        match r {
+        // executor.submit(varfile.read, filename)
+        let text = self.executor_run(|h| h.savevars.as_mut().unwrap().executor.sender(), move || std::fs::read(path));
+        match parse(text) {
             Ok(all) => {
                 self.savevars.as_mut().unwrap().all = all;
                 Ok(())
@@ -142,7 +157,7 @@ impl Host {
             None => newvars.push((varname, value)),
         }
         // Write file
-        newvars.sort_by(|a, b| a.0.cmp(&b.0));
+        kiln_py::sort_by(&mut newvars, |a, b| a.0.cmp(&b.0));
         let mut opts = Vec::new();
         for (name, val) in &newvars {
             if !pyval::repr_exact(val) {
@@ -155,8 +170,8 @@ impl Host {
         }
         let text = pyval::configparser_write("Variables", &opts);
         let path = self.savevars.as_ref().unwrap().path.clone();
-        let w = std::fs::write(&path, text);
-        self.executor_wait();
+        // executor.submit(write_out): open(filename, "w"), varfile.write(f)
+        let w = self.executor_run(|h| h.savevars.as_mut().unwrap().executor.sender(), move || std::fs::write(path, text));
         if let Err(e) = w {
             log::error(&format!("Unable to save variable ({e})"));
             return Err(cerr("Unable to save variable"));

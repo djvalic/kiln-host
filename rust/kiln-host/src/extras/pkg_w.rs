@@ -699,7 +699,7 @@ pub fn api_bench(h: &mut Host, rounds: usize) -> String {
         steady.push(s.elapsed().as_secs_f64());
         sent += read(&csock);
     }
-    steady.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    kiln_py::sort_by(&mut steady, |a, b| a.partial_cmp(b).unwrap());
     let avg = steady.iter().sum::<f64>() / steady.len().max(1) as f64;
     let max = steady.last().copied().unwrap_or(0.);
     let med = steady.get(steady.len() / 2).copied().unwrap_or(0.);
@@ -729,7 +729,7 @@ pub fn api_bench(h: &mut Host, rounds: usize) -> String {
         })
         .collect();
     let all: f64 = per.iter().map(|(t, _)| t).sum();
-    per.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+    kiln_py::sort_by(&mut per, |a, b| b.0.partial_cmp(&a.0).unwrap());
     let top: Vec<String> = per.iter().take(5).map(|(t, n)| format!("{n} {:.3} ms", t * 1e3)).collect();
     format!(
         "api-bench: {} objects subscribed (None items); first round {:.3} ms ({} bytes sent); {} steady rounds: median {:.3} ms, mean {:.3} ms, max {:.3} ms ({} bytes sent); json.dumps of every status {:.3} ms ({} bytes); every get_status once {:.3} ms; costliest get_status: {}",

@@ -143,7 +143,8 @@ fn tune_recover(h: &mut Host, chan: i64) -> Result<(), OpError> {
             // MCU mode has no board fault to clear (and no serial link)
             stock::request(h, fcode::RESET)?;
             let st = ifs(h).cfg.select_timeout;
-            prim::wait_ready(h, st, &format!("recover channel {chan}"))?;
+            // after_reset: the fault F15 clears may still be read
+            stock::wait_ready_ex(h, st, &format!("recover channel {chan}"), true)?;
         }
         if prim::head_has_filament(h)? == Some(true) {
             let ls = ifs(h).cfg.load_speed;

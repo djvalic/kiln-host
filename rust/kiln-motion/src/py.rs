@@ -88,8 +88,37 @@ pub fn truthy(x: f64) -> bool {
     x != 0.0
 }
 
+/// Python float `a // b` (floatobject.c float_floor_div: fmod, then the
+/// rounding fix-ups)
+pub fn floordiv(a: f64, b: f64) -> f64 {
+    let m = a % b;
+    let mut div = (a - m) / b;
+    if m != 0. && ((b < 0.) != (m < 0.)) {
+        div -= 1.;
+    }
+    if div == 0. {
+        return 0f64.copysign(a / b);
+    }
+    let mut fd = div.floor();
+    if div - fd > 0.5 {
+        fd += 1.;
+    }
+    fd
+}
+
 #[cfg(test)]
 mod tests {
+    use super::floordiv as fdiv;
+
+    #[test]
+    fn floordiv_values() {
+        // CPython: 64000000 // 3.3333333333333335, 7 // 2.5, 1e6 // 0.1, -7 // 2.
+        assert_eq!(fdiv(64000000., 1. / 0.3), 19199999.0);
+        assert_eq!(fdiv(7., 2.5), 2.0);
+        assert_eq!(fdiv(1e6, 0.1), 9999999.0);
+        assert_eq!(fdiv(-7., 2.), -4.0);
+    }
+
     use super::*;
 
     #[test]

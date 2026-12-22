@@ -226,6 +226,9 @@ pub enum Ctx<'a> {
     /// `context['params'] = params` of a dict of Python values (ifs.py's
     /// _run_template: OLD=, NEW=, LENGTH=, ...), in keyword order
     Params(Vec<(String, Value)>),
+    /// names set in the context (display.DisplayTemplate.render's
+    /// `context.update(params)`: batch hw's template evaluator)
+    Vars(Vec<(String, Value)>),
 }
 
 fn params_value(gcmd: &GCodeCommand) -> Value {
@@ -300,8 +303,13 @@ pub fn render(h: &mut Host, name: &str, script: &str, ctx: Ctx) -> Result<String
             t
         }
     };
+    let mut vars = Vec::new();
     let (params, rawparams) = match ctx {
         Ctx::Plain => (None, None),
+        Ctx::Vars(v) => {
+            vars = v;
+            (None, None)
+        }
         Ctx::Homing(g) => (Some(params_value(g)), Some(Value::string(g.get_raw_command_parameters()))),
         Ctx::Params(kw) => {
             let mut d = Dict::new();
@@ -318,6 +326,9 @@ pub fn render(h: &mut Host, name: &str, script: &str, ctx: Ctx) -> Result<String
         }
         if let Some(ra) = rawparams {
             context_set(&mut c, "rawparams", ra);
+        }
+        for (k, v) in vars {
+            context_set(&mut c, &k, v);
         }
         c
     })
@@ -464,10 +475,11 @@ mod tests {
     // (a09-all-objects).
     #[test]
     fn no_status_only_without_get_status() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/kiln-extras");
+        let k = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/kiln-extras");
         let mut checked = 0;
         for name in NO_STATUS {
-            let Ok(src) = std::fs::read_to_string(dir.join(format!("{name}.py"))) else { continue };
+            let read = |d: &str| std::fs::read_to_string(k.join(d).join(format!("{name}.py")));
+            let Ok(src) = read("common/extras").or_else(|_| read("ad5x/extras")) else { continue };
             checked += 1;
             assert!(!src.contains("def get_status("), "{name}: Kiln's module has get_status but is in NO_STATUS");
         }

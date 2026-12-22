@@ -44,6 +44,7 @@ pub mod gcode_macro;
 pub mod idle_timeout;
 pub mod pause_resume;
 pub mod respond;
+pub mod aio_executor;
 pub mod save_variables;
 pub mod virtual_sdcard;
 
@@ -79,6 +80,11 @@ pub mod tmc_uart;
 // ---- M1 ----
 pub mod homing;
 pub mod homing_override;
+pub mod safe_z_home;
+pub mod bltouch;
+pub mod z_tilt;
+pub mod eddy;
+pub mod trigger_analog;
 pub mod pkg_m1;
 pub mod query_endstops;
 // ---- M1 end ----
@@ -158,6 +164,9 @@ pub mod pkg_u2;
 // ---- I0 ----
 // ifs.py (ifs/: model, state, status, file_scan)
 pub mod ifs;
+// Kiln's kiln_materials.py helpers (PR #125: ifs.py imports them; the
+// [kiln_materials] section is not ported)
+pub mod kiln_materials;
 // ---- I0 end ----
 pub mod pkg_i;
 // ---- I end ----
@@ -241,6 +250,31 @@ pub mod pkg_r1;
 // stage 8 D1 (docs/bleeding-edge.md, "Stage 8 S0": its anchors)
 pub mod pkg_d1;
 // ---- D1 end ----
+
+// ---- HW ----
+// batch hw: add-on hardware (docs/bleeding-edge.md, "Batch hw")
+pub mod hw_adxl345;
+pub mod hw_accel;
+pub mod hw_fwidth;
+pub mod tmc_sg;
+pub mod tmc_vpin;
+pub mod hw_filament;
+pub mod hw_led;
+pub mod hw_sensors;
+pub mod hw_servo;
+pub mod hw_tmc2208;
+pub mod hw_tmc_spi;
+pub mod hw_template;
+pub mod pkg_hw;
+// ---- HW end ----
+// ---- HW2 ----
+// batch hw2 (docs/bleeding-edge.md, "Batch hw2")
+pub mod hw2_adc;
+pub mod hw2_sx;
+pub mod hw2_temp;
+pub mod pkg_hw2;
+pub mod hw2_tprobe;
+// ---- HW2 end ----
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -382,6 +416,14 @@ pub struct Modules {
     // ---- D1 ----
     pub pkg_d1: pkg_d1::State,
     // ---- D1 end ----
+
+    // ---- HW ----
+    pub pkg_hw: pkg_hw::State,
+    // ---- HW end ----
+
+    // ---- HW2 ----
+    pub pkg_hw2: pkg_hw2::State,
+    // ---- HW2 end ----
 }
 
 /// kiln-config's modules with kiln-host's runtime modules over their
@@ -469,17 +511,26 @@ pub fn registry() -> Registry {
     // ---- M1 ----
     r.override_module("homing", lc(homing::load_config));
     r.override_module("homing_override", lc(homing_override::load_config));
+    r.override_module("safe_z_home", lc(safe_z_home::load_config));
+    r.override_module("bltouch", lc(bltouch::load_config));
+    r.override_module("z_tilt", lc(z_tilt::load_config));
+    r.override_module("probe_eddy_current", lcp(eddy::load_config));
     r.override_module("query_endstops", lc(query_endstops::load_config));
     // ---- M1 end ----
 
     // ---- M2 ----
     r.override_module("bed_mesh", lc(bed_mesh::load_config));
     r.override_module("probe", lc(probe::load_config));
+    r.override_module("probe_accuracy", lc(probe::probe_accuracy_load_config));
     r.override_module("screws_tilt_adjust", lc(screws_tilt_adjust::load_config));
     // ---- M2 end ----
 
     // ---- E ----
     r.override_module("lis2dw", kiln_config::printer::Module { load_config: Some(lis2dw::load_config), load_config_prefix: Some(lis2dw::load_config) });
+    r.override_module("lis3dh", kiln_config::printer::Module { load_config: Some(lis2dw::load_config_lis3dh), load_config_prefix: Some(lis2dw::load_config_lis3dh) });
+    r.override_module("mpu9250", kiln_config::printer::Module { load_config: Some(hw_accel::load_mpu9250), load_config_prefix: Some(hw_accel::load_mpu9250) });
+    r.override_module("icm20948", kiln_config::printer::Module { load_config: Some(hw_accel::load_icm20948), load_config_prefix: Some(hw_accel::load_icm20948) });
+    r.override_module("bmi160", kiln_config::printer::Module { load_config: Some(hw_accel::load_bmi160), load_config_prefix: Some(hw_accel::load_bmi160) });
     r.override_module("resonance_tester", lc(resonance_tester::load_config));
     r.override_module("adc_filament_sensor", lcp(adc_filament_sensor::load_config_prefix));
     // ---- E end ----
@@ -574,6 +625,27 @@ pub fn registry() -> Registry {
 
     // ---- D1 ----
     // ---- D1 end ----
+
+    // ---- HW ----
+    r.override_module("filament_switch_sensor", lcp(hw_filament::switch_load_config_prefix));
+    r.override_module("filament_motion_sensor", lcp(hw_filament::motion_load_config_prefix));
+    r.override_module("neopixel", lcp(hw_led::neopixel_load_config_prefix));
+    r.override_module("dotstar", lcp(hw_led::dotstar_load_config_prefix));
+    r.override_module("pca9533", lcp(hw_led::pca9533_load_config_prefix));
+    r.override_module("pca9632", lcp(hw_led::pca9632_load_config_prefix));
+    r.override_module("servo", lcp(hw_servo::load_config_prefix));
+    r.override_module("static_pwm_clock", lcp(hw_servo::static_pwm_clock_load_config_prefix));
+    r.override_module("tsl1401cl_filament_width_sensor", lc(hw_fwidth::load_config));
+    r.override_module("hall_filament_width_sensor", lc(hw_fwidth::load_config));
+    r.override_module("tmc2208", lcp(hw_tmc2208::load_config_prefix));
+    r.override_module("tmc2130", lcp(hw_tmc_spi::load_tmc2130));
+    r.override_module("tmc5160", lcp(hw_tmc_spi::load_tmc5160));
+    r.override_module("tmc2240", lcp(hw_tmc_spi::load_tmc2240));
+    r.override_module("adxl345", kiln_config::printer::Module { load_config: Some(hw_adxl345::load_config), load_config_prefix: Some(hw_adxl345::load_config) });
+    // ---- HW end ----
+    // ---- HW2 ----
+    pkg_hw2::register(&mut r);
+    // ---- HW2 end ----
 
     // the oracle's test module (tools/edge-oracle/edge_trace.py)
     r.register("edge_trace", lc(edge_trace_load_config));
@@ -763,6 +835,17 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         return Some(r);
     }
     // ---- D1 end ----
+
+    // ---- HW ----
+    if let Some(r) = pkg_hw::command(h, name, gcmd) {
+        return Some(r);
+    }
+    // ---- HW end ----
+    // ---- HW2 ----
+    if let Some(r) = pkg_hw2::command(h, name, gcmd) {
+        return Some(r);
+    }
+    // ---- HW2 end ----
     None
 }
 
@@ -936,6 +1019,17 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
         return Some(r);
     }
     // ---- D1 end ----
+
+    // ---- HW ----
+    if let Some(r) = pkg_hw::status(h, name, eventtime) {
+        return Some(r);
+    }
+    // ---- HW end ----
+    // ---- HW2 ----
+    if let Some(r) = pkg_hw2::status(h, name, eventtime) {
+        return Some(r);
+    }
+    // ---- HW2 end ----
     None
 }
 

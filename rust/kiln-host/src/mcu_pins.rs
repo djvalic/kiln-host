@@ -524,6 +524,39 @@ pub struct McuAdc {
     pub inv_max_adc: Cell<f64>,
     /// the old query_analog_in (one value per report) was used
     pub old_format: Cell<bool>,
+    /// batch hw2: adc_scaled's MCU_scaled_adc over this MCU_adc (its
+    /// _handle_callback) and that object's _last_state
+    pub scale: OnceCell<Rc<AdcScale>>,
+    pub scaled_last: Cell<(f64, f64)>,
+    /// batch hw2: an ads1x1x pin's chip (handle_report_time_update after
+    /// setup_adc_sample); such a pin has no MCU object
+    pub chip_hook: OnceCell<Rc<dyn Fn()>>,
+}
+
+/// adc_scaled.PrinterADCScaled's smoothed vref and vssa readings
+pub struct AdcScale {
+    pub last_vref: Cell<(f64, f64)>,
+    pub last_vssa: Cell<(f64, f64)>,
+    pub inv_smooth_time: f64,
+}
+
+impl AdcScale {
+    // PrinterADCScaled.calc_smooth
+    fn calc_smooth(&self, read_time: f64, read_value: f64, last: (f64, f64)) -> (f64, f64) {
+        let (last_time, last_value) = last;
+        let time_diff = read_time - last_time;
+        let value_diff = read_value - last_value;
+        let adj_time = kiln_motion::py::min2(time_diff * self.inv_smooth_time, 1.);
+        let smoothed_value = last_value + value_diff * adj_time;
+        (read_time, smoothed_value)
+    }
+
+    // PrinterADCScaled.vref_callback / vssa_callback
+    pub fn update(&self, vssa: bool, samples: &[(f64, f64)]) {
+        let (read_time, read_value) = *samples.last().unwrap();
+        let cell = if vssa { &self.last_vssa } else { &self.last_vref };
+        cell.set(self.calc_smooth(read_time, read_value, cell.get()));
+    }
 }
 
 /// BYTES_PER_SAMPLE
@@ -548,6 +581,9 @@ impl McuAdc {
             callback: Cell::new(None),
             inv_max_adc: Cell::new(0.),
             old_format: Cell::new(false),
+            scale: OnceCell::new(),
+            scaled_last: Cell::new((0., 0.)),
+            chip_hook: OnceCell::new(),
         })
     }
 
@@ -571,6 +607,9 @@ impl McuAdc {
         self.min_sample.set(minval);
         self.max_sample.set(maxval);
         self.range_check_count.set(range_check_count);
+        if let Some(f) = self.chip_hook.get() {
+            f();
+        }
     }
 
     /// `setup_adc_callback(callback)`
@@ -578,8 +617,11 @@ impl McuAdc {
         self.callback.set(Some(callback));
     }
 
-    /// `get_last_value()`
+    /// `get_last_value()` (an adc_scaled pin: MCU_scaled_adc's)
     pub fn get_last_value(&self) -> (f64, f64) {
+        if self.scale.get().is_some() {
+            return self.scaled_last.get();
+        }
         self.last_state.get()
     }
 
@@ -647,9 +689,27 @@ impl McuAdc {
 
     /// The samples to the callback, as a report's handler does (the
     /// heater replay delivers its own)
-    pub fn report(&self, cx: &mut dyn Any, samples: &[(f64, f64)]) {
+    pub fn report(&self, cx: &mut dyn Any, samples: &[(f64, f64)]) -> Result<(), (&'static str, String)> {
         // Report the data
         self.last_state.set(*samples.last().unwrap());
+        if let Some(sc) = self.scale.get() {
+            // MCU_scaled_adc._handle_callback
+            let max_adc = sc.last_vref.get().1;
+            let min_adc = sc.last_vssa.get().1;
+            let den = max_adc - min_adc;
+            if den == 0. {
+                return Err(("ZeroDivisionError", "division by zero".into()));
+            }
+            let adj: Vec<(f64, f64)> = samples.iter().map(|&(t, v)| (t, (v - min_adc) / den)).collect();
+            self.scaled_last.set(*adj.last().unwrap());
+            self.call(cx, &adj);
+            return Ok(());
+        }
+        self.call(cx, samples);
+        Ok(())
+    }
+
+    fn call(&self, cx: &mut dyn Any, samples: &[(f64, f64)]) {
         if let Some(cb) = self.callback.take() {
             cb(cx, samples);
             let again = self.callback.take();
@@ -658,22 +718,22 @@ impl McuAdc {
     }
 
     /// `_old_handle_analog_in_state(params)`
-    pub fn old_handle_analog_in_state(&self, cx: &mut dyn Any, io: &dyn McuIo, next_clock32: u32, value: u16) {
+    pub fn old_handle_analog_in_state(&self, cx: &mut dyn Any, io: &dyn McuIo, next_clock32: u32, value: u16) -> Result<(), (&'static str, String)> {
         let last_value = value as f64 * self.inv_max_adc.get();
         let next_clock = io.clock32_to_clock64(next_clock32);
         let last_read_clock = next_clock - self.report_clock.get();
         let last_read_time = io.clock_to_print_time(last_read_clock as f64);
-        self.report(cx, &[(last_read_time, last_value)]);
+        self.report(cx, &[(last_read_time, last_value)])
     }
 
     /// `_handle_analog_in_state(params)`: `values` the raw bytes. Err:
     /// Python's exception (no samples: IndexError)
-    pub fn handle_analog_in_state(&self, cx: &mut dyn Any, io: &dyn McuIo, next_clock32: u32, raw_values: &[u8]) -> Result<(), String> {
+    pub fn handle_analog_in_state(&self, cx: &mut dyn Any, io: &dyn McuIo, next_clock32: u32, raw_values: &[u8]) -> Result<(), (&'static str, String)> {
         // Extract adc values and their sample time
         let next_clock = io.clock32_to_clock64(next_clock32);
         let num = raw_values.len() / BYTES_PER_SAMPLE;
         if num == 0 {
-            return Err("IndexError: list index out of range".into());
+            return Err(("IndexError", "list index out of range".into()));
         }
         let report_clock = self.report_clock.get();
         let inv = self.inv_max_adc.get();
@@ -690,8 +750,7 @@ impl McuAdc {
             let raw = u16::from_le_bytes([raw_values[i * BYTES_PER_SAMPLE], raw_values[i * BYTES_PER_SAMPLE + 1]]);
             *s = (io.clock_to_print_time(clock as f64), raw as f64 * inv);
         }
-        self.report(cx, samples);
-        Ok(())
+        self.report(cx, samples)
     }
 }
 
@@ -727,7 +786,7 @@ impl McuObject for McuAdc {
         let me = self.clone();
         let handler: crate::live::mcu::RespFn = Rc::new(move |h: &mut crate::printer::Host, p: &kiln_serial::serialhdl::Params| {
             if let Err(e) = me.deliver(h, &*m, p) {
-                kiln_serial::log::exception(&format!("{}Exception in serial callback", m.serial.warn_prefix), "IndexError", &e);
+                kiln_serial::log::exception(&format!("{}Exception in serial callback", m.serial.warn_prefix), e.0, &e.1);
             }
         });
         vec![crate::live::mcu::LiveResponse { name: "analog_in_state".into(), oid: Some(oid as i64), pre: Some(pre), handler }]
@@ -760,14 +819,13 @@ impl McuAdc {
     /// A delivered analog_in_state: the old or the batched handler, with
     /// the clock the dispatch thread extended (without one, the 32-bit
     /// value as it came)
-    pub fn deliver(&self, cx: &mut dyn Any, io: &dyn McuIo, p: &kiln_serial::serialhdl::Params) -> Result<(), String> {
+    pub fn deliver(&self, cx: &mut dyn Any, io: &dyn McuIo, p: &kiln_serial::serialhdl::Params) -> Result<(), (&'static str, String)> {
         let next_clock32 = p.int("next_clock").unwrap_or(0) as u32;
         let clock64 = p.ext_clock.map(|c| c as i64).unwrap_or(next_clock32 as i64);
         let xio = Extended { io, clock64 };
         if self.old_format.get() {
             let value = p.int("value").unwrap_or(0) as u16;
-            self.old_handle_analog_in_state(cx, &xio, next_clock32, value);
-            Ok(())
+            self.old_handle_analog_in_state(cx, &xio, next_clock32, value)
         } else {
             let raw = p.get("values").and_then(Value::as_bytes).unwrap_or(&[]).to_vec();
             self.handle_analog_in_state(cx, &xio, next_clock32, &raw)
@@ -992,7 +1050,7 @@ mod tests {
         assert_eq!(*got.borrow(), want);
         assert_eq!(adc.get_last_value(), want[1]);
         assert!(adc.handle_analog_in_state(&mut (), &io, 0, &[]).is_err());
-        adc.old_handle_analog_in_state(&mut (), &io, 500000000, 100);
+        adc.old_handle_analog_in_state(&mut (), &io, 500000000, 100).unwrap();
         assert_eq!(adc.get_last_value(), ((500000000 - 43200000) as f64 / 144000000., 100. * inv));
     }
 

@@ -417,7 +417,7 @@ impl Host {
         }
         cmdhelp.push("Available extended commands:".to_string());
         let mut names: Vec<String> = self.printer.gcode.handlers(self.gcode.is_printer_ready).keys().cloned().collect();
-        names.sort();
+        kiln_py::sort(&mut names);
         for cmd in names {
             if let Some(h) = self.printer.gcode.help.get(&cmd) {
                 cmdhelp.push(format!("{cmd:<10}: {h}"));

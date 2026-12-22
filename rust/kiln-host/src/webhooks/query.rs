@@ -1,15 +1,16 @@
 //! webhooks.py's QueryStatusHelper: objects/list, objects/query and
 //! objects/subscribe, over a `StatusSource`.
 //!
-//! _do_query as klippy runs it: one get_status per object per round
-//! (shared by every client in the round), the changes of a subscription
-//! against `last_query` (the previous round's statuses, shared by all
-//! clients, so an object only a one-shot query asked for last round is
-//! compared with that), Python's `!=` (1 == 1.0 == True is no change, a
-//! NaN always is one; items of a container equal to themselves when the
-//! status object is the same object again), and the request's `objects`
-//! dict changed in place: an object asked with None gets the item list of
-//! its first non-empty status, which a subscription then keeps.
+//! _do_query as Klipper v0.14 runs it (c8d9a79e5 and the two before it):
+//! one get_status per object per round (shared by every query and client
+//! in the round), each object's changes against `last_query` (the previous
+//! round's statuses) worked out once with Python's `!=` and `==` (the same
+//! status object again is no change; 1 == 1.0 == True; a NaN of another
+//! object always is one); a field gone from the status is sent as None. A
+//! query gets the fields it asked for, all of them for None; a
+//! subscription with None gets every changed field, also fields a status
+//! gains later (the request's `objects` dict is no longer changed in
+//! place).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -78,7 +79,8 @@ pub struct QueryStatusHelper {
     next_ticket: Ticket,
 }
 
-/// `rd != lres.get(ri)`
+/// `res != lres`: dict_equal, each value by identity or == (the same
+/// status object again is no change, even with a NaN in it)
 fn changed(rd: &PyVal, prev: &PyVal) -> bool {
     #[cfg(feature = "wrong-api")]
     {
@@ -89,7 +91,7 @@ fn changed(rd: &PyVal, prev: &PyVal) -> bool {
             return format!("{rd:?}") != format!("{prev:?}");
         }
     }
-    rd.py_ne(prev)
+    !rd.py_eq_bool(prev)
 }
 
 fn empty_dict() -> Rc<PyVal> {
@@ -106,6 +108,16 @@ fn dict_get_at<'a>(d: &'a [(PyVal, PyVal)], key: &PyVal, at: usize) -> Option<&'
         return Some(v);
     }
     dict_get(d, key)
+}
+
+/// The position of `key` in `d`, trying `at` first
+fn dict_pos_at(d: &[(PyVal, PyVal)], key: &PyVal, at: usize) -> Option<usize> {
+    if let Some((k, _)) = d.get(at)
+        && k.py_eq_bool(key)
+    {
+        return Some(at);
+    }
+    d.iter().position(|(k, _)| k.py_eq_bool(key))
 }
 
 /// The entry named `name`, trying `at` first (each round queries the
@@ -166,9 +178,8 @@ impl QueryStatusHelper {
     pub fn finish_query(&mut self, wr: &mut WebRequest, ticket: Ticket, msg: PyVal) -> Result<(), WebErr> {
         let i = self.waiting.iter().position(|w| w.0 == ticket).expect("query ticket");
         let (_, objects, template, is_subscribe) = self.waiting.remove(i);
-        let PyVal::Dict(msg) = msg else { unreachable!() };
-        let params = dict_get(&msg, &PyVal::str("params")).cloned().unwrap_or(PyVal::None);
-        wr.send(params)?;
+        // web_request.send(msg): {'eventtime': ..., 'status': ...}
+        wr.send(msg)?;
         if is_subscribe {
             let conn = wr.get_client_connection();
             let sub = Sub { conn, objects, template: Rc::new(template) };
@@ -180,8 +191,12 @@ impl QueryStatusHelper {
         Ok(())
     }
 
-    /// _do_query: the round's sends in order and the timer's next
-    /// waketime (NEVER, the timer unregistered, when nothing was queried)
+    /// _do_query (Klipper v0.14, c8d9a79e5): one get_status per object
+    /// of any pending query or subscription, the changes of each against
+    /// `last_query` worked out once (a field gone from the status: None);
+    /// the queries' results, then each subscription's share of the
+    /// changes. The round's sends in order and the timer's next waketime
+    /// (NEVER, the timer unregistered, when nothing was queried)
     pub fn do_query(
         &mut self,
         src: &mut dyn StatusSource,
@@ -189,73 +204,104 @@ impl QueryStatusHelper {
         eventtime: f64,
     ) -> (Vec<QueryOut>, f64) {
         let last_query = std::mem::take(&mut self.last_query);
-        let mut query: Vec<(String, Rc<PyVal>)> = Vec::new();
-        // msglist: the pending queries, then the subscribed clients
-        let mut msglist: Vec<(Option<ConnId>, Ticket, Objects, Option<Rc<PyVal>>)> = Vec::new();
-        for pq in std::mem::take(&mut self.pending_queries) {
-            msglist.push((None, pq.ticket, pq.objects, None));
+        let pq_list = std::mem::take(&mut self.pending_queries);
+        // cl_list = list(self.clients.values())
+        let cl_list: Vec<(ConnId, Objects, Rc<PyVal>)> =
+            self.clients.iter().map(|s| (s.conn, s.objects.clone(), s.template.clone())).collect();
+        // Determine full list of printer objects to query (need_objs: the
+        // queries' objects, then the clients', first place kept; a closed
+        // client's too, as it is only dropped below)
+        let mut need_objs: Vec<String> = Vec::new();
+        for objects in pq_list.iter().map(|pq| &pq.objects).chain(cl_list.iter().map(|c| &c.1)) {
+            for (name, _) in objects.borrow().iter() {
+                if !need_objs.iter().any(|n| n == name) {
+                    need_objs.push(name.clone());
+                }
+            }
         }
-        for s in &self.clients {
-            msglist.push((Some(s.conn), 0, s.objects.clone(), Some(s.template.clone())));
+        // Query get_status() info for each requested printer object
+        let mut query: Vec<(String, Rc<PyVal>)> = Vec::with_capacity(need_objs.len());
+        let mut obj_changes: Vec<(String, Vec<(PyVal, PyVal)>)> = Vec::new();
+        for (oi, obj_name) in need_objs.into_iter().enumerate() {
+            let res = src.get_status(&obj_name, eventtime).unwrap_or_else(empty_dict);
+            // Determine changes since last query (lres: {} when absent)
+            let lres = find_at(&last_query, &obj_name, oi).cloned().unwrap_or_else(empty_dict);
+            if changed(&res, &lres) {
+                let (PyVal::Dict(res_d), PyVal::Dict(lres_d)) = (&*res, &*lres) else {
+                    panic!("get_status of '{obj_name}' is not a dict")
+                };
+                let mut changes: Vec<(PyVal, PyVal)> = res_d.clone();
+                for (j, (old_field, old_value)) in lres_d.iter().enumerate() {
+                    match dict_get_at(res_d, old_field, j) {
+                        None => dict_set(&mut changes, old_field.clone(), PyVal::None),
+                        Some(v) if old_value.py_eq(v) => {
+                            if let Some(k) = dict_pos_at(&changes, old_field, j) {
+                                changes.remove(k);
+                            }
+                        }
+                        Some(_) => {}
+                    }
+                }
+                obj_changes.push((obj_name.clone(), changes));
+            }
+            query.push((obj_name, res));
         }
         let mut out = Vec::new();
-        for (cconn, ticket, subscription, template) in msglist {
-            let is_query = cconn.is_none();
-            if let Some(c) = cconn
-                && is_closed(c)
-            {
-                self.clients.retain(|s| s.conn != c);
+        // Generate query responses
+        for pq in pq_list {
+            let mut cquery: Vec<(PyVal, PyVal)> = Vec::new();
+            for (oi, (obj_name, req_items)) in pq.objects.borrow().iter().enumerate() {
+                let res = find_at(&query, obj_name, oi).expect("queried");
+                let v = match req_items {
+                    None => (**res).clone(),
+                    Some(items) => {
+                        let PyVal::Dict(res_d) = &**res else { panic!("get_status of '{obj_name}' is not a dict") };
+                        let mut d: Vec<(PyVal, PyVal)> = Vec::with_capacity(items.len());
+                        for (j, ri) in items.iter().enumerate() {
+                            let rd = dict_get_at(res_d, ri, j).cloned().unwrap_or(PyVal::None);
+                            dict_set(&mut d, ri.clone(), rd);
+                        }
+                        PyVal::Dict(d)
+                    }
+                };
+                dict_set(&mut cquery, PyVal::Str(obj_name.clone()), v);
+            }
+            let msg = PyVal::dict(vec![("eventtime", PyVal::Float(eventtime)), ("status", PyVal::Dict(cquery))]);
+            out.push(QueryOut::Complete(pq.ticket, msg));
+        }
+        // Send updates on subscriptions
+        for (cconn, subscription, template) in cl_list {
+            if is_closed(cconn) {
+                self.clients.retain(|s| s.conn != cconn);
                 continue;
             }
-            // Query each requested printer object
+            // Determine objs and fields to send to this client
+            let sub = subscription.borrow();
             let mut cquery: Vec<(PyVal, PyVal)> = Vec::new();
-            let mut sub = subscription.borrow_mut();
-            for (oi, (obj_name, req_items)) in sub.iter_mut().enumerate() {
-                let res = match find_at(&query, obj_name, oi) {
-                    Some(r) => r.clone(),
-                    None => {
-                        let r = src.get_status(obj_name, eventtime).unwrap_or_else(empty_dict);
-                        query.push((obj_name.clone(), r.clone()));
-                        r
+            for (obj_name, changes) in &obj_changes {
+                let req_items = sub.iter().find(|(n, _)| n == obj_name).map(|(_, r)| r.as_deref());
+                let v = match req_items {
+                    // subscription.get(obj_name, []): not subscribed
+                    None | Some(Some([])) => continue,
+                    Some(None) => changes.clone(),
+                    Some(Some(items)) => {
+                        let f: Vec<(PyVal, PyVal)> = changes.iter()
+                            .filter(|(k, _)| items.iter().any(|ri| ri.py_eq_bool(k)))
+                            .cloned().collect();
+                        if f.is_empty() {
+                            continue;
+                        }
+                        f
                     }
                 };
-                let PyVal::Dict(res_d) = &*res else { panic!("get_status of '{obj_name}' is not a dict") };
-                // req_items None: the status' keys, kept by the
-                // subscription when there are any
-                if req_items.is_none() {
-                    let keys: Vec<PyVal> = res_d.iter().map(|(k, _)| k.clone()).collect();
-                    if !keys.is_empty() {
-                        *req_items = Some(keys);
-                    }
-                }
-                let items: &[PyVal] = req_items.as_deref().unwrap_or(&[]);
-                let lres_d: &[(PyVal, PyVal)] = match find_at(&last_query, obj_name, oi).map(|r| &**r) {
-                    Some(PyVal::Dict(d)) => d,
-                    _ => &[],
-                };
-                let mut cres: Vec<(PyVal, PyVal)> = Vec::new();
-                for (j, ri) in items.iter().enumerate() {
-                    let rd = dict_get_at(res_d, ri, j).unwrap_or(&PyVal::None);
-                    let prev = dict_get_at(lres_d, ri, j).unwrap_or(&PyVal::None);
-                    let changed = is_query || changed(rd, prev);
-                    if changed {
-                        dict_set(&mut cres, ri.clone(), rd.clone());
-                    }
-                }
-                if !cres.is_empty() || is_query {
-                    dict_set(&mut cquery, PyVal::Str(obj_name.clone()), PyVal::Dict(cres));
-                }
+                dict_set(&mut cquery, PyVal::Str(obj_name.clone()), PyVal::Dict(v));
             }
-            drop(sub);
             // Send data
-            if !cquery.is_empty() || is_query {
-                let PyVal::Dict(mut tmp) = template.map_or(PyVal::Dict(Vec::new()), |t| (*t).clone()) else { unreachable!() };
+            if !cquery.is_empty() {
+                let PyVal::Dict(mut tmp) = (*template).clone() else { unreachable!() };
                 let params = PyVal::dict(vec![("eventtime", PyVal::Float(eventtime)), ("status", PyVal::Dict(cquery))]);
                 dict_set(&mut tmp, PyVal::str("params"), params);
-                out.push(match cconn {
-                    None => QueryOut::Complete(ticket, PyVal::Dict(tmp)),
-                    Some(c) => QueryOut::Send(c, PyVal::Dict(tmp)),
-                });
+                out.push(QueryOut::Send(cconn, PyVal::Dict(tmp)));
             }
         }
         let empty = query.is_empty();

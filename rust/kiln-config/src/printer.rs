@@ -146,14 +146,19 @@ pub const NO_STATUS: &[&str] = &[
     "tuning_tower", "garbage_collection", "edge_trace", "bus",
     // stage 15
     "multi_pin", "axis_twist_compensation",
+    // batch hw
+    "adxl345", "lis3dh", "mpu9250", "icm20948", "bmi160", "static_pwm_clock", "tsl1401cl_filament_width_sensor",
+    // batch hw2
+    "adc_scaled", "ads1x1x", "sx1509",
     // the oracle's test modules without get_status (kiln/edge_u1.py,
     // edge_p.py, edge_v.py; stage 8 F: objects/list in set 8 f-owner-ui)
     "edge_u1", "edge_p", "edge_v",
 ];
 
 /// Sensor factory modules whose module object (load_config's None) has no
-/// status while their sensors ("temperature_host NAME") have get_status
-const NO_STATUS_MODULE_ONLY: &[&str] = &["temperature_host", "temperature_combined"];
+/// status while their sensors ("temperature_host NAME", batch hw: "bme280
+/// NAME" and the other I2C/1-wire sensors' objects) have get_status
+const NO_STATUS_MODULE_ONLY: &[&str] = &["temperature_host", "temperature_combined", "bme280", "ds18b20", "htu21d", "sht3x", "aht10", "lm75"];
 
 /// Whether klippy's object of this name has no get_status
 pub fn has_no_status(name: &str) -> bool {
@@ -484,7 +489,9 @@ impl Printer {
         if let Err(e) = &r {
             self.shared.trace.borrow_mut().set(i, "err", json!(e.msg));
         }
-        r
+        let obj = r?;
+        params.chip.clone().after_setup(self, &obj)?;
+        Ok(obj)
     }
 
     /// PrinterPins.lookup_pin

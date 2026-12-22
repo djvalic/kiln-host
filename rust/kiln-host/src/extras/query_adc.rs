@@ -34,16 +34,22 @@ pub fn cmd_query_adc(h: &mut Host, gcmd: &GCodeCommand) -> CResult {
     let names = adc_names(h);
     let Some(name) = name.filter(|n| names.contains(n)) else {
         let mut sorted = names;
-        sorted.sort();
+        kiln_py::sort(&mut sorted);
         let objs: Vec<String> = sorted.iter().map(|n| format!("\"{n}\"")).collect();
         let msg = format!("Available ADC objects: {}", objs.join(", "));
         h.respond_info(&msg, true);
         return Ok(());
     };
-    let Some(adc) = h.query_adc(&name) else {
-        return Err(cerr(format!("kiln-host: QUERY_ADC of '{name}' (an ADC kiln-host has no object for) is not ported yet")));
+    // batch hw2: adc_scaled's vref, vssa and pin names (the raw values)
+    let (timestamp, value) = match super::pkg_hw2::query_adc(h, &name) {
+        Some(v) => v,
+        None => {
+            let Some(adc) = h.query_adc(&name) else {
+                return Err(cerr(format!("kiln-host: QUERY_ADC of '{name}' (an ADC kiln-host has no object for) is not ported yet")));
+            };
+            adc.get_last_value()
+        }
     };
-    let (timestamp, value) = adc.get_last_value();
     let f = kiln_py::fmt_f;
     let mut msg = format!("ADC object \"{name}\" has value {} (timestamp {})", f(value, 6), f(timestamp, 3));
     if let Some(pullup) = gcmd.get_float("PULLUP", Some(None), Check::above(0.))? {

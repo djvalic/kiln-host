@@ -22,7 +22,7 @@ use kiln_config::printer::{Object, Printer};
 use kiln_config::{PyVal as CPyVal, Result};
 use kiln_motion::py;
 
-use super::filament_switch_sensor::{Event, RunoutHelper};
+use super::filament_switch_sensor::{RunoutHelper, RunoutRef};
 use crate::load;
 use crate::mcu_pins::McuAdc;
 use crate::printer::Host;
@@ -111,68 +111,7 @@ impl Host {
             (value, value <= s.below || value >= s.above)
         };
         self.pkg_e.filament_sensors[i].value = Some(value);
-        let ev = if self.pkg_e.filament_sensors[i].runout_helper.note_filament_present(eventtime, present) {
-            // idle_timeout.get_status(reactor.monotonic())["state"]
-            let now = self.monotonic();
-            let is_printing = self.idle.is_some() && self.idle_timeout_state(now) == "Printing";
-            self.pkg_e.filament_sensors[i].runout_helper.event(present, is_printing)
-        } else {
-            None
-        };
-        if let Some(ev) = ev {
-            // RunoutHelper.note_filament_present: the event logged, then
-            // reactor.register_callback(its handler)
-            let now = self.monotonic();
-            let s = &mut self.pkg_e.filament_sensors[i];
-            s.runout_helper.min_event_systime = kiln_reactor::NEVER;
-            let name = s.runout_helper.name.clone();
-            match ev {
-                Event::Insert => {
-                    kiln_serial::log::info(&format!("Filament Sensor {name}: insert event detected, Time {}", py::fmt_f(now, 2)));
-                    self.reactor.register_callback(&format!("_insert_event_handler [{name}]"), move |h: &mut Host, _| h.runout_insert_event_handler(i), kiln_reactor::NOW);
-                }
-                Event::Runout => {
-                    kiln_serial::log::info(&format!("Filament Sensor {name}: runout event detected, Time {}", py::fmt_f(now, 2)));
-                    self.reactor.register_callback(&format!("_runout_event_handler [{name}]"), move |h: &mut Host, et| h.runout_event_handler(i, et), kiln_reactor::NOW);
-                }
-            }
-        }
+        self.runout_note_filament_present(RunoutRef::Adc(i), eventtime, present);
         eventtime + self.pkg_e.filament_sensors[i].interval
-    }
-
-    // ---- M: RunoutHelper's event callbacks ----
-
-    // RunoutHelper._runout_event_handler
-    fn runout_event_handler(&mut self, i: usize, eventtime: f64) {
-        // Pausing from inside an event requires that the pause portion
-        // of pause_resume execute immediately.
-        let mut pause_prefix = "";
-        let rh = &self.pkg_e.filament_sensors[i].runout_helper;
-        if rh.runout_pause {
-            let delay = rh.pause_delay;
-            self.send_pause_command();
-            pause_prefix = "PAUSE\n";
-            self.pause(eventtime + delay);
-        }
-        let tpl = self.pkg_e.filament_sensors[i].runout_helper.runout_gcode.clone();
-        self.runout_exec_gcode(i, pause_prefix, "runout_gcode", &tpl);
-    }
-
-    // RunoutHelper._insert_event_handler
-    fn runout_insert_event_handler(&mut self, i: usize) {
-        let tpl = self.pkg_e.filament_sensors[i].runout_helper.insert_gcode.clone();
-        self.runout_exec_gcode(i, "", "insert_gcode", &tpl);
-    }
-
-    // RunoutHelper._exec_gcode(prefix, template)
-    fn runout_exec_gcode(&mut self, i: usize, prefix: &str, option: &str, script: &str) {
-        let name = format!("{}:{option}", self.pkg_e.filament_sensors[i].full_name);
-        let r = super::pkg_j::render(self, &name, script, super::pkg_j::Ctx::Plain)
-            .and_then(|s| self.run_script(&format!("{prefix}{s}\nM400")));
-        if let Err(e) = r {
-            super::pkg_j::log_exception("Script running error", &e.0);
-        }
-        let delay = self.pkg_e.filament_sensors[i].runout_helper.event_delay;
-        self.pkg_e.filament_sensors[i].runout_helper.min_event_systime = self.monotonic() + delay;
     }
 }

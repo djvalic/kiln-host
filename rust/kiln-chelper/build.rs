@@ -18,10 +18,9 @@ use std::process::Command;
 // serialqueue functions steppersync.c and trdispatch.c call).
 const SOURCES: &[&str] = &[
     "pyhelper.c", "stepcompress.c", "steppersync.c", "itersolve.c", "trapq.c",
-    "msgblock.c", "kin_cartesian.c", "kin_corexy.c", "kin_corexz.c",
-    "kin_delta.c", "kin_deltesian.c", "kin_polar.c", "kin_rotary_delta.c",
-    "kin_winch.c", "kin_extruder.c", "kin_shaper.c", "kin_idex.c",
-    "kin_generic.c", "trdispatch.c",
+    "msgblock.c", "kin_cartesian.c", "kin_delta.c", "kin_deltesian.c",
+    "kin_polar.c", "kin_rotary_delta.c", "kin_winch.c", "kin_extruder.c",
+    "kin_shaper.c", "kin_idex.c", "trdispatch.c",
 ];
 const HEADERS: &[&str] = &[
     "compiler.h", "list.h", "serialqueue.h", "stepcompress.h", "steppersync.h",

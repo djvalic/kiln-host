@@ -17,6 +17,7 @@ pub const REPORT_TIME: f64 = 0.300;
 pub const RANGE_CHECK_COUNT: i64 = 4;
 
 // adc_temperature.LinearInterpolate.interpolate
+#[optimize(size)]
 pub fn interpolate(li: &LinearInterpolate, key: f64) -> Result<f64, String> {
     // bisect.bisect (bisect_right)
     let (mut lo, mut hi) = (0, li.keys.len());
@@ -35,6 +36,7 @@ pub fn interpolate(li: &LinearInterpolate, key: f64) -> Result<f64, String> {
 }
 
 /// A sensor's adc_convert.calc_temp
+#[optimize(size)]
 pub fn calc_temp(convert: &Convert, adc: f64) -> Result<f64, String> {
     match convert {
         Convert::Thermistor { pullup, inline_resistor, c1, c2, c3 } => {
@@ -48,7 +50,7 @@ pub fn calc_temp(convert: &Convert, adc: f64) -> Result<f64, String> {
             let r = pullup * adc / (1.0 - adc);
             interpolate(li, r)
         }
-        Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } | Convert::Spi(_) => Err("kiln-host: calc_temp of a sensor that is not ported".into()),
+        Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } | Convert::Spi(_) | Convert::Bus(_) => Err("kiln-host: calc_temp of a sensor that is not ported".into()),
     }
 }
 
@@ -65,6 +67,7 @@ pub struct AdcSensor {
 impl AdcSensor {
     /// The runtime sensor of a config Sensor whose ADC kiln-host made
     /// (None: a sensor type not ported)
+    #[optimize(size)]
     pub fn of(s: &SensorConfig) -> Option<AdcSensor> {
         let mcu_adc = s.runtime.clone()?.downcast::<McuAdc>().ok()?;
         if matches!(s.convert, Convert::None) {
@@ -80,6 +83,7 @@ impl AdcSensor {
 
     // PrinterADCtoTemperature.setup_minmax (its setup_adc_sample; the
     // config shape made the same calc_adc calls and their errors)
+    #[optimize(size)]
     pub fn setup_minmax(&self, cfg: &SensorConfig, min_temp: f64, max_temp: f64) -> kiln_config::Result<()> {
         if let Convert::Mcu { .. } = cfg.convert {
             // PrinterTemperatureMCU.setup_minmax: kept for mcu_identify
@@ -96,6 +100,7 @@ impl AdcSensor {
 
     // PrinterADCtoTemperature.adc_callback: (read_time, temp) for the
     // temperature callback
+    #[optimize(size)]
     pub fn adc_callback(&self, samples: &[(f64, f64)]) -> Result<(f64, f64), String> {
         let (read_time, read_value) = *samples.last().ok_or("IndexError: list index out of range")?;
         let temp = if let Convert::Mcu { .. } = self.convert {
@@ -113,11 +118,13 @@ impl AdcSensor {
 const DEBUG_READ: &str = "debug_read order=%c addr=%u";
 
 /// calc_base(temp, adc): temp - adc * slope
+#[optimize(size)]
 fn calc_base(temp: f64, adc: f64, slope: f64) -> f64 {
     temp - adc * slope
 }
 
 // Python float division (ZeroDivisionError as klippy's exception)
+#[optimize(size)]
 fn fdiv(a: f64, b: f64) -> kiln_config::Result<f64> {
     if b == 0. {
         return Err(kiln_config::Error::internal("ZeroDivisionError", "float division by zero"));
@@ -127,6 +134,7 @@ fn fdiv(a: f64, b: f64) -> kiln_config::Result<f64> {
 
 impl crate::printer::Host {
     /// PrinterTemperatureMCU.read16 / read32 (debug_read order 1 / 2)
+    #[optimize(size)]
     fn temperature_mcu_read(&mut self, mcu_i: usize, order: i64, addr: i64) -> kiln_config::Result<f64> {
         let m = super::live_m::mcu_of(self, mcu_i);
         let cmd = super::live_m::encode(&m, DEBUG_READ, &[order, addr]).map_err(|e| kiln_config::Error::internal("error", e))?;
@@ -136,6 +144,7 @@ impl crate::printer::Host {
 
     /// handle_mcu_identify's cfg_funcs: (base_temperature, slope) for the
     /// MCU type (the first prefix that matches, '' config_unknown)
+    #[optimize(size)]
     fn temperature_mcu_config(&mut self, mcu_i: usize, mcu_type: &str) -> kiln_config::Result<(f64, f64)> {
         let t = mcu_type;
         let k = |slope: f64, temp: f64, adc: f64| Ok((calc_base(temp, adc, slope), slope));
@@ -219,6 +228,7 @@ impl crate::printer::Host {
     // config_stm32f1; stage 17: every type of cfg_funcs, with debug_read
     // for those whose factory calibration is in the chip, e.g. an EBB42's
     // stm32g0b1)
+    #[optimize(size)]
     pub fn temperature_mcu_identify(&mut self, i: usize) -> kiln_config::Result<()> {
         let Some(s) = self.pkg_h.sensors[i].sensor.adc() else { return Ok(()) };
         let Convert::Mcu { temp1, adc1, temp2, adc2 } = s.convert.clone() else { return Ok(()) };
@@ -265,6 +275,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[optimize(size)]
     fn interpolate_bisect() {
         // ifs_raw_adc: (0 V, 0) .. (5 V, 4095) at adc_voltage 5
         let li = LinearInterpolate { keys: vec![1.0, 9999999999999.0], slopes: vec![(4095.0, 0.0), (4095.0, 0.0)] };

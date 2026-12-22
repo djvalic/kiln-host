@@ -18,6 +18,14 @@ class PCBFanWatch:
                                            ('extruder', 'heater_bed'))
         self.idle_limit = config.getfloat('idle_timeout', 30., minval=0.)
         self.poll = config.getfloat('poll', 1., above=0.)
+        self.hot_names = config.getlist('hot_heater', ())
+        self.hot_temp = config.getfloat('hot_temp', 50., minval=0.)
+        self.sensor_name = config.get('sensor', None)
+        self.sensor_temp = config.getfloat('sensor_temp', 60., minval=0.)
+        # Degrees C a hot_heater or the sensor must fall below its threshold
+        # before it stops counting as busy, so a reading that hovers at the
+        # threshold does not switch the fan on and off (0: no hysteresis)
+        self.hysteresis = config.getfloat('hysteresis', 0., minval=0.)
         self.printer.load_object(config, 'stepper_enable')
         self.printer.load_object(config, 'heaters')
         self.printer.register_event_handler("klippy:connect",
@@ -26,7 +34,10 @@ class PCBFanWatch:
                                             self.handle_ready)
         self.fan = self.stepper_enable = self.print_stats = None
         self.heaters = []
+        self.hot_heaters = []
+        self.sensor = None
         self.idle_start = None
+        self.hot_on = self.warm_on = False
     def handle_connect(self):
         # fan_generic wraps the real fan (fan.Fan) in .fan; set_speed and
         # get_status live on that inner object.
@@ -35,6 +46,9 @@ class PCBFanWatch:
         self.print_stats = self.printer.lookup_object('print_stats', None)
         pheaters = self.printer.lookup_object('heaters')
         self.heaters = [pheaters.lookup_heater(n) for n in self.heater_names]
+        self.hot_heaters = [pheaters.lookup_heater(n) for n in self.hot_names]
+        if self.sensor_name:
+            self.sensor = self.printer.lookup_object(self.sensor_name)
     def handle_ready(self):
         self.reactor.register_timer(self.callback,
                                     self.reactor.monotonic() + self.poll)
@@ -49,7 +63,18 @@ class PCBFanWatch:
         printing = (self.print_stats is not None and
                     self.print_stats.get_status(eventtime)['state']
                     == "printing")
-        return motors or heat or printing
+        # A hotend still cooling down after its target went to 0, and a
+        # warm host CPU (both off unless configured). Once on, each stays on
+        # until it is hysteresis degrees below its threshold.
+        hot_limit = self.hot_temp - (self.hysteresis if self.hot_on else 0.)
+        self.hot_on = hot = any(h.get_temp(eventtime)[0] > hot_limit
+                                for h in self.hot_heaters)
+        warm_limit = self.sensor_temp - (self.hysteresis if self.warm_on
+                                         else 0.)
+        self.warm_on = warm = (
+            self.sensor is not None and
+            self.sensor.get_temp(eventtime)[0] >= warm_limit)
+        return motors or heat or printing or hot or warm
     def callback(self, eventtime):
         if self.printer.is_shutdown():
             return self.reactor.NEVER

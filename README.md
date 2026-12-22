@@ -1,7 +1,7 @@
 # kiln-host
 
 An experimental port of Klipper's host software (klippy) from Python to
-Rust, for the Flashforge AD5X running [Kiln OS](https://github.com/djvalic/kiln-os).
+Rust, for the Flashforge AD5X running [Kiln OS](https://github.com/kilnos-labs/kiln-os).
 
 **It is a test feature.** From the pre-release Kiln OS v1.2.0-rc2 on,
 the image carries a kiln-host binary built from this source, for testers.
@@ -13,10 +13,10 @@ Either way, Kiln OS starts Python klippy instead whenever kiln-host can't
 run your config and plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-f6d0c2e2. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
+977eab87. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
 this source from v1.3.0-rc3 on: `rust/build.sh rust/kiln-host HOST_DIR`,
-without features, 5836168 bytes, sha256
-`2d9387f61c664e9cbbef2be6e8bfffad2da3f101533583448023944d5818baa2`.
+without features, 6098336 bytes, sha256
+`bcb774c57dde90d664ccba58d0951e92ee197f90675877e2a7cdfbf760783449`.
 
 ## What it is
 
@@ -57,6 +57,34 @@ written before each config read). This is checked against klippy in batch
 mode, on x86-64 and under qemu, with oracle cases on a Creator 5 config,
 but it hasn't run on a printer yet.
 
+This update follows Kiln OS v1.3.0 and the changes for its next test
+release:
+
+- Klipper v0.14.0-17 as the reference: its chelper C, the webhooks
+  subscription changes and the probe_accuracy module.
+- Plugin API 1.23 to 1.29: the plugin manager's side of probe plugins
+  and wizard steps from plugins (1.23), pause at a layer in Kiln's macros
+  (1.24), the root update agent check on other printers, and 1.29's
+  `provides` `"lanes"` and `IFS_FILE_FIRST_TOOL`. 1.29's several-tool
+  modules are for the Creator 5, which doesn't run kiln-host.
+- Add-on hardware: filament switch, motion and width sensors, NeoPixel,
+  DotStar and PCA9533/PCA9632 LEDs, I2C and 1-wire temperature sensors,
+  temperature_host and temperature_combined as heater sensors, ADXL345,
+  LIS3DH, MPU-9250, ICM-20948 and BMI160 accelerometers (and LIS2DW on
+  I2C), servo, BLTouch, safe_z_home, z_tilt, the eddy current probe
+  (LDC1612) with temperature_probe drift compensation, z_thermal_adjust,
+  the TMC2208, TMC2130, TMC5160 and TMC2240 drivers with sensorless
+  homing, adc_scaled, ADS1x1x, SX1509 and static_pwm_clock.
+- The IFS: a failed load pulls its lane back, a fault while waiting for
+  the IFS to be ready, RESUME after a failed swap, the retract before the
+  cut at every tool change of a print, the first colour change of a
+  nopoop mode 2 print purging in full.
+- Fewer reactor stalls: the print file read in 8 KiB chunks,
+  save_variables' and ad5x_log's file writes outside the reactor.
+
+All of it is checked against klippy in batch mode and with live
+replays, on x86-64 and under qemu, but it hasn't run on a printer yet.
+
 Measured on the printer (2026-11-30):
 
 - Memory: kiln-host 11 MB RSS during the first live run. Python klippy on
@@ -79,15 +107,16 @@ Measured by the tests (details in [docs/TESTING.md](docs/TESTING.md)):
   on the printer's MIPS build (under qemu). Float traces are bit-identical
   on x86-64 and within 3 ulp on MIPS, where the printer's math library
   rounds a few functions differently.
-- 238 config cases give the same results as klippy.
-- 333 Rust tests pass.
-- 76 live replay scenarios match klippy's traces.
-- 1097 of 1097 items of Kiln OS's own Python are covered (tested or
+- 461 config cases give the same results as klippy.
+- 421 Rust tests pass (`cargo test --workspace` with the test-harness
+  features).
+- 170 live replay scenarios match klippy's traces.
+- 2030 of 2030 items of Kiln OS's own Python are covered (tested or
   justified).
 - The oracle checks also run on the MIPS build under qemu.
 
 Porting it found about 25 bugs in Kiln OS's own Python code. They are
-fixed in [Kiln OS v1.1.0](https://github.com/djvalic/kiln-os/releases/tag/v1.1.0),
+fixed in [Kiln OS v1.1.0](https://github.com/kilnos-labs/kiln-os/releases/tag/v1.1.0),
 and the port follows v1.1.0 and the new print start of v1.2.
 
 In the first toolchain test, a small Rust module ran a CPU-bound loop 65x
@@ -110,8 +139,10 @@ same result). That is a toy loop, not kiln-host.
   remote API lets Python plugins run beside kiln-host.
 - Stage 9, the print path: in progress. Every command a print on an AD5X
   reaches is ported (adaptive bed mesh, TUNING_TOWER, STEPPER_BUZZ, the
-  extruder commands and more); 17 optional klippy modules that Kiln OS's
-  config doesn't use are still refused at load, which makes Kiln OS start
+  extruder commands and more), and so are the optional klippy modules
+  for hardware an AD5X owner can add. Modules an AD5X can't use (delta
+  printers, four Z motors, CAN, other boards' digipots, Klipper's LCD
+  menu, load cells) are refused at load, which makes Kiln OS start
   Python klippy. Then kiln-host as an opt-in choice on the printer
   (v1.2.0-rc2), and 50 real test prints without a difference or a
   fallback.

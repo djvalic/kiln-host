@@ -1633,6 +1633,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // StateWriter: a write that fails (OSError) is logged ("can't save",
+    // INFO) and the writer goes on: the next state is written
+    #[test]
+    #[optimize(size)]
+    fn failed_write_logged_next_written() {
+        let dir = tmpdir("failed");
+        let path = format!("{dir}/sub/s.json");
+        let logged = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let l2 = logged.clone();
+        let rep: Report = std::sync::Arc::new(move |level, text| l2.lock().unwrap().push((level, text)));
+        let mut w = Writer { report: Some(rep), ..Writer::default() };
+        w.submit(path.clone(), state(1));
+        assert!(w.flush(5.));
+        {
+            let l = logged.lock().unwrap();
+            assert_eq!(l.len(), 1, "{l:?}");
+            assert_eq!(l[0].0, log::INFO);
+            assert_eq!(l[0].1, format!("ad5x_resume: can't save {path}: [Errno 2] No such file or directory: '{path}.tmp'"));
+        }
+        assert!(!std::path::Path::new(&path).exists());
+        std::fs::create_dir_all(format!("{dir}/sub")).unwrap();
+        w.submit(path.clone(), state(2));
+        assert!(w.flush(5.));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(2)).unwrap());
+        assert_eq!(logged.lock().unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     // klippy:disconnect: the write waiting is done before stop() returns,
     // later states are refused; a write past the timeout: false
     #[test]

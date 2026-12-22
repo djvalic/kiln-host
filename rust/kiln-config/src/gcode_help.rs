@@ -40,6 +40,7 @@ const HELP: &[(&str, &str)] = &[
     ("IFS_AUTO_REFILL", "Auto-refill: a slot that runs out in a print continues from a slot with the same filament: [ENABLE=0|1] [MATCH=exact|similar|any]"),
     ("IFS_EJECT", "Pull a slot's filament out of the IFS (unloads the nozzle first if it is the loaded one): SLOT= [HOME=1]"),
     ("IFS_FEED", "Feed a channel toward the toolhead (raw IFS move)"),
+    ("IFS_FILE_FIRST_TOOL", "Find the first tool change (T<n>) of the file printing now: printer.ifs.file_first_tool, -1 for none (a start G-code without TOOL=, such as zMod's START_PRINT)"),
     ("IFS_FIND_HEAD_SLOT", "Filament in the toolhead from a slot Kiln doesn't know: find the slot and unload it: [TEMP=] [HOME=1]; SLOT=n names it instead (a strand left in the tube is pulled back)"),
     ("IFS_LED", "IFS status light (IFS on Klipper firmware): green ready, blinking busy, red on a problem: [ENABLE=0|1] [SLEEP=0|1]"),
     ("IFS_LOAD", "Load a slot into the nozzle, unloading the current one first: SLOT= [TEMP=] [HOME=1]"),
@@ -102,7 +103,7 @@ const HELP: &[(&str, &str)] = &[
     ("SDCARD_LOOP_END", "Ends a looped section in the SD file."),
     ("SDCARD_PRINT_FILE", "Loads a SD file and starts the print.  May include files in subdirectories."),
     ("SDCARD_RESET_FILE", "Clears a loaded SD File. Stops the print if necessary"),
-    ("SETUP_WIZARD_STEP", "Setup wizard step: STEP=selfcheck|pid|mesh|shaper|filament|ifs|trash|zoffset|soak|summary|finish [ACTION=start|abort|adjust|accept] [DELTA=] [WAIT=1] [ESTIMATE=1] [MATERIAL_<n>=] [HEAD=<n>|AUTO]; ACTION=wizard asks the screen to run the wizard again"),
+    ("SETUP_WIZARD_STEP", "Setup wizard step: STEP=selfcheck|pid|mesh|shaper|filament|ifs|trash|zoffset|soak|summary|finish (another printer: also probe, nozzle SIZE=, a plugin's steps) [ACTION=start|abort|adjust|accept|answer ANSWER=] [DELTA=] [WAIT=1] [ESTIMATE=1] [MATERIAL_<n>=] [HEAD=<n>|AUTO]; ACTION=wizard asks the screen to run the wizard again"),
     ("SET_DISPLAY_TEXT", "Set or clear the display message"),
     ("SET_EXTRUDER_ROTATION_DISTANCE", "Set extruder rotation distance"),
     ("SET_FAN_SPEED", "Sets the speed of a fan"),
@@ -161,6 +162,8 @@ const HELP: &[(&str, &str)] = &[
     ("Z_OFFSET_APPLY_ENDSTOP", "Adjust the z endstop_position"),
     ("Z_OFFSET_APPLY_PROBE", "Adjust the probe's z_offset"),
     ("Z_OFFSET_ESTIMATE", "Estimate the print Z offset from the bed load cells [X= Y=] [MAX_FORCE=] [STEP=] [SAVE=1]"),
+    ("_IFS_HEAT_GUARD", "Internal (IFS_PURGE_TEST): run MACRO= with the other parameters; if it fails, nozzle and bed heaters off, then the error"),
+    ("_IFS_RESUME_CHECK", "Internal (_KILN_RESUME): refuse RESUME after a failed colour change until its slot is loaded; FORCE=1 resumes anyway"),
     ("_PRINT_START_HEAT", "PRINT_START: wait for a heater, a cancel ends it: HEATER= [MINIMUM=]"),
 ];
 

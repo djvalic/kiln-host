@@ -82,6 +82,8 @@ pub struct PwmLed {
     pub last_print_time: f64,
     pub prev_color: [f64; 4],
     pub helper: LedHelper,
+    /// batch hw: a neopixel or dotstar chain (hw_led.rs; no pins)
+    pub chain: Option<usize>,
 }
 
 impl Rt {
@@ -124,6 +126,11 @@ pub fn reactor_cb(h: &mut Host, led: usize, led_state: &[[f64; 4]], print_time: 
 
 /// PrinterPWMLED.update_leds(led_state, print_time)
 pub fn update_leds(h: &mut Host, led: usize, led_state: &[[f64; 4]], print_time: Option<f64>) -> CResult {
+    // batch hw: PrinterNeoPixel / PrinterDotstar.update_leds
+    let chain = h.pkg_o.rt.borrow().leds[led].chain;
+    if let Some(ci) = chain {
+        return h.update_chain(ci, led_state, print_time);
+    }
     let min_sched_time = MIN_SCHEDULE_TIME;
     let eventtime = pkg_o::monotonic(h);
     // mcu = self.pins[0][1].get_mcu() (live mode: that board's clock)
@@ -184,7 +191,7 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_confi
     // Support setting an led template
     output_pin::lookup_template_eval(p, &mut r)?;
     let i = r.leds.len();
-    r.leds.push(PwmLed { pins, mcu, last_print_time: 0., prev_color: color, helper });
+    r.leds.push(PwmLed { pins, mcu, last_print_time: 0., prev_color: color, helper, chain: None });
     r.objs.push((config.get_name().to_string(), Obj::Led(i)));
     drop(r);
     // Register commands
@@ -231,14 +238,15 @@ pub fn cmd_set_led(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 
 /// LEDHelper.cmd_SET_LED_TEMPLATE
 pub fn cmd_set_led_template(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let (_, led_count) = led_index(h)?;
+    let (led, led_count) = led_index(h)?;
     let check = Check { minval: Some(Num::I(1)), maxval: Some(Num::I(led_count as i128)), ..Check::NONE };
     let index = gcmd.get_int("INDEX", Some(None), check)?;
-    if index.is_some() {
-        output_pin::set_template(h, gcmd)
+    let cb = |i: usize| super::hw_template::TCallback::Led(led, i);
+    if let Some(index) = index {
+        output_pin::set_template(h, gcmd, cb(index as usize), Some(led))
     } else {
-        for _ in 0..led_count {
-            output_pin::set_template(h, gcmd)?;
+        for i in 1..=led_count {
+            output_pin::set_template(h, gcmd, cb(i), Some(led))?;
         }
         Ok(())
     }

@@ -44,7 +44,8 @@ pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, 
     let _ = eventtime;
     match name {
         "ad5x_soak" => h.pkg_r.soak.as_ref().map(|s| Ok(super::ad5x_soak::get_status(s))),
-        "ad5x_resume" => h.pkg_r.resume.as_ref().map(|r| super::ad5x_resume::get_status(r).map_err(|e| e.text())),
+        // printer.kiln_resume: Kiln's name of the same object (Kiln 28457542)
+        "ad5x_resume" | "kiln_resume" => h.pkg_r.resume.as_ref().map(|r| super::ad5x_resume::get_status(r).map_err(|e| e.text())),
         _ => None,
     }
 }

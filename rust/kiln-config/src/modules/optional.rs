@@ -826,7 +826,8 @@ pub struct PrinterButtons {
     pub mcu_buttons: std::cell::RefCell<Vec<(String, usize)>>,
     pub all_mcu_buttons: std::cell::RefCell<Vec<McuButtons>>,
     pub adc_buttons: std::cell::RefCell<Vec<AdcButtons>>,
-    /// the gcode_buttons made so far (a button callback is the index)
+    /// the button callbacks made so far (gcode_buttons, and the filament
+    /// sensors of modules/hw.rs): a callback is its index
     pub gcode_buttons: std::cell::Cell<usize>,
 }
 
@@ -850,10 +851,12 @@ pub struct GCodeButton {
     pub debounce_delay: f64,
     pub press_template: super::gcode_macro::Template,
     pub release_template: super::gcode_macro::Template,
+    /// its button callback's index (PrinterButtons)
+    pub index: usize,
 }
 
 // buttons.PrinterButtons.register_buttons(pins, callback) for one pin
-fn register_buttons(p: &mut Printer, pb: &PrinterButtons, pin: &str, cb: usize) -> Result<()> {
+pub fn register_buttons(p: &mut Printer, pb: &PrinterButtons, pin: &str, cb: usize) -> Result<()> {
     // Parse pins
     let pp = p.lookup_pin(pin, true, true, None)?;
     let Some(m) = pp.chip.as_mcu() else {
@@ -946,7 +949,7 @@ pub fn gcode_button_config(p: &mut Printer, config: &ConfigWrapper) -> Result<GC
     let release_template = super::gcode_macro::load_template(p, config, "release_gcode", Some(""))?;
     p.lookup_object("gcode")?;
     p.register_mux_command("QUERY_BUTTON", "BUTTON", name.as_str())?;
-    Ok(GCodeButton { name, pin, debounce_delay, press_template, release_template })
+    Ok(GCodeButton { name, pin, debounce_delay, press_template, release_template, index })
 }
 
 /// pwm_tool.PrinterOutputPin (with its MCU_queued_pwm's setup)

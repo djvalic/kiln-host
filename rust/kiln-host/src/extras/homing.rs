@@ -365,9 +365,13 @@ impl Host {
         let mut endstop_triggers = Vec::new();
         for (e, _) in hm.endstops.clone() {
             let rest_time = self.calc_endstop_rate(t, e, movepos, speed);
-            let wait = self
-                .home_start(e, print_time, ENDSTOP_SAMPLE_TIME, ENDSTOP_SAMPLE_COUNT, rest_time, triggered)
-                .map_err(cerr)?;
+            // a BLTouch's endstop is its BLTouchProbe (its home_start)
+            let wait = if self.blt_endstop() == Some(e) {
+                self.blt_home_start(e, print_time, ENDSTOP_SAMPLE_TIME, ENDSTOP_SAMPLE_COUNT, rest_time, triggered)
+            } else {
+                self.home_start(e, print_time, ENDSTOP_SAMPLE_TIME, ENDSTOP_SAMPLE_COUNT, rest_time, triggered)
+            }
+            .map_err(cerr)?;
             endstop_triggers.push(wait);
         }
         // multi_complete(printer, endstop_triggers)
@@ -507,6 +511,52 @@ impl Host {
         Ok(homepos)
     }
 
+    /// `Homing._create_probe_gcmd(attempt_num, probe_speed)`
+    fn create_probe_gcmd(attempt_num: i64, probe_speed: f64) -> GCodeCommand {
+        Host::create_gcode_command(
+            "G28",
+            "",
+            vec![("HOME_ATTEMPT_NUM", attempt_num.to_string()), ("SAMPLES", "1".to_string()), ("PROBE_SPEED", py::repr(probe_speed))],
+        )
+    }
+
+    /// `Homing._probing_home(probe_session, attempt_num, probe_speed)`
+    fn probing_home(&mut self, attempt_num: i64, probe_speed: f64) -> CResult {
+        // Run probe
+        let gcmd = Self::create_probe_gcmd(attempt_num, probe_speed);
+        self.probe_run(&gcmd)?;
+        let ppos = self.probe_pull_results()?[0];
+        // Update toolhead position
+        let mut curpos = self.mh.th.get_position();
+        curpos[2] -= ppos.bed_z;
+        self.th_set_position(&curpos, "")
+    }
+
+    /// `Homing._do_home_z_via_probe(rails, forcepos, movepos)` (batch hw)
+    fn do_home_z_via_probe(&mut self, rails: &[usize], forcepos: &[Option<f64>], movepos: &[Option<f64>]) -> CResult {
+        if movepos[0].is_some() || movepos[1].is_some() {
+            return Err(cerr("Can only home Z with probe:z_virtual_endstop"));
+        }
+        let hi = self.homing_info(rails[0]);
+        // Create probe session
+        if !self.has_probe() {
+            return Err(internal("kiln-host: a probe:z_virtual_endstop of a probe that is not [probe]"));
+        }
+        let gcmd = Self::create_probe_gcmd(1, hi.speed);
+        self.probe_start_session(&gcmd)?;
+        // Alter kinematics class to think printer is at forcepos
+        self.set_start_position(forcepos)?;
+        // Perform first home
+        self.probing_home(1, hi.speed)?;
+        // Perform second home
+        if py::truthy(hi.retract_dist) {
+            self.retract_move(hi, forcepos, movepos)?;
+            // Home again
+            self.probing_home(2, hi.second_homing_speed)?;
+        }
+        self.probe_end_session()
+    }
+
     /// `Homing._do_home_rails(rails, forcepos, movepos)`
     fn do_home_rails(&mut self, hs: &mut Homing, rails: &[usize], forcepos: &[Option<f64>], movepos: &[Option<f64>]) -> CResult {
         // Notify of upcoming homing operation
@@ -564,15 +614,23 @@ impl Host {
     /// `Homing.home_rails(rails, forcepos, movepos)`
     fn home_rails(&mut self, hs: &mut Homing, rails: &[usize], forcepos: &[Option<f64>], movepos: &[Option<f64>]) -> CResult {
         // Check if this is actually a Z home via probe request
-        for &r in rails {
-            for (e, _) in &self.rails[r].endstops {
-                if let crate::endstop::Endstop::Other(what) = &self.pkg_m1.endstops[*e] {
-                    return Err(cerr(format!("kiln-host: homing with {what} is not ported")));
-                }
+        let endstops: Vec<usize> = rails.iter().flat_map(|&r| self.rails[r].endstops.iter().map(|(e, _)| *e)).collect();
+        for &e in &endstops {
+            if let crate::endstop::Endstop::Other(what) = &self.pkg_m1.endstops[e] {
+                return Err(cerr(format!("kiln-host: homing with {what} is not ported")));
             }
         }
-        // Perform normal home to endstops
-        self.do_home_rails(hs, rails, forcepos, movepos)?;
+        let probe_endstops: Vec<bool> = endstops.iter().map(|&e| matches!(self.pkg_m1.endstops[e], crate::endstop::Endstop::Probe)).collect();
+        if probe_endstops.iter().any(|&b| b) {
+            // Perform Z home via probe
+            if probe_endstops.len() != 1 {
+                return Err(cerr("Can't home to mix of probe:z_virtual_endstop rails"));
+            }
+            self.do_home_z_via_probe(rails, forcepos, movepos)?;
+        } else {
+            // Perform normal home to endstops
+            self.do_home_rails(hs, rails, forcepos, movepos)?;
+        }
         let axes = CPyVal::List(hs.changed_axes.iter().map(|&a| CPyVal::Int(a as i64)).collect());
         self.send_event("homing:home_axes", &[EventArg::Val(axes)]).map_err(|e| cerr(e.msg))
     }

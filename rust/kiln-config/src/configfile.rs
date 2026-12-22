@@ -24,6 +24,9 @@ pub struct Shared {
     pub phase: std::cell::Cell<&'static str>,
     /// record no trace (a runtime that doesn't write it keeps no ops)
     pub no_trace: std::cell::Cell<bool>,
+    /// where logging.warning() writes (kiln-host: klippy.log); none: the
+    /// trace only (kiln-config-check)
+    pub log_hook: RefCell<Option<Rc<dyn Fn(&str)>>>,
 }
 
 #[derive(Default)]
@@ -53,6 +56,10 @@ impl Shared {
     pub fn log_warning(&self, msg: &str) {
         self.warnings.borrow_mut().log.push((self.phase.get(), msg.to_string()));
         self.rec("log_warning", vec![("msg", json!(msg))]);
+        let hook = self.log_hook.borrow().clone();
+        if let Some(h) = hook {
+            h(msg);
+        }
     }
 
     // PrinterConfig._add_deprecated
@@ -794,7 +801,7 @@ fn resolve_include(source_filename: &str, include_spec: &str, fc: &mut RawConfig
     if include_filenames.is_empty() && !pyos::has_magic(&include_glob) {
         return Err(Error::config(format!("Include file '{include_glob}' does not exist")));
     }
-    include_filenames.sort();
+    kiln_py::sort(&mut include_filenames);
     for f in &include_filenames {
         let data = read_config_file(f)?;
         parse_config(&data, f, fc, visited, chain)?;

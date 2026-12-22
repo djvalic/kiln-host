@@ -12,8 +12,8 @@
 //! reads temperatures of 0 (no ADC reports), keeps last_temp at 0 (`if
 //! temp:`) and calls back 0, which changes nothing (a min_temp above 0
 //! would shut klippy down at a wall-clock time: the oracle's cases don't).
-//! A heater ([extruder], [heater_bed]) or temperature_fan with one of these
-//! sensors is not ported (load::build's limits).
+//! Batch hw: a heater's sensor too (heaters.rs HeaterSensor::Other, an
+//! unnamed entry of package H's sensors whose callback is the heater's).
 
 use std::io::{Read, Seek, SeekFrom};
 use std::rc::Rc;
@@ -63,9 +63,32 @@ pub struct CombinedSensor {
     pub timer: Option<kiln_reactor::Timer<Host>>,
 }
 
+/// hook_host_sensor's file and sample timer, until load_other takes them
+pub struct HostOpen(std::cell::RefCell<Option<(std::fs::File, kiln_reactor::Timer<Host>)>>);
+
+// Temperature_HOST.__init__ from register_timer to the file's open (the
+// heaters hook host_sensor, live mode): the timer of package H's next
+// sensor (load_other's caller pushes it next: a temperature_sensor's or a
+// heater's)
+#[optimize(size)]
+pub fn hook_host_sensor(p: &mut Printer, _config: &ConfigWrapper, name: &str, path: &str) -> kiln_config::Result<Option<kiln_config::printer::Object>> {
+    // self.sample_timer = reactor.register_timer(...)
+    let i = load::build(p).borrow().x.pkg_h.sensors.len();
+    let b = load::build(p);
+    let tname = format!("_sample_pi_temperature [{name}]");
+    let timer = b.borrow().reactor.register_timer(&tname, Rc::new(move |h: &mut Host, e| h.host_sample(i, e)), NEVER);
+    // self.file_handle = self.executor.submit(open, path, "r")
+    crate::live::replay::load_aio(p);
+    match std::fs::File::open(path) {
+        Ok(f) => Ok(Some(Rc::new(HostOpen(std::cell::RefCell::new(Some((f, timer))))))),
+        Err(_) => Err(kiln_config::Error::config(format!("Unable to open temperature file '{path}'"))),
+    }
+}
+
 /// The sensor of a temperature_sensor section that has no MCU ADC (None:
 /// an ADC sensor, or one not ported): Temperature_HOST.__init__ or
 /// PrinterSensorCombined.__init__, then setup_minmax
+#[optimize(size)]
 pub fn load_other(
     p: &mut Printer,
     config: &ConfigWrapper,
@@ -77,22 +100,11 @@ pub fn load_other(
     let name = name.to_string();
     Some(Ok(match &c.convert {
         Convert::Host { path } => {
-            let mut s = HostSensor { name, path: path.clone(), temp: 0., min_temp, max_temp, file: None, timer: None };
-            if !p.start_args.contains_key("debugoutput") {
-                // self.sample_timer = reactor.register_timer(...)
-                let i = load::build(p).borrow().x.pkg_h.sensors.len();
-                let b = load::build(p);
-                let tname = format!("_sample_pi_temperature [{}]", s.name);
-                s.timer = Some(b.borrow().reactor.register_timer(&tname, Rc::new(move |h: &mut Host, e| h.host_sample(i, e)), NEVER));
-                // self.file_handle = self.executor.submit(open, path, "r")
-                crate::live::replay::load_aio(p);
-                match std::fs::File::open(&s.path) {
-                    Ok(f) => s.file = Some(f),
-                    Err(_) => return Some(Err(kiln_config::Error::config(format!("Unable to open temperature file '{}'", s.path)))),
-                }
-            }
-            let _ = config;
-            SensorKind::Host(s)
+            let _ = (config, p);
+            // the timer and the file of hook_host_sensor (none in batch
+            // mode)
+            let (file, timer) = c.runtime.as_ref().and_then(|o| o.downcast_ref::<HostOpen>()).and_then(|o| o.0.borrow_mut().take()).unzip();
+            SensorKind::Host(HostSensor { name, path: path.clone(), temp: 0., min_temp, max_temp, file, timer })
         }
         Convert::Combined { sensor_list, max_deviation, method } => {
             let i = load::build(p).borrow().x.pkg_h.sensors.len();
@@ -119,6 +131,7 @@ pub fn load_other(
 
 /// The event handlers of sensor `i` (package H's sensors), after it is in
 /// the list
+#[optimize(size)]
 pub fn after_load(p: &mut Printer, i: usize) {
     let live = load::build(p).borrow().live.is_some();
     let host = matches!(load::build(p).borrow().x.pkg_h.sensors[i].sensor, SensorKind::Host(_));
@@ -159,11 +172,13 @@ pub fn after_load(p: &mut Printer, i: usize) {
 }
 
 /// A status dict's value of `key` (None: no such key)
+#[optimize(size)]
 fn status_get<'a>(st: &'a PyVal, key: &str) -> Option<&'a PyVal> {
     let PyVal::Dict(items) = st else { return None };
     items.iter().find(|(k, _)| matches!(k, PyVal::Str(s) if s == key)).map(|(_, v)| v)
 }
 
+#[optimize(size)]
 fn num(v: &PyVal) -> Option<f64> {
     match v {
         PyVal::Float(f) => Some(*f),
@@ -175,6 +190,7 @@ fn num(v: &PyVal) -> Option<f64> {
 
 /// temperature_combined's algos: min, max (the first of equal items),
 /// mean (sum(values) / len(values); None for no values)
+#[optimize(size)]
 fn apply_mode(method: &str, values: &[f64]) -> Option<f64> {
     let first = *values.first()?;
     Some(match method {
@@ -186,6 +202,7 @@ fn apply_mode(method: &str, values: &[f64]) -> Option<f64> {
 
 impl Host {
     // Temperature_HOST._sample_pi_temperature
+    #[optimize(size)]
     fn host_sample(&mut self, i: usize, _eventtime: f64) -> f64 {
         let raw = {
             let SensorKind::Host(s) = &mut self.pkg_h.sensors[i].sensor else { return NEVER };
@@ -232,6 +249,7 @@ impl Host {
     }
 
     // PrinterSensorCombined._handle_connect
+    #[optimize(size)]
     fn combined_connect(&mut self, i: usize) -> kiln_config::Result<()> {
         let names = match &self.pkg_h.sensors[i].sensor {
             SensorKind::Combined(s) => s.sensor_names.clone(),
@@ -260,6 +278,7 @@ impl Host {
     }
 
     // PrinterSensorCombined._temperature_update_event
+    #[optimize(size)]
     fn combined_update_event(&mut self, i: usize, eventtime: f64) -> f64 {
         let (names, method, max_dev) = match &self.pkg_h.sensors[i].sensor {
             SensorKind::Combined(s) => (s.sensor_names.clone(), s.method.clone(), s.max_deviation),
@@ -321,6 +340,7 @@ impl Host {
 
 /// The status of "temperature_host NAME" / "temperature_combined NAME"
 /// (None: not one of them)
+#[optimize(size)]
 pub fn status(h: &Host, name: &str) -> Option<PyVal> {
     let (module, sname) = name.split_once(' ')?;
     for s in &h.pkg_h.sensors {
@@ -350,6 +370,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[optimize(size)]
     fn modes() {
         assert_eq!(apply_mode("min", &[3., 1., 2.]), Some(1.));
         assert_eq!(apply_mode("max", &[3., 1., 5.]), Some(5.));

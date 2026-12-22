@@ -69,6 +69,11 @@ pub enum Callback {
     /// buttons.MCU_buttons.build_config: its pins (setup_buttons adds to
     /// them after the callback is registered), each a buttons_add
     Buttons(Rc<RefCell<Vec<String>>>),
+    /// static_pwm_clock.PrinterClockOutputPin._build_config: (section
+    /// name, frequency)
+    StaticPwmClock(String, f64),
+    /// batch hw2: a build_config that only checks (sx1509's pins)
+    Check(Rc<dyn Fn() -> Result<()>>),
 }
 
 /// mcu.MCUConfigHelper's _config_cmds (those added at config time) and
@@ -96,6 +101,10 @@ impl McuConfig {
 // ----------------------------------------------------------------------
 
 fn mcu_pin(o: &Object) -> Option<&McuPin> {
+    // batch hw2: adc_scaled's MCU_scaled_adc passes its setup_* calls on
+    if let Some(s) = o.downcast_ref::<crate::modules::hw2::ScaledAdcPin>() {
+        return s.mcu_pin();
+    }
     o.downcast_ref::<McuPin>()
 }
 
@@ -106,6 +115,9 @@ fn multi(o: &Object) -> Option<Vec<Object>> {
 
 /// mcu_pin.setup_max_duration(max_duration) (other chips' pins: ignored)
 pub fn setup_max_duration(o: &Object, max_duration: f64) {
+    if let Some(sx) = o.downcast_ref::<crate::modules::hw2::SxPin>() {
+        return sx.setup_max_duration(max_duration);
+    }
     if let Some(l) = multi(o) {
         return l.iter().for_each(|o| setup_max_duration(o, max_duration));
     }
@@ -116,6 +128,9 @@ pub fn setup_max_duration(o: &Object, max_duration: f64) {
 
 /// MCU_pwm.setup_cycle_time(cycle_time, hardware_pwm)
 pub fn setup_cycle_time(o: &Object, cycle_time: f64, hardware_pwm: bool) {
+    if let Some(sx) = o.downcast_ref::<crate::modules::hw2::SxPin>() {
+        return sx.setup_cycle_time(cycle_time, hardware_pwm);
+    }
     if let Some(l) = multi(o) {
         return l.iter().for_each(|o| setup_cycle_time(o, cycle_time, hardware_pwm));
     }
@@ -134,6 +149,9 @@ fn clamp01(v: f64) -> f64 {
 
 /// MCU_digital_out.setup_start_value / MCU_pwm.setup_start_value
 pub fn setup_start_value(o: &Object, start_value: f64, shutdown_value: f64) {
+    if let Some(sx) = o.downcast_ref::<crate::modules::hw2::SxPin>() {
+        return sx.setup_start_value(start_value, shutdown_value);
+    }
     if let Some(l) = multi(o) {
         return l.iter().for_each(|o| setup_start_value(o, start_value, shutdown_value));
     }
@@ -165,6 +183,18 @@ pub fn setup_adc_sample(o: &Object, sample_count: i64) {
 pub fn add_config_cmd(chip: &dyn PinChip, cmd: String) {
     if let Some(m) = chip.as_mcu() {
         m.cfg.borrow_mut().add_config_cmd(cmd);
+    }
+}
+
+/// mcu_pin.get_mcu().register_config_callback(cb) (a multi_pin: its
+/// first pin's MCU)
+pub fn register_on_pin_mcu(p: &Printer, o: &Object, cb: Callback) {
+    let name = match multi(o) {
+        Some(l) => l.first().and_then(|o| mcu_pin(o)).map(|m| m.mcu.clone()),
+        None => mcu_pin(o).map(|m| m.mcu.clone()),
+    };
+    if let Some(m) = name.and_then(|n| mcus(p).into_iter().find(|m| m.name == n)) {
+        m.cfg.borrow_mut().register_config_callback(cb);
     }
 }
 
@@ -213,12 +243,32 @@ pub fn resonance_tester_connect(p: &mut Printer, accel_chip_names: Vec<(String, 
             }
             let chip = p.lookup_object(chip_name)?;
             // hasattr(chip, 'start_internal_client'): the accelerometers
-            // kiln-config has (lis2dw) and the runtime's own (stage 7 V)
+            // kiln-config has (lis2dw, batch hw: adxl345) and the
+            // runtime's own (stage 7 V)
             if chip.downcast_ref::<crate::modules::probe::Lis2dw>().is_none()
+                && chip.downcast_ref::<crate::modules::hw::Adxl345>().is_none()
                 && chip.downcast_ref::<crate::modules::probe::OtherAccelerometer>().is_none()
             {
                 return Err(Error::config(format!("'{chip_name}' is not an accelerometer")));
             }
+        }
+        Ok(None)
+    });
+    p.register_event_handler("klippy:connect", h);
+}
+
+// pcb_fan_watch.py PCBFanWatch.handle_connect: its lookups in order (the
+// fan, stepper_enable, heaters, heater, hot_heater, then sensor when set)
+pub fn pcb_fan_watch_connect(p: &mut Printer, fan: String, heaters: Vec<String>, hot: Vec<String>, sensor: Option<String>) {
+    let h: Handler = Rc::new(move |p: &mut Printer, _| {
+        p.lookup_object(&format!("fan_generic {fan}"))?;
+        p.lookup_object("stepper_enable")?;
+        p.lookup_object("heaters")?;
+        for n in heaters.iter().chain(&hot) {
+            crate::modules::heaters::lookup_heater(p, n)?;
+        }
+        if let Some(s) = sensor.as_deref().filter(|s| !s.is_empty()) {
+            p.lookup_object(s)?;
         }
         Ok(None)
     });
@@ -454,6 +504,30 @@ fn pin_build_config(pin: &McuPin, dict: &MessageParser, freq: f64) -> Result<Opt
     }
 }
 
+// static_pwm_clock.PrinterClockOutputPin._build_config
+fn static_pwm_clock_check(p: &Printer, name: &str, frequency: f64, freq: f64) -> Result<()> {
+    let mcu_freq = seconds_to_clock(1.0, freq);
+    let cycle_ticks = kiln_motion::py::floordiv(mcu_freq as f64, frequency) as i64;
+    // validate frequency
+    let mcu_freq_rev = (cycle_ticks as f64 * frequency) as i64;
+    if mcu_freq_rev != mcu_freq {
+        let msg = format!(
+            "\n            # Frequency output must be without remainder, {mcu_freq} != {mcu_freq_rev}\n            [{name}]\n            frequency = {}\n            ",
+            kiln_motion::py::fmt_f(frequency, 6)
+        );
+        return Err(Error::config(msg));
+    }
+    let value = (0.5 * cycle_ticks as f64) as i64;
+    let ratio = value as f64 / cycle_ticks as f64;
+    if ratio < 0.4 {
+        p.shared.log_warning(&format!("[{name}] pulse width < 40%"));
+    }
+    if ratio > 0.6 {
+        p.shared.log_warning(&format!("[{name}] pulse width > 60%"));
+    }
+    Ok(())
+}
+
 // MCUConfigHelper._connect in batch mode: _finalize_config (the config
 // callbacks, pin names resolved) and _send_cfg_init_commands (a pin the
 // dictionary doesn't have)
@@ -465,6 +539,8 @@ fn mcu_connect(p: &mut Printer, m: &Mcu, dict: &MessageParser) -> Result<()> {
         match cb {
             Callback::Pin(pin) => cmds.extend(pin_build_config(pin, dict, freq)?),
             Callback::Cmd(c) => cmds.push(c.clone()),
+            Callback::StaticPwmClock(name, frequency) => static_pwm_clock_check(p, name, *frequency, freq)?,
+            Callback::Check(f) => f()?,
             Callback::Buttons(pins) => cmds.extend(pins.borrow().iter().map(|pin| format!("buttons_add pin={pin}"))),
             Callback::Spi { bus, sw_pins } => match sw_pins {
                 None => {

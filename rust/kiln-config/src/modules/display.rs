@@ -18,6 +18,9 @@ use std::rc::Rc;
 pub struct DisplayTemplate {
     pub name: String,
     pub params: Vec<String>,
+    /// each param's literal text (ast.literal_eval at render: batch hw's
+    /// template evaluator)
+    pub param_texts: Vec<String>,
     pub template: Template,
 }
 
@@ -53,6 +56,7 @@ fn display_template(p: &mut Printer, config: &ConfigWrapper) -> Result<DisplayTe
     }
     let name = name_parts[1].to_string();
     let mut params = Vec::new();
+    let mut param_texts = Vec::new();
     for option in config.get_prefix_options("param_")? {
         let text = config.get(&option).s()?;
         match literal_eval_json(&text) {
@@ -67,10 +71,11 @@ fn display_template(p: &mut Printer, config: &ConfigWrapper) -> Result<DisplayTe
             Err(LitError::Syntax(m)) => return Err(Error::internal("SyntaxError", m)),
         }
         params.push(option);
+        param_texts.push(text);
     }
     p.load_object(config, "gcode_macro")?;
     let template = load_template(p, config, "text", None)?;
-    Ok(DisplayTemplate { name, params, template })
+    Ok(DisplayTemplate { name, params, param_texts, template })
 }
 
 // display.DisplayGroup.__init__
@@ -87,7 +92,7 @@ fn display_group(p: &mut Printer, config: &ConfigWrapper, data_configs: &[Config
         }
     }
     p.load_object(config, "gcode_macro")?;
-    items.sort();
+    kiln_py::sort(&mut items);
     let mut out = Vec::new();
     for (row, col, name) in items {
         // configs_by_name: the last config of that name

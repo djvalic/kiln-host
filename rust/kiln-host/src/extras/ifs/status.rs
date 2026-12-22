@@ -4,6 +4,7 @@
 //! the slot texts of the replies (_slot_status, _slot_spool_text).
 
 use super::state::ifs;
+use crate::extras::kiln_materials;
 use crate::printer::Host;
 use crate::pyval::PyVal;
 
@@ -22,41 +23,17 @@ fn ints(v: &[i64]) -> PyVal {
     PyVal::List(v.iter().map(|c| PyVal::Int(*c as i128)).collect())
 }
 
-/// IFS._slot_status(chan): type, color, temp (with the material's), the
-/// spool fields
+/// IFS._slot_status(chan): kiln_materials.material_status of the slot
 #[optimize(size)]
 pub fn slot_status(h: &mut Host, chan: i64) -> PyVal {
     let s = ifs(h);
-    let m = &s.materials[(chan - 1) as usize];
-    let mut d = vec![
-        ("type", m.mtype.as_ref().map_or(PyVal::None, |t| PyVal::str(t))),
-        ("color", m.color.as_ref().map_or(PyVal::None, |t| PyVal::str(t))),
-        ("temp", opt_f(s.slot_temp(chan))),
-    ];
-    d.extend(m.spool_items());
-    PyVal::dict(d)
+    kiln_materials::material_status(&s.materials[(chan - 1) as usize], s.slot_temp(chan))
 }
 
-// IFS._slot_spool_text: the spool details of a slot for a reply, "" none
+// IFS._slot_spool_text: kiln_materials.spool_text of the slot
 #[optimize(size)]
 pub fn slot_spool_text(h: &mut Host, chan: i64) -> String {
-    let m = &ifs(h).materials[(chan - 1) as usize];
-    let mut parts: Vec<String> = Vec::new();
-    if let Some(id) = m.spool_id {
-        parts.push(format!("spool {id}"));
-    }
-    for t in [&m.vendor, &m.name].into_iter().flatten() {
-        if !t.is_empty() {
-            parts.push(t.clone());
-        }
-    }
-    if let Some(f) = m.filament_id.as_ref().filter(|f| !f.is_empty()) {
-        parts.push(format!("[{f}]"));
-    }
-    if let Some(b) = m.bed_temp.filter(|b| *b != 0) {
-        parts.push(format!("bed {b}C"));
-    }
-    if parts.is_empty() { String::new() } else { format!(" {}", parts.join(" ")) }
+    kiln_materials::spool_text(&ifs(h).materials[(chan - 1) as usize])
 }
 
 /// `" %.0fC" % st['temp'] if st['temp'] else ""`
@@ -170,6 +147,8 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> Result<PyVal, String> {
             s.refill_pending.map_or(PyVal::None, |(o, b)| PyVal::dict(vec![("slot", PyVal::Int(o as i128)), ("backup", PyVal::Int(b as i128))])),
         ),
         ("tool_map", PyVal::Dict(s.tools().map(|t| (PyVal::Str(t.to_string()), PyVal::Int(s.tool_map[t] as i128))).collect())),
+        // IFS_FILE_FIRST_TOOL: the printing file's first tool, -1 none
+        ("file_first_tool", PyVal::Int(s.file_first_tool as i128)),
         // IFS_FIND_HEAD_SLOT: the last outcome, its slot, a blocked tube
         ("find_result", PyVal::str(&s.find_result)),
         ("head_found", PyVal::Int(s.head_found as i128)),

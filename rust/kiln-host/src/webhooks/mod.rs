@@ -574,6 +574,7 @@ mod tests {
             self.status.iter().map(|(n, _)| n.clone()).collect()
         }
         fn get_status(&mut self, name: &str, _e: f64) -> Option<Rc<PyVal>> {
+            self.log.push(format!("get_status {name}"));
             self.status.iter().find(|(n, _)| n == name).map(|(_, s)| s.clone())
         }
     }
@@ -647,32 +648,93 @@ mod tests {
         assert!(c.send_buffer().is_empty());
     }
 
+    /// Klipper v0.14's _do_query, against CPython running webhooks.py at
+    /// 9ef7a5b01 with the same statuses and requests (NaNs made by
+    /// float(), each its own object): the output lines below are its
     #[test]
     fn query_changes_python_ne() {
         let mut h = H::default();
-        let same = Rc::new(pyval::json_loads_str("{\"l\":[NaN],\"n\":NaN,\"i\":1}").unwrap());
+        let js = |s: &str| Rc::new(pyval::json_loads_str(s).unwrap());
+        let dumps = |m: &PyVal| pyval::json_dumps_compact(m).unwrap();
+        let same = js("{\"l\":[NaN],\"n\":NaN,\"i\":1}");
         h.status.push(("o".into(), same.clone()));
+        h.status.push(("p".into(), js("{\"a\":1,\"b\":2}")));
         let mut q = QueryStatusHelper::default();
-        let r = wr("{\"id\":1,\"method\":\"objects/subscribe\",\"params\":{\"objects\":{\"o\":null}}}").unwrap();
-        let st = q.handle_query(&r, true).unwrap();
-        assert!(st.register_timer);
+        let sub = |c: ConnId, objs: &str, tmpl: &str| {
+            WebRequest::new(c, format!("{{\"id\":{c},\"method\":\"objects/subscribe\",\"params\":{{\"objects\":{objs}{tmpl}}}}}").as_bytes()).unwrap()
+        };
+        let mut reqs = vec![
+            sub(7, "{\"o\":null}", ""),
+            sub(8, "{\"p\":[\"b\",\"zz\"],\"o\":[\"n\",\"new\",\"zz\"]}", ",\"response_template\":{\"id\":8}"),
+            sub(9, "{\"p\":null}", ""),
+        ];
+        let mut tickets = Vec::new();
+        for (i, r) in reqs.iter().enumerate() {
+            let st = q.handle_query(r, true).unwrap();
+            assert_eq!(st.register_timer, i == 0);
+            tickets.push(st.ticket);
+        }
+        // round 1: the three requests' results; then subscribed
         let (out, next) = q.do_query(&mut h, &|_| false, 1.0);
         assert_eq!(next, 1.25);
-        let QueryOut::Complete(t, msg) = &out[0] else { panic!() };
-        let mut r = r;
-        q.finish_query(&mut r, *t, msg.clone()).unwrap();
-        // the same object: [nan] is itself, nan != nan; 1 == 1.0
+        let want = [
+            "{\"eventtime\":1.0,\"status\":{\"o\":{\"l\":[NaN],\"n\":NaN,\"i\":1}}}",
+            "{\"eventtime\":1.0,\"status\":{\"p\":{\"b\":2,\"zz\":null},\"o\":{\"n\":NaN,\"new\":null,\"zz\":null}}}",
+            "{\"eventtime\":1.0,\"status\":{\"p\":{\"a\":1,\"b\":2}}}",
+        ];
+        assert_eq!(out.len(), 3);
+        for ((o, w), (r, t)) in out.iter().zip(want).zip(reqs.iter_mut().zip(&tickets)) {
+            let QueryOut::Complete(ot, msg) = o else { panic!("{o:?}") };
+            assert_eq!((ot, dumps(msg).as_str()), (t, w));
+            q.finish_query(r, *t, msg.clone()).unwrap();
+        }
+        assert_eq!(h.log, ["get_status o", "get_status p"]);
+        // round 2: the same object again, its NaN itself: nothing
+        h.log.clear();
         h.status[0].1 = same.clone();
         let (out, _) = q.do_query(&mut h, &|_| false, 1.25);
-        let QueryOut::Send(7, m) = &out[0] else { panic!("{out:?}") };
-        assert_eq!(pyval::json_dumps_compact(m).unwrap(), "{\"params\":{\"eventtime\":1.25,\"status\":{\"o\":{\"n\":NaN}}}}");
-        h.status[0].1 = Rc::new(pyval::json_loads_str("{\"l\":[NaN],\"n\":1.5,\"i\":1.0,\"new\":1}").unwrap());
-        let (out, _) = q.do_query(&mut h, &|_| false, 1.5);
-        let QueryOut::Send(7, m) = &out[0] else { panic!("{out:?}") };
-        // a new object: its NaN is another object; the item list was fixed at the first round
-        assert_eq!(pyval::json_dumps_compact(m).unwrap(), "{\"params\":{\"eventtime\":1.5,\"status\":{\"o\":{\"l\":[NaN],\"n\":1.5}}}}");
-        // a closed client: dropped, nothing queried: NEVER
-        let (out, next) = q.do_query(&mut h, &|_| true, 1.75);
+        assert!(out.is_empty(), "{out:?}");
+        // round 3: another object with a new field (an all-fields
+        // subscription gets it), 1 == 1.0; a query of p first
+        h.log.clear();
+        h.status[0].1 = js("{\"l\":[NaN],\"n\":1.5,\"i\":1.0,\"new\":1}");
+        let r4 = wr("{\"id\":4,\"method\":\"objects/query\",\"params\":{\"objects\":{\"p\":[\"a\",\"x\"]}}}").unwrap();
+        let st = q.handle_query(&r4, false).unwrap();
+        let (out, next) = q.do_query(&mut h, &|_| false, 1.5);
+        assert_eq!(next, 1.75);
+        assert_eq!(h.log, ["get_status p", "get_status o"]);
+        let got: Vec<String> = out.iter().map(|o| match o {
+            QueryOut::Complete(t, m) => format!("complete {} {}", if *t == st.ticket { 4 } else { 0 }, dumps(m)),
+            QueryOut::Send(c, m) => format!("send {c} {}", dumps(m)),
+        }).collect();
+        assert_eq!(got, [
+            "complete 4 {\"eventtime\":1.5,\"status\":{\"p\":{\"a\":1,\"x\":null}}}",
+            "send 7 {\"params\":{\"eventtime\":1.5,\"status\":{\"o\":{\"l\":[NaN],\"n\":1.5,\"new\":1}}}}",
+            "send 8 {\"id\":8,\"params\":{\"eventtime\":1.5,\"status\":{\"o\":{\"n\":1.5,\"new\":1}}}}",
+        ]);
+        // round 4: fields gone are None; client 9 closed: still queried,
+        // then dropped
+        h.log.clear();
+        h.status[0].1 = js("{\"n\":1.5,\"l\":[2]}");
+        h.status[1].1 = js("{\"b\":3,\"a\":1}");
+        let (out, next) = q.do_query(&mut h, &|c| c == 9, 1.75);
+        assert_eq!(next, 2.0);
+        assert_eq!(h.log, ["get_status o", "get_status p"]);
+        let got: Vec<String> = out.iter().map(|o| match o {
+            QueryOut::Send(c, m) => format!("send {c} {}", dumps(m)),
+            o => panic!("{o:?}"),
+        }).collect();
+        assert_eq!(got, [
+            "send 7 {\"params\":{\"eventtime\":1.75,\"status\":{\"o\":{\"l\":[2],\"i\":null,\"new\":null}}}}",
+            "send 8 {\"id\":8,\"params\":{\"eventtime\":1.75,\"status\":{\"o\":{\"new\":null},\"p\":{\"b\":3}}}}",
+        ]);
+        // round 5: the last clients closed: queried once more, dropped;
+        // round 6: nothing to query, NEVER
+        let (out, next) = q.do_query(&mut h, &|_| true, 2.0);
+        assert!(out.is_empty());
+        assert_eq!(next, 2.25);
+        assert!(q.timer_active);
+        let (out, next) = q.do_query(&mut h, &|_| true, 2.25);
         assert!(out.is_empty());
         assert_eq!(next, NEVER);
         assert!(!q.timer_active);

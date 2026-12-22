@@ -194,9 +194,13 @@ fn ifs_new(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
         "IFS_MAP_TOOL", "IFS_SET_CHANNEL", "IFS_SET_COLOR", "IFS_SET_MATERIAL", "IFS_MATERIALS", "IFS_PREFEED",
         "IFS_TUNE", "IFS_TUNE_SPEED", "IFS_TUNE_LOAD", "IFS_TUNE_UNLOAD", "IFS_TUNE_RESET", "IFS_SET_FLUSH",
         "IFS_AUTO_REFILL", "IFS_RUNOUT", "IFS_MAP_MODE", "IFS_FIND_HEAD_SLOT", "IFS_LED",
+        "IFS_FILE_FIRST_TOOL",
     ] {
         p.register_command(cmd)?;
     }
+    // Internal: ifs.cfg's IFS_PURGE_TEST, ad5x.cfg's _KILN_RESUME (Kiln 4966a53e)
+    p.register_command("_IFS_HEAT_GUARD")?;
+    p.register_command("_IFS_RESUME_CHECK")?;
     let templates = vec![before_gcode, cut_gcode, unload_gcode, purge_start_gcode, purge_gcode, prime_gcode, prime_at_print_gcode, after_gcode, abort_gcode];
     Ok(Rc::new(Ifs { name: config.get_name().to_string(), mode, values: v, material_temps, templates }))
 }

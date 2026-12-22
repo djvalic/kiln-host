@@ -61,6 +61,19 @@ pub fn mat_mul_transp(a: &[Vec<f64>]) -> Vec<Vec<f64>> {
 
 /// gaussian_solve(a, rhs, allow_underdetermined=False)
 pub fn gaussian_solve(a: &[Vec<f64>], rhs: &[Vec<f64>]) -> Option<Vec<Vec<f64>>> {
+    gaussian_solve_u(a, rhs, false)
+}
+
+/// mathutil.solve_linear_equations(eqs, ans, allow_underdetermined)
+pub fn solve_linear_equations(eqs: &[Vec<f64>], ans: &[Vec<f64>], allow_underdetermined: bool) -> Option<Vec<Vec<f64>>> {
+    let eqst = mat_transp(eqs);
+    let eqst_eqs = mat_mul_transp(&eqst);
+    let eqst_ans = mat_mat_mul(&eqst, ans)?;
+    gaussian_solve_u(&eqst_eqs, &eqst_ans, allow_underdetermined)
+}
+
+/// gaussian_solve(a, rhs, allow_underdetermined)
+pub fn gaussian_solve_u(a: &[Vec<f64>], rhs: &[Vec<f64>], allow_underdetermined: bool) -> Option<Vec<Vec<f64>>> {
     let mut res: Vec<Vec<f64>> = rhs.to_vec();
     let mut m: Vec<Vec<f64>> = a.to_vec();
     let rows_m = m.len();
@@ -76,10 +89,14 @@ pub fn gaussian_solve(a: &[Vec<f64>], rhs: &[Vec<f64>]) -> Option<Vec<Vec<f64>>>
         }
         // Scale the i-th row (and drop last column)
         let m_i = m[i].clone();
-        if m_i[i].abs() < 1e-10 {
-            return None;
-        }
-        let recipr = 1. / m_i[i];
+        let recipr = if m_i[i].abs() < 1e-10 {
+            if !allow_underdetermined {
+                return None;
+            }
+            0.
+        } else {
+            1. / m_i[i]
+        };
         let m_i: Vec<f64> = m_i[..i].iter().map(|v| v * recipr).collect();
         let res_i: Vec<f64> = res[i].iter().map(|v| v * recipr).collect();
         m[i] = m_i.clone();

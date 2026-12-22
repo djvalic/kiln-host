@@ -39,6 +39,22 @@ pub struct IdleLive {
     pub last_print_start_systime: f64,
     pub timeout_timer: Option<kiln_reactor::Timer<Host>>,
     pub reactor: Option<HostReactor>,
+    /// the handlers of idle_timeout:printing (update_timer NOW) and of
+    /// :ready and :idle (update_timer NEVER): filament_motion_sensor's
+    /// timers (hw_filament.rs), with the reactor they run on
+    pub event_timers: Vec<kiln_reactor::Timer<Host>>,
+    pub event_reactor: Option<HostReactor>,
+}
+
+impl IdleLive {
+    /// printer.send_event("idle_timeout:printing" or ":ready"/":idle")
+    pub fn send_event(&self, printing: bool) {
+        if let Some(r) = &self.event_reactor {
+            for t in &self.event_timers {
+                r.update_timer(t, if printing { kiln_reactor::NOW } else { kiln_reactor::NEVER });
+            }
+        }
+    }
 }
 
 /// `class IdleTimeout`
@@ -86,13 +102,13 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
                 l.last_print_start_systime = curtime;
                 let check_time = READY_TIMEOUT + print_time - est_print_time;
                 r.update_timer(&t, curtime + check_time);
-                // send_event("idle_timeout:printing", ...): no handler
-                // of a ported module
+                l.send_event(true);
                 return Ok(None);
             }
             if since.get().is_none() {
                 // Transition to "printing" state
                 since.set(Some(curtime));
+                l.send_event(true);
             }
             Ok(None)
         }),
@@ -231,8 +247,7 @@ impl Host {
         }
         let _print_time = self.mh.th.get_last_move_time();
         self.idle_set_state("Idle");
-        // send_event("idle_timeout:idle", print_time): no handler of a
-        // ported module
+        self.idle.as_ref().unwrap().live.borrow().send_event(false);
         kiln_reactor::NEVER
     }
 
@@ -260,8 +275,7 @@ impl Host {
             Step::Wait(t) => t,
             Step::Ready(t) => {
                 self.idle_set_state("Ready");
-                // send_event("idle_timeout:ready", est_print_time +
-                // PIN_MIN_TIME): no handler of a ported module
+                self.idle.as_ref().unwrap().live.borrow().send_event(false);
                 t
             }
             Step::RunIdleGcode => unreachable!(),

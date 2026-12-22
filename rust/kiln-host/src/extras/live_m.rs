@@ -83,11 +83,27 @@ pub fn query(
     minclock: u64,
     reqclock: u64,
 ) -> Result<Params, String> {
+    query_r(h, mcu, cmds, response, oid, cq, minclock, reqclock, true)
+}
+
+/// `query` with send's `retry` (False: no retries, batch hw's I2C reads)
+#[allow(clippy::too_many_arguments)]
+pub fn query_r(
+    h: &mut Host,
+    mcu: usize,
+    cmds: Vec<Vec<u8>>,
+    response: &str,
+    oid: Option<i64>,
+    cq: Option<&CommandQueue>,
+    minclock: u64,
+    reqclock: u64,
+    retry: bool,
+) -> Result<Params, String> {
     let m = mcu_of(h, mcu);
     let reqclock = minclock.max(reqclock);
     let src = SerialRetryCommand::new(&m.serial, response, oid);
     let cq = cq.cloned().unwrap_or_else(|| m.serial.get_default_command_queue().clone());
-    src.get_response_w(h, &cmds, &cq, minclock, reqclock, true).map_err(|e| e.0)
+    src.get_response_w(h, &cmds, &cq, minclock, reqclock, retry).map_err(|e| e.0)
 }
 
 /// mcu.py `RetryAsyncCommand` (CommandQueryWrapper with is_async: the

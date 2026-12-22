@@ -164,6 +164,7 @@ impl Backend for McuBackend {
     #[optimize(size)]
     fn feed_until_head(&self, h: &mut Host, _chan: i64, length: f64, speed: f64, what: &str, _start: f64) -> Result<bool, OpError> {
         let timeout = ifs(h).cfg.load_timeout;
+        ifs(h).load_fed = true;
         let (moved, reached) = mcu_feed(h, length, speed, Stop::HeadPresent, what, timeout, false)?;
         let s = ifs(h);
         s.last_feed = if reached { s.mcu_stop_at.unwrap_or(moved) } else { moved };
@@ -212,7 +213,7 @@ impl Backend for McuBackend {
                     if attempt >= retries {
                         return Err(e);
                     }
-                    log::info(&format!("ifs: load retry after: {}", e.ifs().unwrap().msg));
+                    super::stock::note_load_retry(h, chan, &e.ifs().unwrap().msg, attempt);
                     let (b, u) = {
                         let c = &ifs(h).cfg;
                         (c.backoff_length, c.unload_speed)

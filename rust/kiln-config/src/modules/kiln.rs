@@ -140,7 +140,21 @@ pub fn ad5x_sound_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result
     for cmd in ["M300", "PLAY_MIDI", "PLAY_SOUND", "SOUND_STOP", "SOUND_SETUP"] {
         p.register_command(cmd)?;
     }
-    Ok(plain(config, vec![("player", player), ("shipped_dir", shipped_dir), ("user_dir", user_dir), ("speaker_conf", speaker_conf)]))
+    let obj = plain(config, vec![("player", player), ("shipped_dir", shipped_dir), ("user_dir", user_dir), ("speaker_conf", speaker_conf)]);
+    kiln_name(p, config, "ad5x_sound", "kiln_sound", &obj)?;
+    Ok(obj)
+}
+
+// load_config: Kiln's name too (Kiln 28457542, 240fc9fc; docs/devices.md
+// "Kiln names"): [ad5x_X] is also printer.kiln_X on the AD5X; a config's
+// [kiln_X] section (klipper/common/extras/kiln_X.py) is the other printers' and
+// not ported (klippy_modules.rs lists it)
+#[optimize(size)]
+fn kiln_name(p: &mut Printer, config: &ConfigWrapper, section: &str, name: &str, obj: &Object) -> Result<()> {
+    if config.get_name() == section {
+        p.add_object(name, obj.clone())?;
+    }
+    Ok(())
 }
 
 // ad5x_soak.py BedSoak.__init__ (webhooks endpoint ad5x_soak/abort)
@@ -167,7 +181,9 @@ fn ad5x_resume_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Ob
     for cmd in ["RESUME_INTERRUPTED", "CLEAR_INTERRUPTED", "_KILN_RESUME_SELECT", "_KILN_RESUME_MESH", "_KILN_RESUME_Y_BACKOFF"] {
         p.register_command(cmd)?;
     }
-    Ok(plain(config, vec![("state_file", state_file), ("interval", interval), ("lift", lift), ("prime", prime)]))
+    let obj = plain(config, vec![("state_file", state_file), ("interval", interval), ("lift", lift), ("prime", prime)]);
+    kiln_name(p, config, "ad5x_resume", "kiln_resume", &obj)?;
+    Ok(obj)
 }
 
 // ad5x_log.py load_config (loads ad5x_mlock first) and LogMode.__init__
@@ -209,6 +225,8 @@ fn ad5x_setup_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
     v.push(("mesh_nozzle_temp", config.getfloat("mesh_nozzle_temp").d(140.).minval(0.).val()?));
     v.push(("heat_timeout", config.getfloat("heat_timeout").d(900.).above(0.).val()?));
     v.push(("patch_center", config.getfloatlist("patch_center").d(tuple_f(107.5, 107.5)).count(2).val()?));
+    // where the nozzle parks after a patch (Kiln aaa33ba0)
+    v.push(("patch_park_y", config.getfloat("patch_park_y").d(215.).val()?));
     v.push(("patch_size", config.getfloat("patch_size").d(30.).above(5.).val()?));
     v.push(("patch_speed", config.getfloat("patch_speed").d(1800.).above(0.).val()?));
     v.push(("patch_start_z", config.getfloat("patch_start_z").d(0.1).val()?));
@@ -228,7 +246,9 @@ fn ad5x_setup_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
     p.register_command("SAVE_CONFIG")?;
     p.lookup_object("webhooks")?;
     p.register_endpoint("ad5x_setup/control")?;
-    Ok(plain(config, v))
+    let obj = plain(config, v);
+    kiln_name(p, config, "ad5x_setup", "kiln_setup", &obj)?;
+    Ok(obj)
 }
 
 // ad5x_config.py AD5XConfig.__init__
@@ -265,7 +285,9 @@ pub fn ad5x_nozzle_load_config(p: &mut Printer, config: &ConfigWrapper) -> Resul
     p.lookup_object("gcode")?;
     let config_dir = config.get("config_dir").d("/home/klipper/printer_data/config").val()?;
     p.register_command("SET_NOZZLE_SIZE")?;
-    Ok(plain(config, vec![("config_dir", config_dir)]))
+    let obj = plain(config, vec![("config_dir", config_dir)]);
+    kiln_name(p, config, "ad5x_nozzle", "kiln_nozzle", &obj)?;
+    Ok(obj)
 }
 
 // ad5x_envelope.py AD5XEnvelope.__init__ (the hooks are kiln-host's, at
@@ -363,7 +385,28 @@ pub fn pcb_fan_watch_load_config(p: &mut Printer, config: &ConfigWrapper) -> Res
     let heater = config.getlist("heater").d(PyVal::Tuple(vec!["extruder".into(), "heater_bed".into()])).val()?;
     let idle = config.getfloat("idle_timeout").d(30.).minval(0.).val()?;
     let poll = config.getfloat("poll").d(1.).above(0.).val()?;
+    // a hotend cooling down and a warm sensor (Kiln e591e6ed, 74565607)
+    let hot_heater = config.getlist("hot_heater").d(PyVal::Tuple(vec![])).val()?;
+    let hot_temp = config.getfloat("hot_temp").d(50.).minval(0.).val()?;
+    let sensor = config.get("sensor").none().val()?;
+    let sensor_temp = config.getfloat("sensor_temp").d(60.).minval(0.).val()?;
+    let hysteresis = config.getfloat("hysteresis").d(0.).minval(0.).val()?;
     p.load_object(config, "stepper_enable")?;
     p.load_object(config, "heaters")?;
-    Ok(plain(config, vec![("fan", fan), ("heater", heater), ("idle_timeout", idle), ("poll", poll)]))
+    let names = |v: &PyVal| -> Vec<String> { v.items().unwrap_or(&[]).iter().map(|x| x.py_str()).collect() };
+    crate::connect_checks::pcb_fan_watch_connect(p, fan.py_str(), names(&heater), names(&hot_heater), sensor.as_str().map(str::to_string));
+    Ok(plain(
+        config,
+        vec![
+            ("fan", fan),
+            ("heater", heater),
+            ("idle_timeout", idle),
+            ("poll", poll),
+            ("hot_heater", hot_heater),
+            ("hot_temp", hot_temp),
+            ("sensor", sensor),
+            ("sensor_temp", sensor_temp),
+            ("hysteresis", hysteresis),
+        ],
+    ))
 }

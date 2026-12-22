@@ -50,6 +50,7 @@ pub struct ResonanceTester {
 }
 
 // resonance_tester.load_config (ResonanceTester.__init__)
+#[optimize(size)]
 pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
     let o = shape::resonance_tester_load_config(p, config)?;
     let c = o.clone().downcast::<Config>().map_err(|_| load::not_ported("resonance_tester object"))?;
@@ -92,6 +93,7 @@ pub struct TestAxis {
 
 impl TestAxis {
     // TestAxis(axis=...): ord(axis) - ord('x') picks the direction
+    #[optimize(size)]
     pub fn axis(axis: &str) -> std::result::Result<TestAxis, kiln_motion::CommandError> {
         let mut it = axis.chars();
         let (Some(c), None) = (it.next(), it.next()) else {
@@ -114,6 +116,7 @@ impl TestAxis {
     }
 
     // TestAxis(vib_dir=...)
+    #[optimize(size)]
     pub fn dir(vib_dir: [f64; 3]) -> std::result::Result<TestAxis, kiln_motion::CommandError> {
         let name = format!(
             "axis={},{},{}",
@@ -130,32 +133,38 @@ impl TestAxis {
     }
 
     /// matches(chip_axis)
+    #[optimize(size)]
     pub fn matches(&self, chip_axis: &str) -> bool {
         (py::truthy(self.vib_dir[0]) && chip_axis.contains('x'))
             || (py::truthy(self.vib_dir[1]) && chip_axis.contains('y'))
             || (py::truthy(self.vib_dir[2]) && chip_axis.contains('z'))
     }
 
+    #[optimize(size)]
     pub fn get_dir(&self) -> [f64; 3] {
         self.vib_dir
     }
 
+    #[optimize(size)]
     pub fn get_name(&self) -> &str {
         &self.name
     }
 
     /// get_point(l)
+    #[optimize(size)]
     pub fn get_point(&self, l: f64) -> [f64; 3] {
         [self.vib_dir[0] * l, self.vib_dir[1] * l, self.vib_dir[2] * l]
     }
 }
 
 /// float(s.strip())
+#[optimize(size)]
 fn parse_stripped(s: &str) -> Option<f64> {
     py::parse_float(py::strip(s)).ok()
 }
 
 // resonance_tester._parse_axis(gcmd, raw_axis)
+#[optimize(size)]
 fn parse_axis(raw_axis: &str) -> std::result::Result<TestAxis, kiln_motion::CommandError> {
     let raw_axis = raw_axis.to_lowercase();
     if ["x", "y", "z"].contains(&raw_axis.as_str()) {
@@ -188,6 +197,7 @@ pub struct Sweeping {
 }
 
 impl Sweeping {
+    #[optimize(size)]
     fn new(c: SweepingConfig) -> Sweeping {
         Sweeping {
             c,
@@ -201,6 +211,7 @@ impl Sweeping {
     }
 
     // SweepingVibrationsTestGenerator.prepare_test (and the pulse one's)
+    #[optimize(size)]
     fn prepare_test(&mut self, gcmd: &GCodeCommand, is_z: bool) -> CResult {
         let c = &self.c;
         self.freq_start = gcmd.get_float("FREQ_START", Some(Some(c.min_freq)), Check::minval(1.))?.unwrap();
@@ -225,6 +236,7 @@ impl Sweeping {
     }
 
     // VibrationPulseTestGenerator.gen_test
+    #[optimize(size)]
     fn gen_pulses(&self) -> Vec<(f64, f64, f64)> {
         let mut freq = self.freq_start;
         let mut res = Vec::new();
@@ -244,6 +256,7 @@ impl Sweeping {
     }
 
     // SweepingVibrationsTestGenerator.gen_test
+    #[optimize(size)]
     fn gen_test(&self) -> Vec<(f64, f64, f64)> {
         let test_seq = self.gen_pulses();
         let mut accel_fraction = 2.0f64.sqrt() * 0.125;
@@ -273,6 +286,7 @@ impl Sweeping {
         res
     }
 
+    #[optimize(size)]
     fn get_max_freq(&self) -> f64 {
         self.freq_end
     }
@@ -298,6 +312,7 @@ pub struct Client {
 impl Host {
     /// printer.lookup_object(name) as an accelerometer: None for an
     /// object without start_internal_client (or no object)
+    #[optimize(size)]
     pub fn accel_chip(&self, name: &str) -> Option<Chip> {
         if let Some(i) = self.pkg_e.accels.iter().position(|a| a.full_name == name) {
             return Some(Chip::Lis2dw(i));
@@ -309,6 +324,7 @@ impl Host {
     }
 
     /// chip.name (the section name's last word)
+    #[optimize(size)]
     fn accel_chip_name(&self, chip: Chip) -> String {
         match chip {
             Chip::Lis2dw(i) => self.pkg_e.accels[i].full_name.split_whitespace().last().unwrap_or("").to_string(),
@@ -317,6 +333,7 @@ impl Host {
     }
 
     /// chip.start_internal_client()
+    #[optimize(size)]
     fn accel_start_client(&mut self, chip: Chip) -> std::result::Result<Client, kiln_motion::CommandError> {
         match chip {
             Chip::Lis2dw(i) => {
@@ -330,6 +347,7 @@ impl Host {
 
     /// aclient.finish_measurements(); the samples and has_valid_samples
     /// (no batch comes to a finished client)
+    #[optimize(size)]
     fn accel_finish(&mut self, c: &mut Client) {
         if let Some(aq) = c.aq.clone() {
             self.accel_finish_measurements(&aq);
@@ -347,6 +365,7 @@ impl Host {
     }
 
     /// The Python repr of a client (process_accelerometer_data's error)
+    #[optimize(size)]
     fn client_repr(c: &Client) -> &'static str {
         match c.chip {
             Chip::Lis2dw(_) => "<extras.adxl345.AccelQueryHelper object at 0x0>",
@@ -365,6 +384,7 @@ impl Host {
     /// nothing), "Wait for calculations.." every 5 s. The batch clock
     /// jumps over a pause, so there each pause also waits up to 0.1 s of
     /// real time for the thread, as klippy's real pause gives its child.
+    #[optimize(size)]
     fn background<T: Send + 'static>(&mut self, job: impl FnOnce() -> T + Send + 'static) -> T {
         let handle = std::thread::spawn(job);
         let virtual_clock = self.reactor.is_batch();
@@ -390,6 +410,7 @@ impl Host {
 
     /// ShaperCalibrate.process_accelerometer_data(name, data): the
     /// client's samples move to the calculation (nothing reads them after)
+    #[optimize(size)]
     fn process_accelerometer_data(&mut self, name: Option<String>, c: &mut Client) -> std::result::Result<CalibrationData, kiln_motion::CommandError> {
         let samples = std::mem::take(&mut c.samples);
         let r = self.background(move || sc::calc_freq_response(name, &samples));
@@ -410,10 +431,12 @@ struct Exec<'a> {
 }
 
 impl sc::Exec for Exec<'_> {
+    #[optimize(size)]
     fn fit(&mut self, name: &str) -> std::result::Result<sc::Fit, String> {
         let (data, opts, name) = (self.data.clone(), self.opts.clone(), name.to_string());
         self.h.background(move || sc::fit_shaper(&name, &data, &opts)).map_err(|e| format!("Error in remote calculation: {e}"))
     }
+    #[optimize(size)]
     fn log(&mut self, msg: &str) {
         self.h.respond_info(msg, true);
     }
@@ -423,6 +446,7 @@ impl sc::Exec for Exec<'_> {
 
 impl Host {
     // resonance_tester.lookup_z_limits(configfile)
+    #[optimize(size)]
     fn lookup_z_limits(&mut self) -> (f64, f64) {
         let st = self.printer.configfile().borrow().get_status();
         let pc = st.get("settings").and_then(|s| s.get("printer"));
@@ -433,6 +457,7 @@ impl Host {
     }
 
     // ResonanceTestExecutor.run_test(test_seq, axis, gcmd)
+    #[optimize(size)]
     fn resonance_run_test(&mut self, test_seq: &[(f64, f64, f64)], axis: &TestAxis, gcmd: &GCodeCommand) -> CResult {
         let tpos = self.mh.th.get_position();
         let (mut x, mut y, mut z) = (tpos[0], tpos[1], tpos[2]);
@@ -570,6 +595,7 @@ impl Host {
     }
 
     // InputShaper.disable_shaping
+    #[optimize(size)]
     fn input_shaper_disable(&mut self) -> CResult {
         for s in self.shaper.as_mut().unwrap().shapers.iter_mut() {
             s.disable_shaping();
@@ -578,6 +604,7 @@ impl Host {
     }
 
     // InputShaper.enable_shaping
+    #[optimize(size)]
     fn input_shaper_enable(&mut self) -> CResult {
         for s in self.shaper.as_mut().unwrap().shapers.iter_mut() {
             s.enable_shaping();
@@ -589,6 +616,7 @@ impl Host {
 // ---- ResonanceTester ----
 
 /// resonance_tester.ResonanceTester.get_filename
+#[optimize(size)]
 fn get_filename(base: &str, name_suffix: &str, axis: Option<&TestAxis>, point: Option<&[f64]>, chip_name: Option<&str>) -> String {
     let mut name = base.to_string();
     if let Some(a) = axis {
@@ -608,12 +636,14 @@ fn get_filename(base: &str, name_suffix: &str, axis: Option<&TestAxis>, point: O
 }
 
 /// is_valid_name_suffix: `.replace('-', '').replace('_', '').isalnum()`
+#[optimize(size)]
 pub fn is_valid_name_suffix(name_suffix: &str) -> bool {
     let s: String = name_suffix.chars().filter(|&c| c != '-' && c != '_').collect();
     !s.is_empty() && s.chars().all(char::is_alphanumeric)
 }
 
 /// time.strftime("%Y%m%d_%H%M%S") (local time)
+#[optimize(size)]
 pub fn strftime_now() -> String {
     let mut t: libc::time_t = 0;
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
@@ -627,6 +657,7 @@ pub fn strftime_now() -> String {
 }
 
 /// ShaperCalibrate.save_calibration_data's file
+#[optimize(size)]
 fn save_calibration_file(output: &str, data: &CalibrationData, shapers: Option<&[sc::CalibrationResult]>, max_freq: Option<f64>) -> CResult {
     let text = sc::calibration_csv(data, shapers, max_freq).map_err(internal)?;
     std::fs::write(crate::live::replay::tmp_path(output), text).map_err(|e| {
@@ -649,11 +680,13 @@ struct Raw {
 }
 
 impl Host {
+    #[optimize(size)]
     fn resonance(&self) -> &ResonanceTester {
         self.pkg_e.resonance.as_ref().unwrap()
     }
 
     // ResonanceTester._parse_chips(accel_chips)
+    #[optimize(size)]
     fn parse_chips(&self, accel_chips: &str) -> std::result::Result<Vec<Chip>, kiln_motion::CommandError> {
         let mut parsed = Vec::new();
         for chip_name in accel_chips.split(',') {
@@ -672,6 +705,7 @@ impl Host {
     // ResonanceTester._run_test(gcmd, axes, helper, name_suffix,
     // raw_name_suffix, accel_chips, test_point): the calibration data per
     // axis (None without a helper)
+    #[optimize(size)]
     fn resonance_run(
         &mut self,
         gcmd: &GCodeCommand,
@@ -778,6 +812,7 @@ impl Host {
     }
 
     // ResonanceTester.cmd_TEST_RESONANCES
+    #[optimize(size)]
     pub fn cmd_test_resonances(&mut self, gcmd: &mut GCodeCommand) -> CResult {
         // Parse parameters
         let axis = parse_axis(&gcmd.get("AXIS", None)?.unwrap().to_lowercase())?;
@@ -836,6 +871,7 @@ impl Host {
     }
 
     // ResonanceTester.cmd_SHAPER_CALIBRATE
+    #[optimize(size)]
     pub fn cmd_shaper_calibrate(&mut self, gcmd: &mut GCodeCommand) -> CResult {
         // Parse parameters
         let axis = gcmd.params.get("AXIS").cloned();
@@ -898,6 +934,7 @@ impl Host {
     // ShaperCalibrate.apply_params(input_shaper, axis, shaper_name,
     // shaper_freq): SET_INPUT_SHAPER's handler with a made command (the
     // frequency as its repr: float() gives the same value back)
+    #[optimize(size)]
     fn shaper_apply_params(&mut self, axis: &str, shaper_name: &str, shaper_freq: f64) -> CResult {
         if axis == "xy" {
             self.shaper_apply_params("x", shaper_name, shaper_freq)?;
@@ -916,6 +953,7 @@ impl Host {
     }
 
     // ResonanceTester.cmd_MEASURE_AXES_NOISE
+    #[optimize(size)]
     pub fn cmd_measure_axes_noise(&mut self, gcmd: &mut GCodeCommand) -> CResult {
         let meas_time = gcmd.get_float("MEAS_TIME", Some(Some(2.)), Check::above(0.))?.unwrap();
         let chips = self.resonance().accel_chips.clone();
@@ -945,6 +983,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[optimize(size)]
     fn names_and_axes() {
         assert!(is_valid_name_suffix("a-b_c1"));
         assert!(!is_valid_name_suffix("a.b"));

@@ -1,0 +1,2600 @@
+[
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.22\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.22\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.22\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.22\", \"provides\": \"junk\", \"saved_sections\": 5}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.22\", \"provides\": \"junk\", \"saved_sections\": 5}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.22\", \"provides\": \"junk\", \"saved_sections\": 5}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", \"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", \"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", \"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"2.0\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"2.0\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"2.0\", \"provides\": [\"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": []}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": []}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": []}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": null, \"saved_sections\": null}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": null, \"saved_sections\": null}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": null, \"saved_sections\": null}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": \"probe\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: a list of names\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": \"probe\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": \"probe\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", 5]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: a list of names\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", 5]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", 5]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"mesh\", \"probe\", \"z\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: unknown mesh, z (this system knows probe, lanes)\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"mesh\", \"probe\", \"z\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"mesh\", \"probe\", \"z\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": {\"probe\": 1}}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: a list of names\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": {\"probe\": 1}}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": {\"probe\": 1}}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: only with provides\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"Probe_Eddy_Current   EDDY\", \"probe_eddy_current eddy\", \"temperature_probe eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [\"Probe_Eddy_Current EDDY\", \"temperature_probe eddy\"], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"Probe_Eddy_Current   EDDY\", \"probe_eddy_current eddy\", \"temperature_probe eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"Probe_Eddy_Current   EDDY\", \"probe_eddy_current eddy\", \"temperature_probe eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": []}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: a list of section names\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": []}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": []}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": \"probe_eddy_current eddy\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: a list of section names\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": \"probe_eddy_current eddy\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": \"probe_eddy_current eddy\"}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\", 1]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: a list of section names\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\", 1]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\", 1]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\", \"i\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: at most 8\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\", \"i\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\", \"i\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"bed_mesh default\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: not a section of its plugin.cfg: bed_mesh default\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"bed_mesh default\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"bed_mesh default\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"bad name here\", \"x$y\", \"a b/c\", \"ok\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: not a section name: bad name here, x$y, a b/c\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"bad name here\", \"x$y\", \"a b/c\", \"ok\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"bad name here\", \"x$y\", \"a b/c\", \"ok\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"a b.c-d_e\"]}",
+  "cfg": "[a b.c-d_e]\nx: 1\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [\"a b.c-d_e\"], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"a b.c-d_e\"]}",
+  "cfg": "[a b.c-d_e]\nx: 1\n",
+  "probe": false,
+  "want": []
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"a b.c-d_e\"]}",
+  "cfg": "[a b.c-d_e]\nx: 1\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"\u017ftep \u212aelvin\"]}",
+  "cfg": "[\u017ftep \u212aelvin]\nx: 1\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [\"\\u017ftep \\u212aelvin\"], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"\u017ftep \u212aelvin\"]}",
+  "cfg": "[\u017ftep \u212aelvin]\nx: 1\n",
+  "probe": false,
+  "want": []
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"\u017ftep \u212aelvin\"]}",
+  "cfg": "[\u017ftep \u212aelvin]\nx: 1\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"\u00e9t\u00e9\"]}",
+  "cfg": "[\u00e9t\u00e9]\nx: 1\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: not a section name: \\u00e9t\\u00e9\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"\u00e9t\u00e9\"]}",
+  "cfg": "[\u00e9t\u00e9]\nx: 1\n",
+  "probe": false,
+  "want": []
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"\u00e9t\u00e9\"]}",
+  "cfg": "[\u00e9t\u00e9]\nx: 1\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": null,
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: not a section of its plugin.cfg: probe_eddy_current eddy\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": null,
+  "probe": false,
+  "want": []
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": null,
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"include x\"]}",
+  "cfg": "[include x]\n",
+  "want": "{\"provides\": [\"probe\"], \"saved_sections\": [], \"error\": \"plugin.json: saved_sections: not a section of its plugin.cfg: include x\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"include x\"]}",
+  "cfg": "[include x]\n",
+  "probe": false,
+  "want": []
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\"], \"saved_sections\": [\"include x\"]}",
+  "cfg": "[include x]\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"junk\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: unknown junk (this system knows probe, lanes)\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"junk\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"junk\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"name\": \"other\", \"provides\": [\"junk\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json name 'other' differs from the directory\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"name\": \"other\", \"provides\": [\"junk\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"name\": \"other\", \"provides\": [\"junk\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"lanes\"], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\", \"probe\", \"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"lanes\", \"probe\"], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\", \"probe\", \"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\", \"probe\", \"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.28\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: lanes needs requires_os 1.29 or later\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.28\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.28\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", \"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: lanes needs requires_os 1.29 or later\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", \"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.23\", \"provides\": [\"probe\", \"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.24\", \"provides\": [\"lanes\", \"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: lanes needs requires_os 1.29 or later\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.24\", \"provides\": [\"lanes\", \"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.24\", \"provides\": [\"lanes\", \"probe\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"2.0\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"lanes\"], \"saved_sections\": [], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"2.0\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"2.0\", \"provides\": [\"lanes\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\", \"junk\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [], \"saved_sections\": [], \"error\": \"plugin.json: provides: unknown junk (this system knows probe, lanes)\"}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\", \"junk\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\", \"junk\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "meta",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "want": "{\"provides\": [\"lanes\"], \"saved_sections\": [\"probe_eddy_current eddy\"], \"error\": null}"
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": false,
+  "want": [
+   "plugin.cfg [gcode_macro KILN_PROBE_PRINT_START]"
+  ]
+ },
+ {
+  "kind": "reserved",
+  "json": "{\"requires_os\": \"1.29\", \"provides\": [\"lanes\"], \"saved_sections\": [\"probe_eddy_current eddy\"]}",
+  "cfg": "[probe_eddy_current eddy]\nz_offset: 1\n[temperature_probe eddy]\nx: 1\n[gcode_macro KILN_PROBE_PRINT_START]\ngcode:\n",
+  "probe": true,
+  "want": []
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"]}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"/usr/share/kiln/probe.cfg\"}",
+  "want": "/usr/share/kiln/probe.cfg"
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"probe.cfg\"}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"/a/probe\"}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": 5}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"\"}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"/x.cfg\"}",
+  "want": "/x.cfg"
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"/a b/c.CFG\"}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": "{\"id\": \"creator5\", \"features\": {}, \"compatible\": [\"flashforge,creator5\"], \"probe_config\": \"/a/b.cfg\\n\"}",
+  "want": ""
+ },
+ {
+  "kind": "device",
+  "text": null,
+  "want": ""
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "elegoo,neptune4max"
+  ],
+  "want": "the Neptune 4 Max"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "flashforge,ad5x",
+   "elegoo,neptune4max",
+   "*"
+  ],
+  "want": "the AD5X or the Neptune 4 Max"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "elegoo,neptune4"
+  ],
+  "want": "the elegoo,neptune4"
+ },
+ {
+  "kind": "made_for",
+  "devices": [
+   "flashforge,creator5",
+   "elegoo,neptune4max"
+  ],
+  "want": "the Creator 5 or the Neptune 4 Max"
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": null,
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [],
+  "want": true
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [
+   "*"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [
+   "elegoo,neptune4max"
+  ],
+  "want": true
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [
+   "elegoo,neptune4max",
+   "flashforge,creator5"
+  ],
+  "want": true
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [
+   "elegoo,neptune4max",
+   "*"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "ad5x",
+  "devices": [
+   "flashforge,ad5x",
+   "elegoo,neptune4max"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": null,
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [
+   "*"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [
+   "elegoo,neptune4max"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [
+   "elegoo,neptune4max",
+   "flashforge,creator5"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [
+   "elegoo,neptune4max",
+   "*"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "c5",
+  "devices": [
+   "flashforge,ad5x",
+   "elegoo,neptune4max"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": null,
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [
+   "*"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [
+   "flashforge,ad5x"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [
+   "elegoo,neptune4max"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [
+   "elegoo,neptune4max",
+   "flashforge,creator5"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [
+   "elegoo,neptune4max",
+   "*"
+  ],
+  "want": false
+ },
+ {
+  "kind": "hidden",
+  "device": "n4",
+  "devices": [
+   "flashforge,ad5x",
+   "elegoo,neptune4max"
+  ],
+  "want": false
+ },
+ {
+  "kind": "plan",
+  "names": [],
+  "want": "[[], []]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [],
+  "probe": "",
+  "active": [],
+  "skipped": [],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [],
+  "skipped": [],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n[include /usr/share/kiln/probe-stock.cfg]\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "other"
+  ],
+  "want": "[[\"other\"], []]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "other"
+  ],
+  "probe": "",
+  "active": [
+   "other"
+  ],
+  "skipped": [],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "other"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "other"
+  ],
+  "skipped": [],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n[include /usr/share/kiln/probe-stock.cfg]\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "eddy"
+  ],
+  "want": "[[\"eddy\"], []]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy"
+  ],
+  "probe": "",
+  "active": [
+   "eddy"
+  ],
+  "skipped": [],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "eddy"
+  ],
+  "skipped": [],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "eddy",
+   "tap"
+  ],
+  "want": "[[\"eddy\"], [[\"tap\", \"provides the probe, and so does eddy, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy",
+   "tap"
+  ],
+  "probe": "",
+  "active": [
+   "eddy"
+  ],
+  "skipped": [
+   [
+    "tap",
+    "provides the probe, and so does eddy, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy",
+   "tap"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "eddy"
+  ],
+  "skipped": [
+   [
+    "tap",
+    "provides the probe, and so does eddy, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "tap",
+   "other",
+   "eddy"
+  ],
+  "want": "[[\"tap\", \"other\"], [[\"eddy\", \"provides the probe, and so does tap, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "tap",
+   "other",
+   "eddy"
+  ],
+  "probe": "",
+  "active": [
+   "tap",
+   "other"
+  ],
+  "skipped": [
+   [
+    "eddy",
+    "provides the probe, and so does tap, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "tap",
+   "other",
+   "eddy"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "tap",
+   "other"
+  ],
+  "skipped": [
+   [
+    "eddy",
+    "provides the probe, and so does tap, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin tap\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "other",
+   "third",
+   "eddy",
+   "tap"
+  ],
+  "want": "[[\"other\", \"third\"], [[\"eddy\", \"provides the probe, and so does third, listed before it in plugins.cfg; only one plugin can\"], [\"tap\", \"provides the probe, and so does third, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "other",
+   "third",
+   "eddy",
+   "tap"
+  ],
+  "probe": "",
+  "active": [
+   "other",
+   "third"
+  ],
+  "skipped": [
+   [
+    "eddy",
+    "provides the probe, and so does third, listed before it in plugins.cfg; only one plugin can"
+   ],
+   [
+    "tap",
+    "provides the probe, and so does third, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "other",
+   "third",
+   "eddy",
+   "tap"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "other",
+   "third"
+  ],
+  "skipped": [
+   [
+    "eddy",
+    "provides the probe, and so does third, listed before it in plugins.cfg; only one plugin can"
+   ],
+   [
+    "tap",
+    "provides the probe, and so does third, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin third\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "eddy",
+   "missing"
+  ],
+  "want": "[[\"eddy\"], [[\"missing\", \"enabled but missing (no plugin.cfg in the plugin folders)\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy",
+   "missing"
+  ],
+  "probe": "",
+  "active": [
+   "eddy"
+  ],
+  "skipped": [
+   [
+    "missing",
+    "enabled but missing (no plugin.cfg in the plugin folders)"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy",
+   "missing"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "eddy"
+  ],
+  "skipped": [
+   [
+    "missing",
+    "enabled but missing (no plugin.cfg in the plugin folders)"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "hh",
+   "afc"
+  ],
+  "want": "[[\"hh\"], [[\"afc\", \"provides the filament lanes, and so does hh, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "hh",
+   "afc"
+  ],
+  "probe": "",
+  "active": [
+   "hh"
+  ],
+  "skipped": [
+   [
+    "afc",
+    "provides the filament lanes, and so does hh, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "hh",
+   "afc"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "hh"
+  ],
+  "skipped": [
+   [
+    "afc",
+    "provides the filament lanes, and so does hh, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n[include /usr/share/kiln/probe-stock.cfg]\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "hh",
+   "eddy"
+  ],
+  "want": "[[\"hh\", \"eddy\"], []]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "hh",
+   "eddy"
+  ],
+  "probe": "",
+  "active": [
+   "hh",
+   "eddy"
+  ],
+  "skipped": [],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "hh",
+   "eddy"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "hh",
+   "eddy"
+  ],
+  "skipped": [],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "eddy",
+   "both",
+   "hh"
+  ],
+  "want": "[[\"eddy\", \"hh\"], [[\"both\", \"provides the probe, and so does eddy, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy",
+   "both",
+   "hh"
+  ],
+  "probe": "",
+  "active": [
+   "eddy",
+   "hh"
+  ],
+  "skipped": [
+   [
+    "both",
+    "provides the probe, and so does eddy, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy",
+   "both",
+   "hh"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "eddy",
+   "hh"
+  ],
+  "skipped": [
+   [
+    "both",
+    "provides the probe, and so does eddy, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "both",
+   "hh",
+   "eddy"
+  ],
+  "want": "[[\"both\"], [[\"hh\", \"provides the filament lanes, and so does both, listed before it in plugins.cfg; only one plugin can\"], [\"eddy\", \"provides the probe, and so does both, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "both",
+   "hh",
+   "eddy"
+  ],
+  "probe": "",
+  "active": [
+   "both"
+  ],
+  "skipped": [
+   [
+    "hh",
+    "provides the filament lanes, and so does both, listed before it in plugins.cfg; only one plugin can"
+   ],
+   [
+    "eddy",
+    "provides the probe, and so does both, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "both",
+   "hh",
+   "eddy"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "both"
+  ],
+  "skipped": [
+   [
+    "hh",
+    "provides the filament lanes, and so does both, listed before it in plugins.cfg; only one plugin can"
+   ],
+   [
+    "eddy",
+    "provides the probe, and so does both, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin both\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "plan",
+  "names": [
+   "afc",
+   "tap",
+   "both"
+  ],
+  "want": "[[\"afc\", \"tap\"], [[\"both\", \"provides the filament lanes, and so does afc, listed before it in plugins.cfg; only one plugin can\"]]]"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "afc",
+   "tap",
+   "both"
+  ],
+  "probe": "",
+  "active": [
+   "afc",
+   "tap"
+  ],
+  "skipped": [
+   [
+    "both",
+    "provides the filament lanes, and so does afc, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": null
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "afc",
+   "tap",
+   "both"
+  ],
+  "probe": "/usr/share/kiln/probe-stock.cfg",
+  "active": [
+   "afc",
+   "tap"
+  ],
+  "skipped": [
+   [
+    "both",
+    "provides the filament lanes, and so does afc, listed before it in plugins.cfg; only one plugin can"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin tap\n\n[gcode_macro _PROBE_PRINT_START_BEGIN]\ndescription: Old name of KILN_PROBE_PRINT_START\ngcode:\n    KILN_PROBE_PRINT_START {rawparams}\n\n[gcode_macro _PROBE_HOME_AND_MESH]\ndescription: Old name of KILN_PROBE_HOME_AND_MESH\ngcode:\n    KILN_PROBE_HOME_AND_MESH {rawparams}\n"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy"
+  ],
+  "probe": "/p.cfg",
+  "active": [],
+  "skipped": [
+   [
+    "eddy",
+    "needs plugin x,  which\nis not loaded"
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy, which can't run (needs plugin x, which is not loaded); Kiln's stock probe is left out\n"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy"
+  ],
+  "probe": "/p.cfg",
+  "active": [],
+  "skipped": [
+   [
+    "eddy",
+    ""
+   ]
+  ],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy, which can't run (); Kiln's stock probe is left out\n"
+ },
+ {
+  "kind": "probe_text",
+  "names": [
+   "eddy"
+  ],
+  "probe": "/p.cfg",
+  "active": [],
+  "skipped": [],
+  "want": "# The printer's probe (docs/plugin-api.md \"Probe plugins\"): Kiln's stock\n# probe file, or, when an enabled plugin provides the probe, that plugin\n# (its plugin.cfg, through plugins-active.cfg). Written by Kiln's plugin\n# manager when Klipper starts and when plugins change; don't edit it.\n# The probe: plugin eddy, which can't run (skipped); Kiln's stock probe is left out\n"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", null], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "",
+  "want": "[[\"\", null], null]"
+ },
+ {
+  "kind": "take",
+  "text": "",
+  "keys": [],
+  "want": "[[\"\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[], []]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[], [[\"bed_mesh default\", [\"#*# [bed_mesh default]\", \"#*# version = 1\"]], [\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]], [\"temperature_probe eddy\", [\"#*# [temperature_probe eddy]\", \"#*# a = 2\"]]]]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"temperature_probe eddy\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: temperature_probe eddy\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"temperature_probe eddy\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]], [\"temperature_probe eddy\", [\"#*# [temperature_probe eddy]\", \"#*# a = 2\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]], [\"temperature_probe eddy\", [\"#*# [temperature_probe eddy]\", \"#*# a = 2\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", [[\"bed_mesh default\", [\"#*# [bed_mesh default]\", \"#*# version = 1\"]]], \"probe_eddy_current eddy\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: probe_eddy_current eddy\n#*# [bed_mesh default]\n#*# version = 1\n",
+  "read": "[[[[\"bed_mesh default\", [\"#*# [bed_mesh default]\", \"#*# version = 1\"]]], \"probe_eddy_current eddy\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"temperature_probe eddy\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: temperature_probe eddy\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"temperature_probe eddy\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [bed_mesh default]\n#*# version = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [temperature_probe eddy]\n#*# a = 2\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# version = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 2\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[], [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]], [\"bed_mesh default\", [\"#*# [bed_mesh default]\", \"#*# x = 1\"]]]]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"bed_mesh default\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: bed_mesh default\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"bed_mesh default\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"bed_mesh default\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: bed_mesh default\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"bed_mesh default\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", [[\"bed_mesh default\", [\"#*# [bed_mesh default]\", \"#*# x = 1\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [bed_mesh default]\n#*# x = 1\n",
+  "read": "[[[[\"bed_mesh default\", [\"#*# [bed_mesh default]\", \"#*# x = 1\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"bed_mesh default\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: bed_mesh default\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"bed_mesh default\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n#*#\n#*# [bed_mesh default]\n#*# x = 1\n#*#\n#*#\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n#*#\\n#*# [bed_mesh default]\\n#*# x = 1\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[\"#*# pre\", \"#*#\"], [[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]], [\"x\", [\"#*# [x]\", \"#*# y = 2\"]]]]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\\n\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", [[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]]], \"x\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [x]\\n#*# y = 2\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: x\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]]], \"x\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", [[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]]], \"x\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [x]\\n#*# y = 2\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: x\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]]], \"x\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\\n\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n\", [[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]], [\"x\", [\"#*# [x]\", \"#*# y = 2\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [Probe_Eddy_Current   Eddy]\", \"#*# reg = 1\"]], [\"x\", [\"#*# [x]\", \"#*# y = 2\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# pre\n#*#\n#*# [Probe_Eddy_Current   Eddy]\n#*# reg = 1\n#*#\n#*# [x]\n#*# y = 2\n\n\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# pre\\n#*#\\n#*# [Probe_Eddy_Current   Eddy]\\n#*# reg = 1\\n#*#\\n#*# [x]\\n#*# y = 2\\n\\n\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "keys": [],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# a\nbad line\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: 'bad line'\"]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "keys": [],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#[x]\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*#[x]'\"]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[\"#*#\"], []]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*#\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*#\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[], [[\"temperature_probe eddy\", [\"#*# [temperature_probe eddy]\", \"#*# a = 1\"]], [\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]], [\"bed_mesh default\", [\"#*# [bed_mesh default]\"]]]]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*# [bed_mesh default]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [bed_mesh default]\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]]], \"bed_mesh default\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*#\\n#*# [bed_mesh default]\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [bed_mesh default]\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: bed_mesh default\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]]], \"bed_mesh default\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n\", [[\"temperature_probe eddy\", [\"#*# [temperature_probe eddy]\", \"#*# a = 1\"]], [\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]]], \"bed_mesh default\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*#\\n#*# [bed_mesh default]\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: bed_mesh default\n#*# [temperature_probe eddy]\n#*# a = 1\n#*#\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n",
+  "read": "[[[[\"temperature_probe eddy\", [\"#*# [temperature_probe eddy]\", \"#*# a = 1\"]], [\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]]], \"bed_mesh default\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", [[\"bed_mesh default\", [\"#*# [bed_mesh default]\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*#\\n#*# [bed_mesh default]\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*#\\n#*# [bed_mesh default]\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [bed_mesh default]\n",
+  "read": "[[[[\"bed_mesh default\", [\"#*# [bed_mesh default]\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [bed_mesh default]\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [bed_mesh default]\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]]], \"bed_mesh default\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*#\\n#*# [bed_mesh default]\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*#\\n#*# [bed_mesh default]\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n# next: bed_mesh default\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*#   b = 2\"]]], \"bed_mesh default\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [temperature_probe eddy]\n#*# a = 1\n#*# [probe_eddy_current eddy]\n#*#   b = 2\n#*# [bed_mesh default]\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [temperature_probe eddy]\\n#*# a = 1\\n#*# [probe_eddy_current eddy]\\n#*#   b = 2\\n#*# [bed_mesh default]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "keys": [],
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n#*# [x]\n#*# a = 1\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[null, \"#*# lines without Klipper's SAVE_CONFIG marker\"]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "keys": [],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# [x]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [y]\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[null, \"the SAVE_CONFIG block is damaged\"]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "keys": [],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [x]\n#*# zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[null, \"a line in the SAVE_CONFIG block that isn't Klipper's: '#*qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'\"]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[], [[\"\", [\"#*# []\", \"#*# a = 1\", \"#*# [\", \"#*# ]\"]]]]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# []\\n#*# a = 1\\n#*# [\\n#*# ]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# []\\n#*# a = 1\\n#*# [\\n#*# ]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# []\\n#*# a = 1\\n#*# [\\n#*# ]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# []\\n#*# a = 1\\n#*# [\\n#*# ]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# []\\n#*# a = 1\\n#*# [\\n#*# ]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# []\n#*# a = 1\n#*# [\n#*# ]\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# []\\n#*# a = 1\\n#*# [\\n#*# ]\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "split",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[], [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]]]], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "keys": [],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "keys": [
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "keys": [
+   "probe_eddy_current eddy",
+   "temperature_probe eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "keys": [
+   "bed_mesh default"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "keys": [
+   "x",
+   "probe_eddy_current eddy"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n\", [[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"\"], null]",
+  "back": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "end": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "saved": "# Kiln OS: plugin eddy's calibration, the SAVE_CONFIG sections\n# Klipper saved for it in /pd/config/printer.cfg, moved here when the\n# plugin was turned off (2026-12-21 04:05). ENABLE_PLUGIN NAME=eddy puts them\n# back. docs/plugin-api.md \"Probe plugins\".\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "read": "[[[[\"probe_eddy_current eddy\", [\"#*# [probe_eddy_current eddy]\", \"#*# reg = 1\"]]], \"\"], null]",
+  "fresh": "[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]",
+  "empty": "[\"\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", null]"
+ },
+ {
+  "kind": "take",
+  "text": "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\n#*#\n#*# [probe_eddy_current eddy]\n#*# reg = 1\n",
+  "keys": [
+   "nothere"
+  ],
+  "want": "[[\"[printer]\\nkinematics: corexy\\n\\n#*# <---------------------- SAVE_CONFIG ---------------------->\\n#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\\n#*#\\n#*# [probe_eddy_current eddy]\\n#*# reg = 1\\n\", [], \"\"], null]"
+ },
+ {
+  "kind": "read_saved",
+  "text": "# hand edit\n#*# [x]\n#*# y = 1\n",
+  "want": "[[[[\"x\", [\"#*# [x]\", \"#*# y = 1\"]]], \"\"], null]"
+ },
+ {
+  "kind": "read_saved",
+  "text": "#*# next\n",
+  "want": "[[[], \"\"], null]"
+ },
+ {
+  "kind": "read_saved",
+  "text": "# next: Bed_Mesh  Default\n#*# [a]\n#*#\n#*# [b]\n#*# c\n",
+  "want": "[[[[\"a\", [\"#*# [a]\"]], [\"b\", [\"#*# [b]\", \"#*# c\"]]], \"bed_mesh default\"], null]"
+ }
+]

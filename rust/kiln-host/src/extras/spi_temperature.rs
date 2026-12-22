@@ -290,7 +290,11 @@ impl super::pkg_h::State {
                 self.heaters[i].temperature_callback(&*io, trace.as_deref(), read_time, temp).map_err(super::heaters::callback_error)
             })(),
             SensorRef::Generic(i) => {
-                self.sensors[i].temperature_callback(read_time, temp);
+                if let Some(n) = self.sensors[i].temperature_callback(read_time, temp)
+                    && let Some(r) = &self.live_reactor
+                {
+                    super::pkg_h::kick_next(r, i, n);
+                }
                 Ok(())
             }
         };

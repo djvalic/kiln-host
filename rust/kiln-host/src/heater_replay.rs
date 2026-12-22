@@ -409,7 +409,7 @@ pub fn run(a: &Args) -> Result<String, String> {
             events.push((num(get(c, "at"), "at")?, k, Ev::Cmd(c)));
         }
     }
-    events.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap().then(a.1.cmp(&b.1)));
+    kiln_py::sort_by(&mut events, |a, b| a.0.partial_cmp(&b.0).unwrap().then(a.1.cmp(&b.1)));
     let wakes: Option<Vec<f64>> = as_list(get(&scenario, "wakes")).map(|w| w.iter().filter_map(|x| as_f64(Some(x))).collect());
     let mut wake_i = 0;
     let mut i = 0;
@@ -442,7 +442,7 @@ pub fn run(a: &Args) -> Result<String, String> {
                         continue;
                     }
                     let adc = r.state.heaters[*h].sensor.adc().expect("the replay's heaters are ADC sensors").mcu_adc.clone();
-                    adc.report(&mut r, &[(*rt, *v)]);
+                    let _ = adc.report(&mut r, &[(*rt, *v)]);
                     let hh = &r.state.heaters[*h];
                     let n = if *h == ext { "extruder" } else { "heater_bed" };
                     let mut parts = vec![

@@ -188,8 +188,8 @@ pub fn lookup_template_eval(p: &Printer, rt: &mut Rt) -> kiln_config::Result<()>
 }
 
 /// PrinterTemplateEvaluator.set_template(gcmd, callback, flush_callback):
-/// klippy's checks; a template to activate is not ported (stage 5)
-pub fn set_template(h: &mut Host, gcmd: &GCodeCommand) -> CResult {
+/// klippy's checks, then the activation (batch hw: hw_template.rs)
+pub fn set_template(h: &mut Host, gcmd: &GCodeCommand, cb: super::hw_template::TCallback, flush: Option<usize>) -> CResult {
     let tpl_name = gcmd.get("TEMPLATE", None)?.unwrap_or_default();
     if !tpl_name.is_empty() {
         let rt = h.pkg_o.rt.borrow();
@@ -212,12 +212,12 @@ pub fn set_template(h: &mut Host, gcmd: &GCodeCommand) -> CResult {
                 Err(LitErr::Unsupported(m)) => return Err(cerr(format!("kiln-host: literal {m} is not ported yet"))),
             }
         }
+        drop(rt);
         // _activate_template + _activate_timer: the 0.5 s render timer
-        return Err(cerr(format!("kiln-host: {} TEMPLATE={tpl_name} (display_template rendering, stage 5) is not ported yet", gcmd.command)));
+        return h.template_activate(cb, Some((tpl_name, super::hw_template::lparams(gcmd))), flush);
     }
-    // _activate_template(callback, None): no template is active here;
-    // _activate_timer: none to render
-    Ok(())
+    // _activate_template(callback, None): the callback's template removed
+    h.template_activate(cb, None, flush)
 }
 
 // ----------------------------------------------------------------------
@@ -274,6 +274,8 @@ pub fn register_gens(p: &Printer, gens: Vec<(usize, Rc<dyn crate::mcu::McuObject
 pub enum PinOut {
     Digital(Rc<McuDigitalOut>),
     Pwm(Rc<McuPwm>),
+    /// batch hw2: an SX1509's pin (hw2_sx.rs)
+    Sx(Rc<super::hw2_sx::SxOut>),
 }
 
 /// output_pin.PrinterOutputPin
@@ -304,6 +306,7 @@ impl OutputPin {
             PinOut::Pwm(p) => p.set_pwm(io, print_time, value)?,
             // (not not value)
             PinOut::Digital(d) => d.set_digital(io, print_time, py::truthy(value))?,
+            PinOut::Sx(x) => x.set(io, print_time, value)?,
         }
         Ok(None)
     }
@@ -312,24 +315,30 @@ impl OutputPin {
 // output_pin.load_config_prefix (PrinterOutputPin.__init__)
 pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
     let c = heaters_fan::output_pin_config(p, config)?;
-    let Some((pins, multi)) = mcu_pins(p, &c.mcu_pin, config.get_name())? else {
-        return Ok(Rc::new(c));
-    };
-    let mcu = pins[0].0;
-    // ppins.setup_pin('pwm' or 'digital_out', ...) and its setup calls
-    let mcu_pin = if c.is_pwm {
-        let o = new_pwm(&pins, multi);
-        o.setup_cycle_time(c.cycle_time, c.hardware_pwm);
-        o.setup_max_duration(0.);
-        o.setup_start_value(c.last_value, c.shutdown_value);
-        register_gens(p, o.gens());
-        PinOut::Pwm(o)
+    let (mcu, mcu_pin) = if let Some(x) = super::hw2_sx::SxOut::of(&c.mcu_pin) {
+        // batch hw2: an SX1509 pin (its setup calls are kiln-config's)
+        (x.mcu(), PinOut::Sx(x))
     } else {
-        let o = if multi { McuDigitalOut::multi(&pins) } else { McuDigitalOut::new(mcu, &pins[0].1, pins[0].2) };
-        o.setup_max_duration(0.);
-        o.setup_start_value(py::truthy(c.last_value), py::truthy(c.shutdown_value));
-        register_gens(p, o.gens());
-        PinOut::Digital(o)
+        let Some((pins, multi)) = mcu_pins(p, &c.mcu_pin, config.get_name())? else {
+            return Ok(Rc::new(c));
+        };
+        let mcu = pins[0].0;
+        // ppins.setup_pin('pwm' or 'digital_out', ...) and its setup calls
+        let mcu_pin = if c.is_pwm {
+            let o = new_pwm(&pins, multi);
+            o.setup_cycle_time(c.cycle_time, c.hardware_pwm);
+            o.setup_max_duration(0.);
+            o.setup_start_value(c.last_value, c.shutdown_value);
+            register_gens(p, o.gens());
+            PinOut::Pwm(o)
+        } else {
+            let o = if multi { McuDigitalOut::multi(&pins) } else { McuDigitalOut::new(mcu, &pins[0].1, pins[0].2) };
+            o.setup_max_duration(0.);
+            o.setup_start_value(py::truthy(c.last_value), py::truthy(c.shutdown_value));
+            register_gens(p, o.gens());
+            PinOut::Digital(o)
+        };
+        (mcu, mcu_pin)
     };
     let rt = pkg_o::rt(p);
     let mut r = rt.borrow_mut();
@@ -365,7 +374,6 @@ pub fn cmd_set_pin(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         let pin = &r.pins[i];
         (i, pin.scale, pin.is_pwm, pin.q)
     };
-    let _ = i;
     let check = Check { minval: Some(Num::F(0.)), maxval: Some(Num::F(scale)), ..Check::NONE };
     let value = gcmd.get_float("VALUE", Some(None), check)?;
     let template = gcmd.get_command_parameters().get("TEMPLATE").cloned();
@@ -374,7 +382,7 @@ pub fn cmd_set_pin(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     }
     // Check for template setting
     if template.is_some() {
-        return set_template(h, gcmd);
+        return set_template(h, gcmd, super::hw_template::TCallback::Pin(i), None);
     }
     // Read requested value
     let value = value.unwrap() / scale;

@@ -52,6 +52,7 @@ pub struct McuButtonsObj {
 }
 
 impl McuButtonsObj {
+    #[optimize(size)]
     fn with<R>(&self, f: impl FnOnce(&sopt::McuButtons) -> R) -> R {
         let pb = self.pb.downcast_ref::<PrinterButtons>().expect("buttons object");
         f(&pb.all_mcu_buttons.borrow()[self.group])
@@ -60,6 +61,7 @@ impl McuButtonsObj {
 
 impl McuObject for McuButtonsObj {
     // MCU_buttons.build_config
+    #[optimize(size)]
     fn gen_cmd(&self, mcu: &BuildCtx) -> kiln_config::Result<GenCmd> {
         let (pins, invert) = self.with(|g| (g.pin_list.clone(), g.invert));
         if pins.is_empty() {
@@ -78,9 +80,11 @@ impl McuObject for McuButtonsObj {
         g.query_slot = Some(mcu.query_slot()?);
         Ok(g)
     }
+    #[optimize(size)]
     fn set_oid(&self, oid: u32) {
         self.oid.set(Some(oid));
     }
+    #[optimize(size)]
     fn connect(&self, mcu: &Arc<Mcu>) -> Result<(), String> {
         if self.oid.get().is_none() {
             return Ok(());
@@ -91,6 +95,7 @@ impl McuObject for McuButtonsObj {
     /// Live mode: buttons_state (oid): the new presses counted and acked
     /// on the dispatch thread (ext_clock carries their count to the
     /// reactor), the callbacks on the reactor
+    #[optimize(size)]
     fn live_responses(self: Rc<Self>, mcu: &Arc<Mcu>) -> Vec<crate::live::mcu::LiveResponse> {
         let Some(oid) = self.oid.get() else { return Vec::new() };
         let serial = Arc::downgrade(&mcu.serial);
@@ -144,7 +149,7 @@ impl McuObject for McuButtonsObj {
     }
 }
 
-/// buttons.DebounceButton with its action (the gcode_button's callback)
+/// buttons.DebounceButton's state
 pub struct Debounce {
     pub debounce_delay: f64,
     pub logical_state: Option<bool>,
@@ -152,11 +157,36 @@ pub struct Debounce {
     pub latest_eventtime: Option<f64>,
 }
 
+impl Debounce {
+    // DebounceButton.__init__ (internal state)
+    #[optimize(size)]
+    pub fn new(debounce_delay: f64) -> Debounce {
+        Debounce { debounce_delay, logical_state: None, physical_state: None, latest_eventtime: None }
+    }
+}
+
 /// gcode_button.GCodeButton's runtime
 pub struct GButton {
     pub c: sopt::GCodeButton,
     pub last_state: bool,
-    pub debounce: Debounce,
+}
+
+/// What a button callback runs: the module's handler, through a
+/// DebounceButton (register_debounce_button) or directly (register_buttons)
+pub struct Callback {
+    pub debounce: Option<Debounce>,
+    pub target: Target,
+}
+
+/// The module behind a button callback
+#[derive(Clone, Copy)]
+pub enum Target {
+    /// GCodeButton.button_callback (gbuttons index)
+    Gcode(usize),
+    /// SwitchSensor._button_handler (hw_filament.rs, its sensor index)
+    Switch(usize),
+    /// EncoderSensor.encoder_event (hw_filament.rs, its sensor index)
+    Encoder(usize),
 }
 
 /// buttons.MCU_ADC_buttons' runtime state
@@ -172,30 +202,36 @@ pub struct AdcButtonsRt {
 pub struct Buttons {
     pub pb: Option<Object>,
     pub gbuttons: Vec<GButton>,
+    /// the button callbacks by index (PrinterButtons' counter)
+    pub callbacks: Vec<Option<Callback>>,
     pub adc: Vec<AdcButtonsRt>,
 }
 
 // buttons.load_config (PrinterButtons.__init__)
+#[optimize(size)]
 pub fn buttons_load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
     let o: Object = Rc::new(sopt::buttons_config(p, config)?);
     super::modules(p).borrow_mut().x.opt.buttons.get_or_insert_with(Default::default).pb = Some(o.clone());
     Ok(o)
 }
 
-// gcode_button.load_config_prefix (GCodeButton.__init__): the MCU objects
-// a new MCU_buttons or MCU_ADC_buttons makes, at the place of their
-// config callback
-pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
-    let mut marks = load::gen_marks(p);
+/// The MCU_buttons and MCU_ADC_buttons counts before a module's config
+/// shape registers its buttons (`register_new_groups`)
+#[optimize(size)]
+pub fn groups_before(p: &Printer) -> (usize, usize) {
     // (the PrinterButtons buttons_load_config keeps: no traced lookup)
-    let before = {
-        let pbo = super::modules(p).borrow().x.opt.buttons.as_ref().and_then(|b| b.pb.clone());
-        pbo.as_ref().and_then(|o| o.downcast_ref::<PrinterButtons>()).map(|pb| (pb.all_mcu_buttons.borrow().len(), pb.adc_buttons.borrow().len()))
-    };
-    let c = sopt::gcode_button_config(p, config)?;
+    let pbo = super::modules(p).borrow().x.opt.buttons.as_ref().and_then(|b| b.pb.clone());
+    pbo.as_ref().and_then(|o| o.downcast_ref::<PrinterButtons>()).map(|pb| (pb.all_mcu_buttons.borrow().len(), pb.adc_buttons.borrow().len())).unwrap_or((0, 0))
+}
+
+/// The MCU objects of the MCU_buttons and MCU_ADC_buttons a config shape
+/// made (after `before`), at the place of their config callback. false:
+/// an ADC button on a pin that is not an MCU pin (a kiln-host limit, noted)
+#[optimize(size)]
+pub fn register_new_groups(p: &mut Printer, marks: &mut [usize], before: (usize, usize), section: &str) -> kiln_config::Result<bool> {
     let pbo = p.lookup_object("buttons")?;
     let pb = pbo.downcast_ref::<PrinterButtons>().expect("buttons object");
-    let (nb, na) = before.unwrap_or((0, 0));
+    let (nb, na) = before;
     let groups = pb.all_mcu_buttons.borrow().len();
     for group in nb..groups {
         let mcu_name = pb.all_mcu_buttons.borrow()[group].mcu.clone();
@@ -208,7 +244,7 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_confi
             ack_count: Arc::new(Mutex::new(0)),
             last_button: Cell::new(0),
         });
-        load::register_gen_at(p, mcu, &mut marks, o);
+        load::register_gen_at(p, mcu, marks, o);
     }
     let adcs = pb.adc_buttons.borrow().len();
     for group in na..adcs {
@@ -217,8 +253,8 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_confi
             l[group].mcu_adc.clone()
         };
         let Some(pin) = mp.downcast_ref::<kiln_config::modules::core::McuPin>() else {
-            load::build(p).borrow_mut().limits.push(format!("{} on an ADC that is not an MCU pin", config.get_name()));
-            return Ok(Rc::new(c));
+            load::build(p).borrow_mut().limits.push(format!("{section} on an ADC that is not an MCU pin"));
+            return Ok(false);
         };
         let mcu = load::mcu_index(p, &pin.mcu)?;
         let adc = McuAdc::new(mcu, &pin.pin);
@@ -233,27 +269,62 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_confi
         adc.setup_adc_callback(Rc::new(move |cx: &mut dyn std::any::Any, samples: &[(f64, f64)]| {
             load::host_of(cx).adc_buttons_callback(i, samples);
         }));
-        load::register_gen_at(p, mcu, &mut marks, adc);
+        load::register_gen_at(p, mcu, marks, adc);
     }
-    {
+    Ok(true)
+}
+
+/// Sets what a button callback index calls (PrinterButtons' callbacks)
+#[optimize(size)]
+pub fn set_callback(p: &Printer, cb: usize, target: Callback) {
+    let b = super::modules(p);
+    let mut b = b.borrow_mut();
+    let st = b.x.opt.buttons.get_or_insert_with(Default::default);
+    if st.callbacks.len() <= cb {
+        st.callbacks.resize_with(cb + 1, || None);
+    }
+    st.callbacks[cb] = Some(target);
+}
+
+// gcode_button.load_config_prefix (GCodeButton.__init__): the MCU objects
+// a new MCU_buttons or MCU_ADC_buttons makes, at the place of their
+// config callback
+#[optimize(size)]
+pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
+    let mut marks = load::gen_marks(p);
+    let before = groups_before(p);
+    let c = sopt::gcode_button_config(p, config)?;
+    if !register_new_groups(p, &mut marks, before, config.get_name())? {
+        return Ok(Rc::new(c));
+    }
+    let gi = {
         let b = super::modules(p);
         let mut b = b.borrow_mut();
         let st = b.x.opt.buttons.get_or_insert_with(Default::default);
-        let debounce = Debounce { debounce_delay: c.debounce_delay, logical_state: None, physical_state: None, latest_eventtime: None };
-        st.gbuttons.push(GButton { c: c.clone(), last_state: false, debounce });
-    }
+        st.gbuttons.push(GButton { c: c.clone(), last_state: false });
+        st.gbuttons.len() - 1
+    };
+    set_callback(p, c.index, Callback { debounce: Some(Debounce::new(c.debounce_delay)), target: Target::Gcode(gi) });
     p.gcode.set_mux_handler("QUERY_BUTTON", &kiln_config::PyVal::Str(c.name.clone()), kiln_config::gcode_commands::Cmd::Ported("QUERY_BUTTON"))?;
     Ok(Rc::new(c))
 }
 
 impl Host {
+    #[optimize(size)]
     fn btn(&mut self) -> &mut Buttons {
         self.opt.buttons.as_mut().expect("[gcode_button]")
     }
 
-    // DebounceButton.button_handler(eventtime, state)
+    /// A button callback `cb` (buttons_state or an ADC button): its
+    /// DebounceButton.button_handler, or the module's callback directly
+    #[optimize(size)]
     pub fn debounce_button_handler(&mut self, cb: usize, eventtime: f64, state: bool) {
-        let d = &mut self.btn().gbuttons[cb].debounce;
+        let c = self.btn().callbacks[cb].as_mut().expect("button callback");
+        let Some(d) = c.debounce.as_mut() else {
+            let t = c.target;
+            return self.button_target(t, eventtime, state);
+        };
+        // DebounceButton.button_handler(eventtime, state)
         d.physical_state = Some(state);
         d.latest_eventtime = Some(eventtime);
         // if there would be no state transition, ignore the event:
@@ -265,8 +336,11 @@ impl Host {
     }
 
     // DebounceButton._debounce_event(eventtime)
+    #[optimize(size)]
     fn debounce_event(&mut self, cb: usize, eventtime: f64) {
-        let d = &mut self.btn().gbuttons[cb].debounce;
+        let c = self.btn().callbacks[cb].as_mut().expect("button callback");
+        let t = c.target;
+        let d = c.debounce.as_mut().expect("debounced callback");
         // if there would be no state transition, ignore the event:
         if d.logical_state == d.physical_state {
             return;
@@ -280,10 +354,21 @@ impl Host {
         // enact state transition and trigger action
         d.logical_state = d.physical_state;
         let (latest, state) = (d.latest_eventtime.unwrap_or(0.), d.logical_state.unwrap_or(false));
-        self.gcode_button_callback(cb, latest, state);
+        self.button_target(t, latest, state);
+    }
+
+    /// The button action of a callback's module
+    #[optimize(size)]
+    fn button_target(&mut self, t: Target, eventtime: f64, state: bool) {
+        match t {
+            Target::Gcode(i) => self.gcode_button_callback(i, eventtime, state),
+            Target::Switch(i) => self.switch_sensor_button_handler(i, eventtime, state),
+            Target::Encoder(i) => self.encoder_sensor_event(i, eventtime, state),
+        }
     }
 
     // GCodeButton.button_callback(eventtime, state)
+    #[optimize(size)]
     fn gcode_button_callback(&mut self, cb: usize, _eventtime: f64, state: bool) {
         let b = &mut self.btn().gbuttons[cb];
         b.last_state = state;
@@ -302,6 +387,7 @@ impl Host {
     }
 
     // MCU_ADC_buttons.adc_callback(samples)
+    #[optimize(size)]
     fn adc_buttons_callback(&mut self, i: usize, samples: &[(f64, f64)]) {
         let (pb, group) = {
             let b = self.btn();
@@ -344,11 +430,13 @@ impl Host {
 
     // MCU_ADC_buttons.call_button(button, state): the callback gets the
     // reactor's eventtime
+    #[optimize(size)]
     fn adc_call_button(&mut self, cb: usize, state: bool) {
         self.reactor.register_callback("_adc_call_button_lambda", move |h: &mut Host, e| h.debounce_button_handler(cb, e, state), NOW);
     }
 
     /// GCodeButton.get_status; None: not a gcode_button
+    #[optimize(size)]
     pub fn gcode_button_status(&self, name: &str) -> Option<PyVal> {
         let short = name.strip_prefix("gcode_button ")?;
         let b = self.opt.buttons.as_ref()?.gbuttons.iter().find(|b| b.c.name == short.split(' ').last().unwrap_or(""))?;
@@ -356,6 +444,7 @@ impl Host {
     }
 
     // GCodeButton.cmd_QUERY_BUTTON
+    #[optimize(size)]
     pub fn cmd_query_button(&mut self, _gcmd: &GCodeCommand) -> CResult {
         let v = self.mux_value.clone().unwrap_or_default();
         let b = self.btn().gbuttons.iter().find(|b| b.c.name == v).ok_or_else(|| crate::gcode::cerr(format!("kiln-host: no gcode_button '{v}'")))?;

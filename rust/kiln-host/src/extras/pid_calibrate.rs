@@ -185,7 +185,7 @@ impl ControlAutoTune {
         let mut cycle_times: Vec<(f64, usize)> =
             (4..self.peaks.len()).map(|pos| (self.peaks[pos].0 - self.peaks[pos - 2].0, pos)).collect();
         // sorted(): tuples by time, then pos
-        cycle_times.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        kiln_py::sort_by(&mut cycle_times, |a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
         let Some(&(_, midpoint_pos)) = cycle_times.get(cycle_times.len() / 2) else {
             return Err(internal("IndexError: list index out of range"));
         };

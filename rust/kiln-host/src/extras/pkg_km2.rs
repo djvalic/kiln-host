@@ -48,9 +48,11 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
 pub fn status(h: &mut Host, name: &str, eventtime: f64) -> Option<Result<PyVal, String>> {
     let _ = eventtime;
     match name {
-        "ad5x_sound" => h.pkg_km2.sound.as_mut().map(|s| Ok(super::ad5x_sound::get_status(s))),
+        // printer.kiln_sound, kiln_nozzle: Kiln's names of the same objects
+        // (Kiln 28457542, 240fc9fc)
+        "ad5x_sound" | "kiln_sound" => h.pkg_km2.sound.as_mut().map(|s| Ok(super::ad5x_sound::get_status(s))),
         "ad5x_config" => h.pkg_km2.config.as_ref().map(|c| Ok(super::ad5x_config::get_status(c))),
-        "ad5x_nozzle" => super::ad5x_nozzle::get_status(h).map(Ok),
+        "ad5x_nozzle" | "kiln_nozzle" => super::ad5x_nozzle::get_status(h).map(Ok),
         _ => None,
     }
 }

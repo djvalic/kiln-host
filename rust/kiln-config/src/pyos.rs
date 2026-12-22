@@ -18,6 +18,19 @@ pub fn split(p: &str) -> (String, String) {
     (head.to_string(), tail.to_string())
 }
 
+/// os.path.splitext (genericpath._splitext: leading dots of the last
+/// component are not an extension)
+pub fn splitext(p: &str) -> (String, String) {
+    let sep = p.rfind('/').map_or(-1, |i| i as isize);
+    if let Some(dot) = p.rfind('.')
+        && dot as isize > sep
+        && p[(sep + 1) as usize..dot].bytes().any(|c| c != b'.')
+    {
+        return (p[..dot].to_string(), p[dot..].to_string());
+    }
+    (p.to_string(), String::new())
+}
+
 /// os.path.dirname
 pub fn dirname(p: &str) -> String {
     split(p).0

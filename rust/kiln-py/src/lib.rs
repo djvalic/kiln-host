@@ -500,6 +500,108 @@ pub fn repr_bytes(b: &[u8]) -> String {
     s
 }
 
+// ---- sorting ----
+//
+// Every slice::sort_by instantiation is its own copy of driftsort (5-12 KB
+// on MIPS each, over 200 KB for kiln-host's sorts). These helpers sort an
+// index list through one instantiation (a dyn comparator), then move the
+// elements: a stable sort's result is unique for a consistent order, so it
+// is the same as slice::sort_by's, and Python's list.sort is stable too.
+// Cold paths only (config load, commands, status); motion and the serial
+// code keep their own sorts.
+
+/// list.sort(key=...) / sorted(): stable, by `cmp`
+pub fn sort_by<T>(v: &mut [T], mut cmp: impl FnMut(&T, &T) -> std::cmp::Ordering) {
+    if v.len() < 2 {
+        return;
+    }
+    let mut idx: Vec<usize> = (0..v.len()).collect();
+    {
+        let s: &[T] = v;
+        sort_indices(&mut idx, &mut |a, b| cmp(&s[a], &s[b]));
+    }
+    permute(v, &idx);
+}
+
+/// sort_by with a key (computed per comparison, as slice::sort_by_key)
+pub fn sort_by_key<T, K: Ord>(v: &mut [T], mut key: impl FnMut(&T) -> K) {
+    sort_by(v, |a, b| key(a).cmp(&key(b)))
+}
+
+/// list.sort() of an Ord type
+pub fn sort<T: Ord>(v: &mut [T]) {
+    sort_by(v, |a, b| a.cmp(b))
+}
+
+/// the one driftsort instantiation: indices by a dyn comparator
+#[inline(never)]
+fn sort_indices(idx: &mut [usize], cmp: &mut dyn FnMut(usize, usize) -> std::cmp::Ordering) {
+    idx.sort_by(|a, b| cmp(*a, *b));
+}
+
+/// v[i] = old v[idx[i]] in place (idx a permutation)
+fn permute<T>(v: &mut [T], idx: &[usize]) {
+    for i in 0..v.len() {
+        // the element for position i started at idx[i]; earlier swaps moved
+        // what sat below i to the position that took it
+        let mut j = idx[i];
+        while j < i {
+            j = idx[j];
+        }
+        v.swap(i, j);
+    }
+}
+
+/// sorted() of floats (list.sort: stable, `<` on floats; no NaN)
+pub fn sort_floats(v: &mut [f64]) {
+    sort_by(v, |a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+}
+
+/// sorted() of (float, float) tuples: by the first, then the second
+pub fn sort_float_pairs(v: &mut [(f64, f64)]) {
+    sort_by(v, |a, b| {
+        a.0.partial_cmp(&b.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
+    });
+}
+
+#[cfg(test)]
+mod sort_tests {
+    use super::*;
+
+    // the same order as slice::sort_by (stable) on random keys with ties
+    #[test]
+    fn same_as_std_stable_sort() {
+        let mut seed: u64 = 12345;
+        let mut next = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as u32
+        };
+        for n in [0usize, 1, 2, 3, 7, 20, 21, 33, 100, 257, 1000] {
+            for _ in 0..20 {
+                let v: Vec<(u32, usize)> = (0..n).map(|i| (next() % 13, i)).collect();
+                let mut a = v.clone();
+                a.sort_by(|x, y| x.0.cmp(&y.0));
+                let mut b = v.clone();
+                sort_by(&mut b, |x, y| x.0.cmp(&y.0));
+                assert_eq!(a, b);
+                let mut c = v.clone();
+                sort_by_key(&mut c, |x| std::cmp::Reverse(x.0));
+                let mut d = v;
+                d.sort_by_key(|x| std::cmp::Reverse(x.0));
+                assert_eq!(c, d);
+            }
+        }
+        let mut s = vec!["b".to_string(), "a".into(), "c".into(), "a".into()];
+        sort(&mut s);
+        assert_eq!(s, ["a", "a", "b", "c"]);
+        let mut f = vec![3.0, -0.0, 1.5, 0.0, -2.0];
+        sort_floats(&mut f);
+        assert_eq!(f.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), [-2.0f64, -0.0, 0.0, 1.5, 3.0].iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+    }
+}
+
 #[cfg(test)]
 mod fmt_e_tests {
     use super::fmt_e;

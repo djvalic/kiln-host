@@ -77,7 +77,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
     let sd_dir = config.get("sd_dir").d("/home/klipper/printer_data/gcodes").val()?.py_str();
     if let Some(dir) = sd_files.as_str().map(str::to_string) {
         let mut files: Vec<_> = std::fs::read_dir(&dir).map_err(|e| kiln_config::Error::internal("OSError", e.to_string()))?.flatten().collect();
-        files.sort_by_key(|f| f.file_name());
+        kiln_py::sort_by_key(&mut files, |f| f.file_name());
         for f in files {
             std::fs::copy(f.path(), std::path::Path::new(&sd_dir).join(f.file_name()))
                 .map_err(|e| kiln_config::Error::internal("OSError", e.to_string()))?;

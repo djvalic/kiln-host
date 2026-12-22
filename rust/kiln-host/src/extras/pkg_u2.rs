@@ -27,6 +27,8 @@ pub struct State {
     pub helper: Option<super::manual_probe::Helper>,
     /// ProbePointsHelper's manual probing (the last one started)
     pub points: Option<super::manual_probe::Points>,
+    /// batch hw: the AutoProbeHelper of MANUAL_METHOD=tap
+    pub auto: Option<super::manual_probe::AutoProbe>,
 }
 
 /// The package's ported commands by name (`Cmd::Ported(name)`); None:

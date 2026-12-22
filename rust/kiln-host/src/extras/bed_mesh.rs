@@ -27,7 +27,7 @@ use kiln_motion::CommandError;
 use kiln_serial::log;
 
 use kiln_config::configfile::ConfigWrapper;
-use kiln_config::modules::probe::{self as sprobe, PrinterProbe};
+use kiln_config::modules::probe::{self as sprobe};
 use super::probe::ProbeResult;
 use kiln_config::printer::{Object, Printer};
 use kiln_config::PyVal as CPyVal;
@@ -1052,12 +1052,11 @@ impl Host {
 
     // BedMeshCalibrate.print_generated_points: one print_func call per item
     fn bed_mesh_generated_points(&mut self, truncate: bool) -> Vec<String> {
+        // probe.get_offsets()[:2] ([probe], a [bltouch], a
+        // [probe_eddy_current]: the probe's runtime object)
         let (mut x_offset, mut y_offset) = (0., 0.);
-        if let Some(o) = self.printer.lookup_object_opt("probe")
-            && let Ok(pr) = o.downcast::<PrinterProbe>()
-        {
-            x_offset = pr.offsets.x_offset;
-            y_offset = pr.offsets.y_offset;
+        if let Some(pr) = &self.pkg_m2.probe {
+            (x_offset, y_offset) = (pr.offsets.0, pr.offsets.1);
         }
         let bm = self.mesh();
         let bm = bm.borrow();
@@ -1937,6 +1936,13 @@ impl Host {
         self.bed_mesh_update_config(gcmd)?;
         // ProbeManager.start_probe: rapid_scan needs a probe_eddy_current
         let helper = self.cal().helper.clone();
+        let method = kiln_config::py::lower(&gcmd.get("METHOD", Some("automatic"))?.unwrap());
+        let can_scan = self.has_probe() && self.probe_name().starts_with("probe_eddy_current");
+        if method == "rapid_scan" && can_scan {
+            let path = super::webhooks_ep::rapid_path(self);
+            let mut g = gcmd.clone();
+            return self.eddy_perform_rapid_scan(&mut g, helper.speed, helper.default_horizontal_move_z, path, |h, positions| h.bed_mesh_probe_finalize(&positions));
+        }
         self.probe_points_start(&helper, true, gcmd, |h, positions| h.bed_mesh_probe_finalize(&positions))
     }
 

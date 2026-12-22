@@ -39,6 +39,7 @@ pub struct PhaseCalc {
 }
 
 impl PhaseCalc {
+    #[optimize(size)]
     fn new(name: &str, phases: Option<i64>) -> PhaseCalc {
         PhaseCalc {
             name: name.to_string(),
@@ -80,6 +81,7 @@ pub struct EndstopPhases {
     pub handlers: Vec<Handler>,
 }
 
+#[optimize(size)]
 fn with_state<R>(p: &Printer, f: impl FnOnce(&mut EndstopPhases) -> R) -> R {
     let m = super::modules(p);
     let mut b = m.borrow_mut();
@@ -87,6 +89,7 @@ fn with_state<R>(p: &Printer, f: impl FnOnce(&mut EndstopPhases) -> R) -> R {
 }
 
 // endstop_phase.load_config (EndstopPhases.__init__)
+#[optimize(size)]
 pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
     let o = sopt::endstop_phases_config(p, config)?;
     load::ported(p, &["ENDSTOP_PHASE_CALIBRATE"])?;
@@ -95,6 +98,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
 }
 
 // endstop_phase.load_config_prefix (EndstopPhase.__init__)
+#[optimize(size)]
 pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
     // its home_rails_end handler comes before load_object("endstop_phase")
     // registers the module's
@@ -121,10 +125,12 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> kiln_confi
 }
 
 impl Host {
+    #[optimize(size)]
     fn ep(&mut self) -> &mut EndstopPhases {
         self.opt.endstop_phase.as_mut().expect("[endstop_phase]")
     }
 
+    #[optimize(size)]
     fn ep_pc(&mut self, r: PcRef) -> &mut PhaseCalc {
         let ep = self.ep();
         match r {
@@ -135,6 +141,7 @@ impl Host {
 
     /// PhaseCalc.lookup_tmc's driver: the first TRINAMIC_DRIVERS type with
     /// a section for the stepper
+    #[optimize(size)]
     fn ep_find_tmc(&self, name: &str) -> Option<usize> {
         for driver in TRINAMIC_DRIVERS {
             let section = format!("{driver} {name}");
@@ -146,12 +153,14 @@ impl Host {
     }
 
     /// tmc.TMCCommandHelper.get_phase_offset
+    #[optimize(size)]
     fn ep_phase_offset(&self, t: usize) -> (Option<i64>, i64) {
         let d = &self.pkg_t.tmc.drivers[t];
         (d.mcu_phase_offset, d.get_phases())
     }
 
     // PhaseCalc.lookup_tmc (EndstopPhases' own trackers)
+    #[optimize(size)]
     fn ep_lookup_tmc(&mut self, mut pc: PhaseCalc) -> PhaseCalc {
         if let Some(t) = self.ep_find_tmc(&pc.name) {
             pc.tmc_module = Some(t);
@@ -166,6 +175,7 @@ impl Host {
     }
 
     // PhaseCalc.calc_phase(stepper, trig_mcu_pos)
+    #[optimize(size)]
     fn ep_calc_phase(&mut self, r: PcRef, trig_mcu_pos: i64) -> Result<i64, kiln_motion::CommandError> {
         let (tmc, name) = {
             let pc = self.ep_pc(r);
@@ -197,6 +207,7 @@ impl Host {
     }
 
     // EndstopPhase.align_endstop(rail)
+    #[optimize(size)]
     fn ep_align_endstop(&self, c: &Config, rail: usize) -> f64 {
         let Some(endstop_phase) = c.endstop_phase.filter(|_| c.endstop_align_zero) else { return 0. };
         // Adjust the endstop position so 0.0 is always at a full step
@@ -210,6 +221,7 @@ impl Host {
     }
 
     // EndstopPhase.get_homed_offset(stepper, trig_mcu_pos)
+    #[optimize(size)]
     fn ep_get_homed_offset(&mut self, i: usize, trig_mcu_pos: i64) -> Result<f64, kiln_motion::CommandError> {
         let phase = self.ep_calc_phase(PcRef::Section(i), trig_mcu_pos)?;
         let c = &mut self.ep().sections[i].0;
@@ -228,6 +240,7 @@ impl Host {
     }
 
     // EndstopPhase.handle_home_rails_end(homing_state, rails)
+    #[optimize(size)]
     fn ep_phase_home_rails_end(&mut self, i: usize, hs: &mut Homing, rails: &[usize]) -> CResult {
         for &rail in rails {
             // rail.get_endstops()[0][0].get_steppers()[0]: the rail's first
@@ -248,6 +261,7 @@ impl Host {
     }
 
     // EndstopPhases.update_stepper(stepper, trig_mcu_pos, is_primary)
+    #[optimize(size)]
     fn ep_update_stepper(&mut self, stepper_name: &str, trig_mcu_pos: i64, is_primary: bool) -> CResult {
         let found = self.ep().tracking.iter().find(|(n, _)| n == stepper_name).map(|(_, r)| *r);
         let r = match found {
@@ -285,6 +299,7 @@ impl Host {
     }
 
     // EndstopPhases.handle_home_rails_end(homing_state, rails)
+    #[optimize(size)]
     fn ep_phases_home_rails_end(&mut self, hs: &mut Homing, rails: &[usize]) -> CResult {
         for &rail in rails {
             let mut is_primary = true;
@@ -300,6 +315,7 @@ impl Host {
 
     /// The homing:home_rails_end handlers of endstop_phase, in klippy's
     /// order (homing.rs's _do_home_rails; a no-op without the module)
+    #[optimize(size)]
     pub fn endstop_phase_home_rails_end(&mut self, hs: &mut Homing, rails: &[usize]) -> CResult {
         let Some(ep) = self.opt.endstop_phase.as_ref() else { return Ok(()) };
         for h in ep.handlers.clone() {
@@ -312,6 +328,7 @@ impl Host {
     }
 
     // EndstopPhases.cmd_ENDSTOP_PHASE_CALIBRATE
+    #[optimize(size)]
     fn ep_cmd_calibrate(&mut self, gcmd: &GCodeCommand) -> CResult {
         let Some(stepper_name) = gcmd.params.get("STEPPER").cloned() else {
             return self.ep_report_stats();
@@ -332,6 +349,7 @@ impl Host {
     }
 
     // EndstopPhases.generate_stats(stepper_name, phase_calc)
+    #[optimize(size)]
     fn ep_generate_stats(&mut self, stepper_name: &str, r: PcRef) -> Result<(i64, i64), kiln_motion::CommandError> {
         let phase_history = self.ep_pc(r).phase_history.clone().unwrap_or_default();
         let wph: Vec<i64> = phase_history.iter().chain(phase_history.iter()).copied().collect();
@@ -362,6 +380,7 @@ impl Host {
     }
 
     // EndstopPhases.report_stats
+    #[optimize(size)]
     fn ep_report_stats(&mut self) -> CResult {
         if self.ep().tracking.is_empty() {
             self.respond_info("No steppers found. (Be sure to home at least once.)", true);
@@ -370,7 +389,7 @@ impl Host {
         // sorted(self.tracking.keys()) (the names are unique)
         let tracking = self.ep().tracking.clone();
         let mut names: Vec<String> = tracking.iter().map(|(n, _)| n.clone()).collect();
-        names.sort();
+        kiln_py::sort(&mut names);
         for stepper_name in names {
             let r = tracking.iter().find(|(n, _)| *n == stepper_name).map(|(_, r)| *r).expect("a tracked stepper");
             if !self.ep_pc(r).is_primary {
@@ -382,6 +401,7 @@ impl Host {
     }
 
     /// EndstopPhases.get_status; None: not the module's object
+    #[optimize(size)]
     pub fn endstop_phase_status(&self, name: &str) -> Option<PyVal> {
         if name != "endstop_phase" {
             return None;
@@ -403,6 +423,7 @@ impl Host {
         Some(PyVal::dict(vec![("last_home", PyVal::Dict(lh))]))
     }
 
+    #[optimize(size)]
     pub fn endstop_phase_command(&mut self, name: &str, gcmd: &mut GCodeCommand) -> Option<CResult> {
         self.opt.endstop_phase.as_ref()?;
         Some(match name {
@@ -414,6 +435,7 @@ impl Host {
 
 /// Homing.get_trigger_position(stepper_name) (a KeyError for a stepper
 /// the homing move didn't track)
+#[optimize(size)]
 fn trigger_position(hs: &Homing, name: &str) -> Result<i64, kiln_motion::CommandError> {
     hs.trigger_mcu_pos
         .iter()
@@ -423,6 +445,7 @@ fn trigger_position(hs: &Homing, name: &str) -> Result<i64, kiln_motion::Command
 }
 
 /// Homing.set_stepper_adjustment(stepper_name, adjustment)
+#[optimize(size)]
 fn set_adjustment(hs: &mut Homing, name: &str, adjustment: f64) {
     match hs.adjust_pos.iter_mut().find(|(n, _)| n == name) {
         Some(e) => e.1 = adjustment,

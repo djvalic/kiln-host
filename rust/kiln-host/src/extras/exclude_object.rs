@@ -202,7 +202,7 @@ impl ExcludeObject {
     fn add_object_definition(&mut self, def: PyVal) {
         self.objects.push(def);
         // sorted(..., key=lambda o: o["name"]) (stable)
-        self.objects.sort_by(|a, b| obj_name(a).cmp(&obj_name(b)));
+        kiln_py::sort_by(&mut self.objects, |a, b| obj_name(a).cmp(&obj_name(b)));
     }
 }
 
@@ -299,7 +299,7 @@ impl Host {
         let mut e = eo.borrow_mut();
         if !e.excluded_objects.iter().any(|n| n == name) {
             e.excluded_objects.push(name.to_string());
-            e.excluded_objects.sort();
+            kiln_py::sort(&mut e.excluded_objects);
         }
     }
 
@@ -310,7 +310,7 @@ impl Host {
         let mut e = eo.borrow_mut();
         if let Some(i) = e.excluded_objects.iter().position(|n| n == name) {
             e.excluded_objects.remove(i);
-            e.excluded_objects.sort();
+            kiln_py::sort(&mut e.excluded_objects);
         }
     }
 

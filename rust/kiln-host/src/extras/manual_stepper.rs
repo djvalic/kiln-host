@@ -63,11 +63,11 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
     }
     let trapq = TrapQ::new();
     b.pending_trapqs.push(trapq.clone());
-    // rail.setup_itersolve('cartesian_stepper_alloc', b'x'); set_trapq
+    // rail.setup_itersolve('cartesian_stepper_alloc', 1., 0., 0.); set_trapq
     {
         let mut w = b.w.borrow_mut();
         for &s in &steppers {
-            w.steppers[s].setup_itersolve(StepperKinematics::cartesian('x'));
+            w.steppers[s].setup_itersolve(StepperKinematics::cartesian([1., 0., 0.]));
         }
         for &s in &steppers {
             w.steppers[s].set_trapq(Some(trapq.clone()));

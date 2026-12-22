@@ -11,9 +11,11 @@
 //! halted steps, and QUERY_PROBE reads 0.
 //!
 //! PROBE_CALIBRATE and ProbePointsHelper's manual probing are stage 7
-//! U2's (manual_probe.rs). Not ported: probe:z_virtual_endstop homing
-//! (M1's "not ported" error). probe:update_results' handler is
-//! axis_twist_compensation's (stage 15).
+//! U2's (manual_probe.rs). Batch hw: probe:z_virtual_endstop homing
+//! (homing.rs's do_home_z_via_probe, through this probe's session), the
+//! bltouch probe (bltouch.rs) and probe_eddy_current's (eddy.rs: the
+//! descend, tap and scan sessions; no PROBE_CALIBRATE). probe:update_results'
+//! handler is axis_twist_compensation's (stage 15).
 
 use kiln_config::configfile::ConfigWrapper;
 use kiln_config::modules::probe as sprobe;
@@ -23,6 +25,7 @@ use kiln_motion::py;
 use kiln_motion::CommandError;
 use kiln_serial::log;
 
+use super::manual_probe::PointsFinalize;
 use crate::gcode::{cerr, CResult};
 use crate::load;
 use crate::printer::Host;
@@ -139,9 +142,9 @@ pub struct ProbeParams {
     pub samples_result: String,
 }
 
-/// ProbeEndstopWrapper.multi
+/// ProbeEndstopWrapper.multi (BLTouchProbe.multi too)
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Multi {
+pub enum Multi {
     Off,
     First,
     On,
@@ -173,6 +176,36 @@ pub struct Probe {
     /// PROBE commands that set last_probe_position (ad5x_envelope tells a
     /// new result from the start value by the object's identity)
     pub probes: u64,
+    /// batch hw: a BLTouch's own state (bltouch.rs; None: [probe])
+    pub blt: Option<super::bltouch::BlTouch>,
+    /// batch hw: a probe_eddy_current's state (eddy.rs)
+    pub eddy: Option<Box<super::eddy::Eddy>>,
+}
+
+// probe_accuracy.load_config (Klipper v0.14): PROBE_ACCURACY runs on
+// printer.lookup_object('probe'): [probe], [bltouch] or
+// [probe_eddy_current NAME] (batch hw), the probes kiln-host has
+pub fn probe_accuracy_load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
+    // the file's sections, not ConfigWrapper.has_section: klippy's
+    // ProbeAccuracy asks for none (the config trace has no such call)
+    let f = &config.fileconfig;
+    let probe = f.has_section("probe") || f.has_section("bltouch")
+        || f.sections().iter().any(|s| s.starts_with("probe_eddy_current "));
+    if !probe {
+        return Err(kiln_config::Error::not_ported("probe_accuracy without a [probe] section"));
+    }
+    let o = (p.registry.shape("probe_accuracy").load_config.unwrap())(p, config)?;
+    load::ported(p, &["PROBE_ACCURACY"])?;
+    Ok(o)
+}
+
+/// probe_accuracy.ProbeAccuracy.get_status: `{'samples': [gcode.Coord((x,
+/// y, z)), ...]}` (Coord's e defaults to 0)
+pub fn accuracy_status(samples: &[[f64; 3]]) -> PyVal {
+    let l = samples.iter()
+        .map(|s| PyVal::Tuple(vec![PyVal::Float(s[0]), PyVal::Float(s[1]), PyVal::Float(s[2]), PyVal::Int(0)]))
+        .collect();
+    PyVal::dict(vec![("samples", PyVal::List(l))])
 }
 
 // probe.PrinterProbe.__init__
@@ -182,24 +215,106 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
     load::ported(p, &["QUERY_PROBE", "PROBE", "PROBE_ACCURACY", "Z_OFFSET_APPLY_PROBE"])?;
     // ProbeCommandHelper.cmd_PROBE_CALIBRATE: manual_probe.rs (stage 7 U2)
     load::ported(p, &["PROBE_CALIBRATE"])?;
+    let m = &pc.mcu_probe;
+    let tpl = |t: &kiln_config::modules::gcode_macro::Template| (t.name.clone(), t.script.clone());
+    let templates = (tpl(&m.activate_gcode), tpl(&m.deactivate_gcode));
+    load_probe_with(p, config, &m.mcu_endstop, &pc.offsets, &pc.params, m.stow_on_each_sample, m.z_min_position, templates, None)?;
+    Ok(c)
+}
+
+/// The probe object of [probe] or (batch hw) [bltouch]: pkg_m2.probe and
+/// its LookupZSteppers and SampleAveragingHelper handlers
+pub fn load_probe(
+    p: &mut Printer,
+    config: &ConfigWrapper,
+    mcu_endstop: &Object,
+    offsets: &sprobe::ProbeOffsets,
+    params: &sprobe::ProbeParams,
+    stow_on_each_sample: bool,
+    z_min_position: f64,
+    blt: Option<super::bltouch::BlTouch>,
+) -> kiln_config::Result<()> {
+    let empty = (String::new(), String::new());
+    load_probe_with(p, config, mcu_endstop, offsets, params, stow_on_each_sample, z_min_position, (empty.clone(), empty), blt)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn load_probe_with(
+    p: &mut Printer,
+    config: &ConfigWrapper,
+    mcu_endstop: &Object,
+    offsets: &sprobe::ProbeOffsets,
+    params: &sprobe::ProbeParams,
+    stow_on_each_sample: bool,
+    z_min_position: f64,
+    templates: ((String, String), (String, String)),
+    blt: Option<super::bltouch::BlTouch>,
+) -> kiln_config::Result<()> {
     let b = load::build(p);
-    {
+    let endstop = {
         let mut b = b.borrow_mut();
         // ProbeEndstopWrapper's setup_pin('endstop') was logged by the shape
         b.sync_steppers(p)?;
-        let endstop = b.endstop_index(&pc.mcu_probe.mcu_endstop)?;
-        let m = &pc.mcu_probe;
-        let tpl = |t: &kiln_config::modules::gcode_macro::Template| (t.name.clone(), t.script.clone());
+        b.endstop_index(mcu_endstop)?
+    };
+    install_probe(p, config, endstop, offsets, params, stow_on_each_sample, z_min_position, templates, blt, None)
+}
+
+/// batch hw: the probe object of a [probe_eddy_current] (eddy.rs): its
+/// MCU_trigger_analog as the endstop
+pub fn load_eddy_probe(
+    p: &mut Printer,
+    config: &ConfigWrapper,
+    endstop: crate::endstop::Endstop,
+    offsets: &sprobe::ProbeOffsets,
+    params: &sprobe::ProbeParams,
+    z_min_position: f64,
+    eddy: Box<super::eddy::Eddy>,
+) -> kiln_config::Result<()> {
+    let b = load::build(p);
+    let e = {
+        let mut b = b.borrow_mut();
+        b.sync_steppers(p)?;
+        b.x.pkg_m1.endstops.push(endstop);
+        b.x.pkg_m1.endstops.len() - 1
+    };
+    let empty = (String::new(), String::new());
+    install_probe(p, config, e, offsets, params, true, z_min_position, (empty.clone(), empty), None, Some(eddy))?;
+    // EddyScanningProbe's gcode:command_error handler (after the two
+    // SampleAveragingHelpers')
+    load::on(p, "gcode:command_error", |h, _| {
+        h.eddy_scan_handle_command_error();
+        Ok(())
+    });
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn install_probe(
+    p: &mut Printer,
+    config: &ConfigWrapper,
+    endstop: usize,
+    offsets: &sprobe::ProbeOffsets,
+    params: &sprobe::ProbeParams,
+    stow_on_each_sample: bool,
+    z_min_position: f64,
+    templates: ((String, String), (String, String)),
+    blt: Option<super::bltouch::BlTouch>,
+    eddy: Option<Box<super::eddy::Eddy>>,
+) -> kiln_config::Result<()> {
+    let b = load::build(p);
+    {
+        let mut b = b.borrow_mut();
         b.x.pkg_m2.probe = Some(Probe {
             name: config.get_name().to_string(),
-            offsets: (pc.offsets.x_offset, pc.offsets.y_offset, pc.offsets.z_offset),
-            config: pc.params.clone(),
+            offsets: (offsets.x_offset, offsets.y_offset, offsets.z_offset),
+            config: params.clone(),
             endstop,
-            stow_on_each_sample: m.stow_on_each_sample,
-            activate_gcode: tpl(&m.activate_gcode),
-            deactivate_gcode: tpl(&m.deactivate_gcode),
+            stow_on_each_sample,
+            activate_gcode: templates.0,
+            deactivate_gcode: templates.1,
             multi: Multi::Off,
-            z_min_position: m.z_min_position,
+            z_min_position,
             descend_results: Vec::new(),
             hw_session: false,
             results: Vec::new(),
@@ -207,6 +322,8 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             last_probe_position: [0.; 3],
             last_z_result: 0.,
             probes: 0,
+            blt,
+            eddy,
         });
     }
     // DescendToEndstopHelper's LookupZSteppers
@@ -216,12 +333,31 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         h.probe_handle_command_error();
         Ok(())
     });
-    Ok(c)
+    Ok(())
 }
 
 impl Host {
     fn probe(&mut self) -> &mut Probe {
         self.pkg_m2.probe.as_mut().expect("probe")
+    }
+
+    /// the probe's MCU endstop (its query_endstop)
+    pub fn probe_endstop(&mut self) -> usize {
+        self.probe().endstop
+    }
+
+    /// the probe's multi state (BLTouchProbe.multi)
+    pub fn probe_multi(&mut self) -> Multi {
+        self.probe().multi
+    }
+
+    pub fn set_probe_multi(&mut self, m: Multi) {
+        self.probe().multi = m;
+    }
+
+    /// DescendToEndstopHelper.descend_until_trigger for bltouch.rs
+    pub fn probe_descend_pub(&mut self, gcmd: &GCodeCommand) -> CResult {
+        self.probe_descend(gcmd)
     }
 
     pub fn has_probe(&self) -> bool {
@@ -242,6 +378,19 @@ impl Host {
     // kinematics' z steppers (TriggerDispatch.add_stepper)
     fn probe_handle_mcu_identify(&mut self) -> kiln_config::Result<()> {
         let e = self.probe().endstop;
+        if let crate::endstop::Endstop::Analog(ta) = &self.pkg_m1.endstops[e] {
+            // PrinterEddyProbe's LookupZSteppers: the trigger dispatch's
+            let ta = ta.clone();
+            let zs: Vec<usize> = self.rails.get(2).map(|r| r.steppers.clone()).unwrap_or_default();
+            for s in zs {
+                let mcu = self.w.borrow().steppers[s].mcu;
+                if mcu != ta.mcu {
+                    return Err(load::not_ported("a probe on another MCU than its z steppers"));
+                }
+                ta.dispatch.add_stepper(mcu, s);
+            }
+            return Ok(());
+        }
         let Ok(es) = self.mcu_endstop(e) else {
             return Err(load::not_ported("a probe pin that is not an MCU endstop"));
         };
@@ -268,6 +417,11 @@ impl Host {
 
     // ProbeParameterHelper.get_probe_params(gcmd)
     pub fn probe_params(&mut self, gcmd: &GCodeCommand) -> Result<ProbeParams, CommandError> {
+        if self.is_eddy()
+            && let Some(p) = self.eddy_probe_params(gcmd)?
+        {
+            return Ok(p);
+        }
         let c = self.probe().config.clone();
         let probe_speed = gcmd.get_float("PROBE_SPEED", Some(Some(c.speed)), Check::above(0.))?.unwrap();
         let lift_speed = gcmd.get_float("LIFT_SPEED", Some(Some(c.lift_speed)), Check::above(0.))?.unwrap();
@@ -313,7 +467,25 @@ impl Host {
 
     // SampleAveragingHelper.start_probe_session (with
     // ProbeEndstopWrapper.start_probe_session)
-    pub fn probe_start_session(&mut self) -> CResult {
+    pub fn probe_start_session(&mut self, gcmd: &GCodeCommand) -> CResult {
+        if self.is_eddy() {
+            // PrinterEddyProbe.start_probe_session
+            let m = Host::eddy_method(gcmd)?;
+            if m == super::eddy::Method::Scan {
+                self.eddy_scan_start(gcmd)?;
+                self.eddy().cur = Some(m);
+                return Ok(());
+            }
+            if self.probe().hw_session {
+                return Err(cerr("Internal probe error - start/end probe session mismatch"));
+            }
+            self.eddy_hw_start(m, gcmd)?;
+            self.eddy().cur = Some(m);
+            let pr = self.probe();
+            pr.hw_session = true;
+            pr.results.clear();
+            return Ok(());
+        }
         if self.probe().hw_session {
             return Err(cerr("Internal probe error - start/end probe session mismatch"));
         }
@@ -330,6 +502,10 @@ impl Host {
     // SampleAveragingHelper.end_probe_session (with
     // ProbeEndstopWrapper.end_probe_session)
     pub fn probe_end_session(&mut self) -> CResult {
+        if self.is_eddy() && self.eddy().cur == Some(super::eddy::Method::Scan) {
+            self.eddy().cur = None;
+            return self.eddy_scan_end();
+        }
         if !self.probe().hw_session {
             return Err(cerr("Internal probe error - start/end probe session mismatch"));
         }
@@ -337,7 +513,16 @@ impl Host {
         pr.results.clear();
         pr.hw_session = false;
         pr.descend_results.clear();
+        if let Some(e) = pr.eddy.as_mut() {
+            // EddyDescend / EddyTap.end_probe_session
+            let m = e.cur.take().expect("an eddy session");
+            self.eddy_hw_end(m);
+            return Ok(());
+        }
         if !pr.stow_on_each_sample {
+            if pr.blt.is_some() {
+                return self.blt_end_session();
+            }
             self.probe_run_template(false)?;
             self.probe().multi = Multi::Off;
         }
@@ -351,7 +536,8 @@ impl Host {
         let speed = self.probe_params(gcmd)?.probe_speed;
         // phoming.check_probe_first_home(gcmd)
         let first_home = gcmd.command == "G28" && gcmd.get_command_parameters().get("HOME_ATTEMPT_NUM").map(String::as_str) == Some("1");
-        let check_movement = !first_home;
+        // a BLTouch's DescendToEndstopHelper: always_check_movement=True
+        let check_movement = self.probe().blt.is_some() || !first_home;
         let e = self.probe().endstop;
         let ppos = self.probing_move(e, &pos, speed, check_movement)?;
         let offsets = self.probe().offsets;
@@ -362,6 +548,17 @@ impl Host {
 
     // ProbeEndstopWrapper.run_probe
     fn probe_hw_run(&mut self, gcmd: &GCodeCommand) -> CResult {
+        if self.is_eddy() {
+            // the eddy session's run_probe and pull_probed_results()[0]
+            let m = self.eddy().cur.expect("an eddy session");
+            let res = self.eddy_hw_run(m, gcmd)?;
+            self.probe().descend_results.push(res);
+            return Ok(());
+        }
+        if self.probe().blt.is_some() {
+            // BLTouchProbe.run_probe
+            return self.blt_run_probe(gcmd);
+        }
         // _probe_prepare
         let m = self.probe().multi;
         if m == Multi::Off || m == Multi::First {
@@ -399,8 +596,10 @@ impl Host {
             Err(e) => return Err(e),
         };
         // Allow axis_twist_compensation to update results
-        // (probe:update_results; [probe] is not a nozzle probe)
-        let epos = self.axis_twist_update(epos)?;
+        // (probe:update_results; [probe] is not a nozzle probe, eddy's
+        // tap session is)
+        let nozzle = self.is_eddy() && self.eddy().cur == Some(super::eddy::Method::Tap);
+        let epos = if nozzle { epos } else { self.axis_twist_update(epos)? };
         // Report results
         if gcmd.command != "G28" {
             self.respond_info(
@@ -418,6 +617,9 @@ impl Host {
 
     // SampleAveragingHelper.run_probe
     pub fn probe_run(&mut self, gcmd: &GCodeCommand) -> CResult {
+        if self.is_eddy() && self.eddy().cur == Some(super::eddy::Method::Scan) {
+            return self.eddy_scan_run();
+        }
         if !self.probe().hw_session {
             return Err(cerr("Internal probe error - start/end probe session mismatch"));
         }
@@ -453,15 +655,26 @@ impl Host {
     }
 
     // SampleAveragingHelper.pull_probed_results
-    pub fn probe_pull_results(&mut self) -> Vec<ProbeResult> {
-        std::mem::take(&mut self.probe().results)
+    pub fn probe_pull_results(&mut self) -> Result<Vec<ProbeResult>, CommandError> {
+        if self.is_eddy() && self.eddy().cur == Some(super::eddy::Method::Scan) {
+            return self.eddy_scan_pull();
+        }
+        Ok(std::mem::take(&mut self.probe().results))
+    }
+
+    /// probe.get_offsets(gcmd) (a probe_eddy_current's METHOD=tap: none)
+    pub fn probe_offsets_of(&mut self, gcmd: &GCodeCommand) -> Result<(f64, f64, f64), CommandError> {
+        if self.is_eddy() {
+            return self.eddy_offsets(Some(gcmd));
+        }
+        Ok(self.probe().offsets)
     }
 
     // probe.run_single_probe
     pub fn run_single_probe(&mut self, gcmd: &GCodeCommand) -> Result<ProbeResult, CommandError> {
-        self.probe_start_session()?;
+        self.probe_start_session(gcmd)?;
         self.probe_run(gcmd)?;
-        let pos = self.probe_pull_results()[0];
+        let pos = self.probe_pull_results()?[0];
         self.probe_end_session()?;
         Ok(pos)
     }
@@ -499,7 +712,8 @@ impl Host {
     }
 
     /// PROBE_ACCURACY
-    // ProbeCommandHelper.cmd_PROBE_ACCURACY
+    // probe_accuracy.ProbeAccuracy.cmd_PROBE_ACCURACY (Klipper v0.14; the
+    // same as ProbeCommandHelper's before, plus the samples kept)
     pub fn cmd_probe_accuracy(&mut self, gcmd: &GCodeCommand) -> CResult {
         let params = self.probe_params(gcmd)?;
         let sample_count = gcmd.get_int("SAMPLES", Some(Some(10)), Check { minval: Some(kiln_motion::gcode::Num::I(1)), ..Check::NONE })?.unwrap();
@@ -524,7 +738,7 @@ impl Host {
         }
         fo.params.insert("SAMPLES".into(), "1".into());
         // Probe bed sample_count times
-        self.probe_start_session()?;
+        self.probe_start_session(&fo)?;
         let mut probe_num = 0;
         while probe_num < sample_count {
             // Probe position
@@ -534,7 +748,7 @@ impl Host {
             let lift_z = self.mh.th.get_position()[2] + params.sample_retract_dist;
             self.toolhead_manual_move(&[Some(start_pos[0]), Some(start_pos[1]), Some(lift_z)], params.lift_speed)?;
         }
-        let positions = self.probe_pull_results();
+        let positions = self.probe_pull_results()?;
         self.probe_end_session()?;
         // Calculate maximum, minimum and average values
         let z: Vec<f64> = positions.iter().map(|p| p.bed_z).collect();
@@ -549,6 +763,8 @@ impl Host {
             deviation_sum += py_pow(p.bed_z - avg_value, 2.)?;
         }
         let sigma = py_pow(deviation_sum / positions.len() as f64, 0.5)?;
+        // Store results
+        self.pkg_m2.accuracy_samples = positions.iter().map(|p| [p.bed_x, p.bed_y, p.bed_z]).collect();
         // Show information
         self.respond_info(
             &format!(
@@ -608,6 +824,18 @@ impl Host {
         gcmd: &GCodeCommand,
         finalize: fn(&mut Host, Vec<ProbeResult>) -> CResult,
     ) -> CResult {
+        self.probe_points_start_r(helper, use_offsets, gcmd, PointsFinalize::Plain(finalize))
+    }
+
+    /// The same with a finalize_callback that can ask for a "retry"
+    /// (batch hw: z_tilt)
+    pub fn probe_points_start_r(
+        &mut self,
+        helper: &sprobe::ProbePoints,
+        use_offsets: bool,
+        gcmd: &GCodeCommand,
+        finalize: PointsFinalize,
+    ) -> CResult {
         self.verify_no_manual_probe()?;
         // Lookup objects
         let method = kiln_config::py::lower(&gcmd.get("METHOD", Some("automatic"))?.unwrap());
@@ -618,22 +846,26 @@ impl Host {
         }
         // Perform automatic probing
         let lift_speed = self.probe_params(gcmd)?.lift_speed;
-        let probe_offsets = self.probe().offsets;
+        let probe_offsets = self.probe_offsets_of(gcmd)?;
         if horizontal_move_z < probe_offsets.2 {
             return Err(cerr("horizontal_move_z can't be less than probe's z_offset"));
         }
-        self.probe_start_session()?;
+        self.probe_start_session(gcmd)?;
         let mut probe_num = 0;
         loop {
             // _raise_tool(not probe_num)
             let speed = if probe_num == 0 { helper.speed } else { lift_speed };
             self.toolhead_manual_move(&[None, None, Some(horizontal_move_z)], speed)?;
             if probe_num >= helper.probe_points.len() {
-                let results = self.probe_pull_results();
+                let results = self.probe_pull_results()?;
                 // _invoke_callback: flush the lookahead queue first
                 self.mh.th.get_last_move_time();
-                finalize(self, results)?;
-                break;
+                let done = finalize.call(self, results, lift_speed)?;
+                if done {
+                    break;
+                }
+                // Caller wants a "retry" - restart probing
+                probe_num = 0;
             }
             // _move_next(probe_num)
             let mut nextpos = helper.probe_points[probe_num].clone();
@@ -654,6 +886,14 @@ impl Host {
 pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CResult> {
     if !h.has_probe() {
         return None;
+    }
+    if let Some(r) = super::bltouch::command(h, name, gcmd) {
+        return Some(r);
+    }
+    if h.is_eddy()
+        && let Some(r) = h.eddy_command(name, gcmd)
+    {
+        return Some(r);
     }
     Some(match name {
         "QUERY_PROBE" => h.cmd_query_probe(),

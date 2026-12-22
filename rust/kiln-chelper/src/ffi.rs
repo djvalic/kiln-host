@@ -43,8 +43,9 @@ pub struct pull_history_steps {
     pub first_clock: u64,
     pub last_clock: u64,
     pub start_position: i64,
+    // u64 since Klipper e6c3e65fd (v0.14): a far flush keeps its interval
+    pub interval: u64,
     pub step_count: c_int,
-    pub interval: c_int,
     pub add: c_int,
 }
 
@@ -139,12 +140,11 @@ unsafe extern "C" {
                              start_time: f64, end_time: f64) -> c_int;
 
     // defs_kin_*
-    pub fn cartesian_stepper_alloc(axis: c_char) -> *mut stepper_kinematics;
-    pub fn generic_cartesian_stepper_alloc(a_x: f64, a_y: f64, a_z: f64) -> *mut stepper_kinematics;
-    pub fn generic_cartesian_stepper_set_coeffs(sk: *mut stepper_kinematics,
-                                                a_x: f64, a_y: f64, a_z: f64);
-    pub fn corexy_stepper_alloc(kind: c_char) -> *mut stepper_kinematics;
-    pub fn corexz_stepper_alloc(kind: c_char) -> *mut stepper_kinematics;
+    // v0.14 (f7e0207c4): one allocator for cartesian, corexy, corexz and
+    // generic cartesian axes, by coefficients
+    pub fn cartesian_stepper_alloc(a_x: f64, a_y: f64, a_z: f64) -> *mut stepper_kinematics;
+    pub fn cartesian_stepper_set_coeffs(sk: *mut stepper_kinematics,
+                                        a_x: f64, a_y: f64, a_z: f64);
     pub fn delta_stepper_alloc(arm2: f64, tower_x: f64, tower_y: f64) -> *mut stepper_kinematics;
     pub fn deltesian_stepper_alloc(arm2: f64, arm_x: f64) -> *mut stepper_kinematics;
     pub fn polar_stepper_alloc(kind: c_char) -> *mut stepper_kinematics;

@@ -140,6 +140,8 @@ pub struct Setup {
     mesh_nozzle: f64,
     heat_timeout: f64,
     patch_center: (f64, f64),
+    /// where the nozzle parks after a patch (Y; Kiln aaa33ba0)
+    patch_park_y: f64,
     patch_size: f64,
     patch_speed: f64,
     patch_start_z: f64,
@@ -290,6 +292,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             mesh_nozzle: f("mesh_nozzle_temp"),
             heat_timeout: f("heat_timeout"),
             patch_center: center,
+            patch_park_y: f("patch_park_y"),
             patch_size: f("patch_size"),
             patch_speed: f("patch_speed"),
             patch_start_z: f("patch_start_z"),
@@ -606,6 +609,8 @@ pub fn get_status(h: &mut Host, eventtime: f64) -> PyVal {
         ("prompt", s.prompt.map_or(PyVal::None, PyVal::str)),
         ("filament", filament.unwrap_or(PyVal::None)),
         ("zoffset_plan", s.zoffset_plan.as_ref().map_or(PyVal::None, Plan::pyval)),
+        // the wizard's steps (Kiln aaa33ba0; the AD5X's are fixed)
+        ("steps", PyVal::List(STEPS.iter().map(|n| PyVal::str(n)).collect())),
     ])
 }
 
@@ -825,7 +830,7 @@ fn handle_control(h: &mut Host, req: &mut WebRequest) -> Result<(), WebErr> {
         };
         let mut params = Vec::new();
         for k in [
-            "material", "extruder", "bed", "keep_bed", "tube", "channel", "heaters", "estimate", "force", "head", "material_1", "material_2", "material_3", "material_4",
+            "material", "extruder", "bed", "keep_bed", "tube", "channel", "heaters", "estimate", "force", "head", "part", "size", "material_1", "material_2", "material_3", "material_4",
         ] {
             let v = get(k, PyVal::None)?;
             if !matches!(v, PyVal::None) {
@@ -1496,6 +1501,14 @@ fn step_selfcheck(h: &mut Host) -> SR<()> {
         add(h, "Nozzle heater", max_ext - t_ext >= nozzle_rise, &format!("+{} C in {} s", py::fmt_f(max_ext - t_ext, 1), py::fmt_f(check_time, 0)), true);
         add(h, "Bed heater", max_bed - t_bed >= bed_rise, &format!("+{} C in {} s", py::fmt_f(max_bed - t_bed, 1), py::fmt_f(check_time, 0)), true);
     }
+    selfcheck_end(h)
+}
+
+// AD5XSetup._selfcheck_end (Kiln PR #125: its own method, which the
+// several-hotend heater test ends with too; that test needs [kiln_tools],
+// not in an AD5X config)
+#[optimize(size)]
+fn selfcheck_end(h: &mut Host) -> SR<()> {
     let s = st(h);
     let failed: Vec<String> = s.checks.iter().filter(|c| !c.ok && c.required).map(|c| c.name.clone()).collect();
     let ok = s.checks.iter().filter(|c| c.ok).count();
@@ -2252,7 +2265,7 @@ fn patch_gcode(h: &mut Host, index: usize) -> SR<Vec<String>> {
     }
     lines.push("G1 E-1 F1800".into());
     lines.push(format!("G1 Z{} F600", f2(hh + 10.)));
-    lines.push(format!("G1 X{} Y{} F12000", f2(s.patch_center.0), f2(215.)));
+    lines.push(format!("G1 X{} Y{} F12000", f2(s.patch_center.0), f2(s.patch_park_y)));
     Ok(lines)
 }
 
@@ -2459,7 +2472,7 @@ fn cmd_save_config(h: &mut Host, prev: &Entry, gcmd: &mut GCodeCommand) -> CResu
             remove_section(h, section);
         }
         let mut names: Vec<&str> = moved.iter().map(|(s, _)| s.as_str()).collect();
-        names.sort();
+        kiln_py::sort(&mut names);
         let base = basename(&st(h).tuning_file);
         let mut msg = format!("{} saved to {base}", names.join(", "));
         let warn = overridden(h, &moved);
@@ -2557,7 +2570,7 @@ fn write_tuning(h: &mut Host, moved: &[(String, Vec<(String, String)>)]) -> SR<(
     for (section, opts) in &sections {
         out.push(format!("[{section}]"));
         let mut kv = opts.clone();
-        kv.sort();
+        kiln_py::sort(&mut kv);
         out.extend(kv.iter().map(|(k, v)| format!("{k}: {v}")));
         out.push(String::new());
     }

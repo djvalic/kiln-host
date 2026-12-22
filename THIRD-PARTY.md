@@ -20,7 +20,7 @@ GNU GPLv3. Each Rust file names the klippy file and function it ports.
 ## Kiln OS (GPLv3)
 
 The Kiln OS modules the port follows (Kiln OS's klippy extras and
-plugins, https://github.com/djvalic/kiln-os) are GPLv3. `data/kiln-extras/`
+plugins, https://github.com/kilnos-labs/kiln-os) are GPLv3. `data/kiln-extras/`
 and `data/plugins/` hold copies of two of them for the tests.
 
 ## Jinja2 (BSD-3-Clause)

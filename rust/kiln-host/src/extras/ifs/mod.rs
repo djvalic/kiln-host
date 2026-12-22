@@ -54,15 +54,17 @@ use kiln_serial::log;
 
 use self::model::{IfsError, LED_GREEN, LED_INTERVAL, LED_RED, MAP_MODES, MAX_CHANNELS, RECONNECT_INTERVAL, REFILL_MATCHES, TUNE_VARS, UNIT_CHANNELS};
 use self::state::ifs;
+use crate::extras::kiln_materials;
 use crate::gcode::{cerr, CResult};
 use crate::load;
 use crate::printer::Host;
 use crate::pyval::PyVal;
 
 /// The commands package I0 ports (the others stay "not ported yet")
-pub const PORTED: [&str; 14] = [
+pub const PORTED: [&str; 17] = [
     "IFS_SEND", "IFS_STATUS", "IFS_SET_CURRENT", "IFS_MAP_TOOL", "IFS_SET_CHANNEL", "IFS_SET_COLOR", "IFS_SET_MATERIAL",
     "IFS_MATERIALS", "IFS_TUNE_RESET", "IFS_SET_FLUSH", "IFS_AUTO_REFILL", "IFS_RUNOUT", "IFS_MAP_MODE", "IFS_LED",
+    "_IFS_HEAT_GUARD", "_IFS_RESUME_CHECK", "IFS_FILE_FIRST_TOOL",
 ];
 
 /// The link to the IFS board: what differs between the IFS on Klipper
@@ -729,9 +731,12 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "IFS_RUNOUT" => refill::cmd_runout(h, gcmd),
         "IFS_LED" => cmd_led(h, gcmd),
         "IFS_MAP_TOOL" => cmd_map_tool(h, gcmd),
+        "IFS_FILE_FIRST_TOOL" => file_scan::cmd_file_first_tool(h, gcmd),
         "IFS_MAP_MODE" => cmd_map_mode(h, gcmd),
         "IFS_SET_FLUSH" => cmd_set_flush(h, gcmd),
         "IFS_TUNE_RESET" => cmd_tune_reset(h),
+        "_IFS_HEAT_GUARD" => run::cmd_heat_guard(h, gcmd),
+        "_IFS_RESUME_CHECK" => run::cmd_resume_check(h, gcmd),
         _ => match TOOL_CMDS.iter().position(|c| *c == name) {
             Some(i) => cmd_tool(h, gcmd, i + UNIT_CHANNELS as usize),
             None => return None,
@@ -846,66 +851,14 @@ fn cmd_set_color(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     h.ifs_save_materials()
 }
 
-const TEXT_RULE: &str = "must be at most 64 printable characters, without \" ' \\ ; or % (text with spaces or # goes in double quotes)";
-
-// IFS.cmd_IFS_SET_MATERIAL: absent = keep, empty = clear, a new TYPE
-// clears the spool's details
+// IFS.cmd_IFS_SET_MATERIAL: kiln_materials.update_material (absent =
+// keep, empty = clear, a new TYPE clears the spool's details)
 #[optimize(size)]
 fn cmd_set_material(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let slot = get_channel(h, gcmd, "SLOT")?;
-    let mtype = param(gcmd, "TYPE");
-    let color = param(gcmd, "COLOR");
-    let temp = param(gcmd, "TEMP");
-    let spool: Vec<Option<String>> = model::SPOOL_FIELDS.iter().map(|f| param(gcmd, &f.to_uppercase())).collect();
-    if mtype.is_none() && color.is_none() && temp.is_none() && spool.iter().all(Option::is_none) {
-        return Err(cerr("IFS_SET_MATERIAL needs TYPE=, COLOR=, TEMP=, SPOOL_ID=, VENDOR=, NAME=, FILAMENT_ID= or BED_TEMP="));
-    }
-    let mut m = ifs(h).materials[(slot - 1) as usize].clone();
-    if let Some(t) = &mtype {
-        match model::parse_material(t) {
-            Ok(p) => model::set_material_type(&mut m, p),
-            Err(()) => return Err(cerr(format!("IFS_SET_MATERIAL: bad TYPE '{t}'"))),
-        }
-    }
-    if let Some(c) = &color {
-        if !kiln_py::strip(c).is_empty() && model::parse_color(c).is_none() {
-            return Err(cerr("IFS_SET_MATERIAL: COLOR must be RRGGBB or RGB hex"));
-        }
-        m.color = model::format_color(c);
-    }
-    if let Some(t) = &temp {
-        let v = if kiln_py::strip(t).is_empty() {
-            0.
-        } else {
-            kiln_py::parse_float(t).map_err(|_| cerr(format!("IFS_SET_MATERIAL: bad TEMP '{t}'")))?
-        };
-        if v != 0. && !(150. <= v && v <= 350.) {
-            return Err(cerr("IFS_SET_MATERIAL: TEMP must be 150-350"));
-        }
-        m.temp = if v != 0. { Some(v) } else { None };
-    }
-    // The spool's details (1.12): stored as sent, empty = clear; with a
-    // new TYPE, set after the type change cleared them
-    for (i, f) in model::SPOOL_FIELDS.iter().enumerate() {
-        let Some(v) = &spool[i] else { continue };
-        let pv = PyVal::str(v);
-        let bad = |what: String| cerr(format!("IFS_SET_MATERIAL: {} {what}", f.to_uppercase()));
-        match *f {
-            "spool_id" => m.spool_id = model::parse_spool_id(&pv).map_err(|_| bad("must be a whole number from 1, no leading zeros".into()))?,
-            "bed_temp" => {
-                m.bed_temp = model::parse_bed_temp(&pv)
-                    .map_err(|_| bad(format!("must be 0-{} (whole degrees or a plain decimal, 0 clears)", model::BED_TEMP_MAX)))?
-            }
-            _ => {
-                let t = model::parse_slot_text(&pv).map_err(|_| bad(TEXT_RULE.into()))?;
-                match *f {
-                    "vendor" => m.vendor = t,
-                    "name" => m.name = t,
-                    _ => m.filament_id = t,
-                }
-            }
-        }
-    }
+    let vals = kiln_materials::material_args(|n| param(gcmd, n));
+    let m = kiln_materials::update_material(&ifs(h).materials[(slot - 1) as usize], &vals, "IFS_SET_MATERIAL", model::BED_TEMP_MAX)
+        .map_err(cerr)?;
     ifs(h).materials[(slot - 1) as usize] = m;
     h.ifs_save_materials()?;
     let s = ifs(h);

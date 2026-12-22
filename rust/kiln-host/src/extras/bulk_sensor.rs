@@ -1,7 +1,8 @@
 //! extras/bulk_sensor.py at the pin (stage 7 accelerometer): BatchBulkHelper
 //! and BatchWebhooksClient (the batch timer, its clients, the API stream),
 //! BulkDataQueue, ClockSyncRegression and FixedFreqReader (sensor_bulk_data
-//! and sensor_bulk_status, "<hhh" samples: the lis2dw's format).
+//! and sensor_bulk_status; "<hhh" samples: the lis2dw's format, "BBBBB":
+//! the adxl345's).
 //!
 //! The helper's callbacks are the owner's (`Owner`: only the lis2dw has
 //! one now, extras/lis2dw.rs). BulkDataQueue's handler runs on the serial
@@ -27,6 +28,18 @@ use crate::pyval::PyVal;
 use crate::webhooks::request::{dict_set, WebRequest};
 use crate::webhooks::{ConnId, WebErr};
 
+/// struct.unpack_from("<hhh") of one sample
+pub fn unpack_hhh(d: &[u8]) -> [i16; 3] {
+    let v = |k: usize| i16::from_le_bytes([d[2 * k], d[2 * k + 1]]);
+    [v(0), v(1), v(2)]
+}
+
+/// struct.unpack_from(">hhh") of one sample (mpu9250, icm20948)
+pub fn unpack_hhh_be(d: &[u8]) -> [i16; 3] {
+    let v = |k: usize| i16::from_be_bytes([d[2 * k], d[2 * k + 1]]);
+    [v(0), v(1), v(2)]
+}
+
 /// bulk_sensor.MAX_BULK_MSG_SIZE
 pub const MAX_BULK_MSG_SIZE: i64 = 51;
 
@@ -37,11 +50,16 @@ pub struct Batch {
     pub data: Vec<[f64; 4]>,
     pub errors: i64,
     pub overflows: i64,
+    /// batch hw: another sensor's dict (TMCStallguardDump's {"data": ..})
+    pub raw: Option<PyVal>,
 }
 
 impl Batch {
     /// The dict as the API sends it
     pub fn to_pyval(&self) -> PyVal {
+        if let Some(r) = &self.raw {
+            return r.clone();
+        }
         let data = self.data.iter().map(|s| PyVal::Tuple(s.iter().map(|&v| PyVal::Float(v)).collect())).collect();
         PyVal::dict(vec![
             ("data", PyVal::List(data)),
@@ -65,6 +83,12 @@ pub enum Client {
     Query(Rc<RefCell<AccelQuery>>),
     /// BatchWebhooksClient.handle_batch
     Web(Rc<WebClient>),
+    /// batch hw: EddyGatherSamples._add_sensor_message (eddy.rs)
+    Gather(Rc<RefCell<super::eddy::Gather>>),
+    /// batch hw: probe_eddy_current's and ldc1612's command clients
+    Collect(Rc<RefCell<super::eddy::Collect>>),
+    /// EddyDriftCompensation.collect_sample's _on_bulk_data_recd
+    Drift(Rc<RefCell<super::hw2_temp::DriftCollect>>),
 }
 
 impl Client {
@@ -72,6 +96,9 @@ impl Client {
         match (self, o) {
             (Client::Query(a), Client::Query(b)) => Rc::ptr_eq(a, b),
             (Client::Web(a), Client::Web(b)) => Rc::ptr_eq(a, b),
+            (Client::Gather(a), Client::Gather(b)) => Rc::ptr_eq(a, b),
+            (Client::Collect(a), Client::Collect(b)) => Rc::ptr_eq(a, b),
+            (Client::Drift(a), Client::Drift(b)) => Rc::ptr_eq(a, b),
             _ => false,
         }
     }
@@ -83,6 +110,10 @@ impl Client {
 pub enum Owner {
     /// pkg_e.accels[i]
     Lis2dw(usize),
+    /// batch hw: TMCStallguardDump of pkg_t.tmc.drivers[i] (tmc_sg.rs)
+    TmcSg(usize),
+    /// batch hw: probe_eddy_current's ldc1612 (eddy.rs)
+    Ldc,
 }
 
 /// bulk_sensor.BatchBulkHelper
@@ -229,7 +260,7 @@ pub struct Status {
     pub possible_overflows: i64,
 }
 
-/// bulk_sensor.FixedFreqReader (unpack "<hhh")
+/// bulk_sensor.FixedFreqReader
 pub struct FixedFreqReader {
     pub clock_sync: ClockSyncRegression,
     pub bytes_per_sample: i64,
@@ -242,9 +273,9 @@ pub struct FixedFreqReader {
 }
 
 impl FixedFreqReader {
-    // FixedFreqReader.__init__(mcu, chip_clock_smooth, "<hhh")
-    pub fn new(chip_clock_smooth: f64) -> FixedFreqReader {
-        let bytes_per_sample = 6;
+    // FixedFreqReader.__init__(mcu, chip_clock_smooth, unpack_fmt): the
+    // format's size ("<hhh": 6, adxl345's "BBBBB": 5)
+    pub fn new(chip_clock_smooth: f64, bytes_per_sample: i64) -> FixedFreqReader {
         FixedFreqReader {
             clock_sync: ClockSyncRegression::new(chip_clock_smooth),
             bytes_per_sample,
@@ -302,8 +333,8 @@ impl FixedFreqReader {
     }
 
     /// pull_samples after its _update_clock: the queued messages as
-    /// (ptime, rx, ry, rz)
-    pub fn samples_of(&mut self, raw_samples: &[(i64, Vec<u8>)], clock_to_print_time: impl Fn(f64) -> f64) -> Result<Vec<(f64, [i16; 3])>, CommandError> {
+    /// (ptime, unpack_from's values: `unpack` of one sample's bytes)
+    pub fn samples_of<T>(&mut self, raw_samples: &[(i64, Vec<u8>)], clock_to_print_time: impl Fn(f64) -> f64, unpack: impl Fn(&[u8]) -> T) -> Result<Vec<(f64, T)>, CommandError> {
         if raw_samples.is_empty() {
             return Ok(Vec::new());
         }
@@ -324,8 +355,7 @@ impl FixedFreqReader {
             for i in 0..data.len() / bps {
                 let ptime = time_base + (msg_cdiff + i as f64) * inv_freq;
                 let o = i * bps;
-                let v = |k: usize| i16::from_le_bytes([data[o + 2 * k], data[o + 2 * k + 1]]);
-                samples.push((ptime, [v(0), v(1), v(2)]));
+                samples.push((ptime, unpack(&data[o..o + bps])));
                 last_i = Some(i as i64);
             }
         }
@@ -347,24 +377,32 @@ impl Host {
     pub fn bulk(&mut self, o: Owner) -> &mut BatchBulk {
         match o {
             Owner::Lis2dw(i) => &mut self.pkg_e.accels[i].bulk,
+            Owner::TmcSg(i) => &mut self.pkg_t.tmc.drivers[i].sg.as_mut().expect("stallguard dump").bulk,
+            Owner::Ldc => &mut self.eddy().ldc.bulk,
         }
     }
 
     fn bulk_start_cb(&mut self, o: Owner) -> Result<(), CommandError> {
         match o {
             Owner::Lis2dw(i) => self.lis2dw_start_measurements(i),
+            Owner::TmcSg(i) => self.sg_start(i),
+            Owner::Ldc => self.ldc_start_measurements(),
         }
     }
 
     fn bulk_stop_cb(&mut self, o: Owner) -> Result<(), CommandError> {
         match o {
             Owner::Lis2dw(i) => self.lis2dw_finish_measurements(i),
+            Owner::TmcSg(i) => self.sg_stop(i),
+            Owner::Ldc => self.ldc_finish_measurements(),
         }
     }
 
     fn bulk_batch_cb(&mut self, o: Owner, eventtime: f64) -> Result<Option<Rc<Batch>>, CommandError> {
         match o {
             Owner::Lis2dw(i) => self.lis2dw_process_batch(i, eventtime),
+            Owner::TmcSg(i) => self.sg_dump(i),
+            Owner::Ldc => self.ldc_process_batch(),
         }
     }
 
@@ -439,6 +477,9 @@ impl Host {
             let res = match &client {
                 Client::Query(q) => q.borrow_mut().handle_batch(&msg),
                 Client::Web(w) => self.web_handle_batch(w, &msg, &mut msg_val),
+                Client::Gather(g) => self.eddy_gather_message(g, &msg)?,
+                Client::Collect(c) => c.borrow_mut().handle_batch(&msg),
+                Client::Drift(d) => self.drift_handle_batch(d, &msg),
             };
             if !res {
                 // This client no longer needs updates - unregister it
@@ -512,7 +553,7 @@ mod tests {
 
     #[test]
     fn reader() {
-        let mut f = FixedFreqReader::new(320.);
+        let mut f = FixedFreqReader::new(320., 6);
         assert_eq!(f.samples_per_block, 8);
         f.clear_duration_filter();
         let st = |clock, ticks, seq, buffered| Status { mcu_clock: clock, query_ticks: ticks, next_sequence: seq, buffered, possible_overflows: 0 };
@@ -525,12 +566,12 @@ mod tests {
         assert_eq!(f.clock_sync, before);
         assert_eq!(f.last_sequence, 40);
         let block: Vec<u8> = (0..8).flat_map(|k: i16| [k * 4, -k * 4, 2048].into_iter().flat_map(|v| v.to_le_bytes())).collect();
-        let s = f.samples_of(&[(38, block.clone()), (39, block)], |c| c / 144e6).unwrap();
+        let s = f.samples_of(&[(38, block.clone()), (39, block)], |c| c / 144e6, unpack_hhh).unwrap();
         assert_eq!(s.len(), 16);
         assert_eq!(s[1].1, [4, -4, 2048]);
         assert_eq!((s[0].0, s[1].0, s[15].0), (0.19172054200541971, 0.1923302981029807, 0.20086688346883433));
         assert_eq!(f.clock_sync.get_clock_translation().unwrap(), (28924831.219512198, 319., 87804.87804878048));
         // no samples in any message: Python's unbound i
-        assert!(f.samples_of(&[(40, Vec::new())], |c| c / 144e6).is_err());
+        assert!(f.samples_of(&[(40, Vec::new())], |c| c / 144e6, unpack_hhh).is_err());
     }
 }

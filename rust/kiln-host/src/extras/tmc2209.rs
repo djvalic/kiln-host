@@ -166,8 +166,10 @@ pub const FIELDS: &[(&str, &[(&str, u32)])] = &[
 /// tmc2208.SignedFields
 pub const SIGNED_FIELDS: &[&str] = &["cur_a", "cur_b", "pwm_scale_auto"];
 
-/// tmc2209.FieldFormatters (tmc2130.py's, updated by tmc2208.py's): the
+/// tmc2209.FieldFormatters (tmc2130.py's, updated by tmc2208.py's; batch
+/// hw: tmc2208.py's are the same keys): the
 /// text for a field's value, None for `str(v)`
+#[optimize(size)]
 pub fn field_formatter(name: &str, v: i64) -> Option<String> {
     let flag = |s: &str| if v != 0 { format!("1({s})") } else { String::new() };
     Some(match name {
@@ -203,7 +205,8 @@ pub fn field_formatter(name: &str, v: i64) -> Option<String> {
 
 /// A config value as set_config_field passes it to set_field (a bool or
 /// an int in the field's range)
-fn field_value(v: &PyVal) -> u32 {
+#[optimize(size)]
+pub(crate) fn field_value(v: &PyVal) -> u32 {
     match v {
         PyVal::Bool(b) => *b as u32,
         PyVal::Int(i) => *i as u32,
@@ -211,19 +214,56 @@ fn field_value(v: &PyVal) -> u32 {
     }
 }
 
+/// A TMC UART driver's tables and differences (tmc2209.py, batch hw:
+/// tmc2208.py)
+pub struct UartSpec {
+    /// the module name (its kiln-config shape)
+    pub module: &'static str,
+    pub registers: &'static [(&'static str, u8)],
+    pub read_registers: &'static [&'static str],
+    pub fields: tmc::Fields,
+    pub signed_fields: &'static [&'static str],
+    /// TMC2209: senddelay, coolstep (tcoolthrs)
+    pub is_2209: bool,
+    /// TMCCommandHelper.setup_register_dump's read_translate
+    pub read_translate: Option<tmc::ReadTranslate>,
+}
+
+/// tmc2209.py's
+pub const SPEC: UartSpec = UartSpec {
+    module: "tmc2209",
+    registers: REGISTERS,
+    read_registers: READ_REGISTERS,
+    fields: FIELDS,
+    signed_fields: SIGNED_FIELDS,
+    is_2209: true,
+    read_translate: None,
+};
+
 // tmc2209.TMC2209.__init__ (load_config_prefix)
+#[optimize(size)]
 pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
-    let o = (p.registry.shape("tmc2209").load_config_prefix.unwrap())(p, config)?;
-    let c = o.downcast_ref::<Tmc2209Config>().expect("tmc2209 shape");
+    load_uart_driver(p, config, &SPEC)
+}
+
+// TMC2209.__init__ or (batch hw) TMC2208.__init__
+#[optimize(size)]
+pub fn load_uart_driver(p: &mut Printer, config: &ConfigWrapper, spec: &UartSpec) -> Result<Object> {
+    // batch hw: TMCVirtualPinHelper's runtime (sensorless homing)
+    p.pins()?.borrow_mut().virtual_endstop_hook = Some(super::tmc_vpin::virtual_endstop_hook);
+    let o = (p.registry.shape(spec.module).load_config_prefix.unwrap())(p, config)?;
+    let c = o.downcast_ref::<Tmc2209Config>().expect("tmc uart shape");
     let section = config.get_name().to_string();
     let name = section.split_whitespace().last().unwrap_or("").to_string();
     // Setup mcu communication
-    let mut fields = FieldHelper::new(FIELDS, SIGNED_FIELDS, field_formatter);
+    let mut fields = FieldHelper::new(spec.fields, spec.signed_fields, field_formatter);
     // Setup fields for UART
     fields.set_field("pdn_disable", 1, None, None);
-    fields.set_field("senddelay", 2, None, None); // Avoid tx errors on shared uart
+    if spec.is_2209 {
+        fields.set_field("senddelay", 2, None, None); // Avoid tx errors on shared uart
+    }
     // tmc2130.TMCCurrentHelper
-    let current = CurrentHelper { sense_resistor: c.sense_resistor, req_hold_current: c.hold_current };
+    let current = CurrentHelper { sense_resistor: c.sense_resistor, req_hold_current: c.hold_current, kind: tmc::CurrentKind::Vsense };
     let (vsense, irun, ihold) = current.calc_current(c.run_current, c.hold_current).map_err(tmc::PyExc::config)?;
     fields.set_field("vsense", vsense as u32, None, None);
     fields.set_field("ihold", ihold, None, None);
@@ -244,17 +284,20 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
     // (no en_pwm_mode field: TMC2208 uses en_spreadcycle)
     fields.set_field("en_spreadcycle", !en_pwm_mode as u32, None, None);
     // TMCVcoolthrsHelper
-    let mut tcoolthrs = 0;
-    if let Some(v) = c.coolstep_threshold {
-        tcoolthrs = config_tstep(&fields, c.coolstep_step_dist, v)?;
+    if spec.is_2209 {
+        let mut tcoolthrs = 0;
+        if let Some(v) = c.coolstep_threshold {
+            tcoolthrs = config_tstep(&fields, c.coolstep_step_dist, v)?;
+        }
+        fields.set_field("tcoolthrs", tcoolthrs, None, None);
     }
-    fields.set_field("tcoolthrs", tcoolthrs, None, None);
     // Allow other registers to be set from the config
     for (f, v) in &c.fields {
         fields.set_field(f, field_value(v), None, None);
     }
-    let mcu_tmc = McuTmcUart::new(&name, REGISTERS, c.instance_id.clone(), c.addr, TMC_FREQUENCY);
-    let tmc = Tmc::new(section, name.clone(), c.stepper_name.clone(), fields, mcu_tmc, current, echeck, READ_REGISTERS);
+    let mcu_tmc = McuTmcUart::new(&name, spec.registers, c.instance_id.clone(), c.addr, TMC_FREQUENCY);
+    let mut tmc = Tmc::new(section, name.clone(), c.stepper_name.clone(), fields, mcu_tmc, current, echeck, spec.read_registers);
+    tmc.read_translate = spec.read_translate;
     // the MCU objects (tmc_uart.py), the runtime state, the handlers
     let b = load::build(p);
     let i = {
@@ -264,6 +307,9 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
         let u = tmc_uart::lookup_uart(&mut b, &c.uart)?;
         let mut tmc = tmc;
         tmc.mcu_tmc.uart = u;
+        let mut tmc = tmc;
+        // TMCCommandHelper.__init__: TMCStallguardDump(config, mcu_tmc)
+        tmc.sg = super::tmc_sg::SgDump::new(&tmc);
         b.x.pkg_t.tmc.drivers.push(tmc);
         i
     };
@@ -284,7 +330,14 @@ pub fn load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
 }
 
 // tmc.TMCtstepHelper with config=..., as the helpers call it at load
+#[optimize(size)]
 fn config_tstep(fields: &FieldHelper, step_dist: Option<f64>, velocity: f64) -> Result<u32> {
+    config_tstep_at(fields, step_dist, velocity, TMC_FREQUENCY)
+}
+
+// the same at a driver's TMC_FREQUENCY (batch hw: the SPI drivers)
+#[optimize(size)]
+pub(crate) fn config_tstep_at(fields: &FieldHelper, step_dist: Option<f64>, velocity: f64, tmc_freq: f64) -> Result<u32> {
     if velocity <= 0. {
         return Ok(0xfffff);
     }
@@ -292,7 +345,7 @@ fn config_tstep(fields: &FieldHelper, step_dist: Option<f64>, velocity: f64) -> 
         return Err(Error::internal("Exception", "kiln-host: tmc step distance missing"));
     };
     let mres = fields.get_field("mres", None, None);
-    tmc::tstep_helper(step_dist, mres, TMC_FREQUENCY, velocity).map_err(tmc::PyExc::config)
+    tmc::tstep_helper(step_dist, mres, tmc_freq, velocity).map_err(tmc::PyExc::config)
 }
 
 #[cfg(test)]
@@ -300,6 +353,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[optimize(size)]
     fn field_to_register_is_the_last() {
         let f = FieldHelper::new(FIELDS, SIGNED_FIELDS, field_formatter);
         // in IOIN@TMC222x, IOIN@TMC220x and tmc2209's IOIN: the last wins

@@ -155,7 +155,7 @@ pub fn soak_seconds(bed: f64, start: f64, calibration: &[(String, PyVal)], per_d
     }
     let mut why = format!("{} s per degree", py::fmt_f(per_degree, 0));
     if !unreadable.is_empty() {
-        unreadable.sort();
+        kiln_py::sort(&mut unreadable);
         why.push_str(&format!("; calibration at {} C has no settle time, BED_SOAK_CALIBRATE again", unreadable.join(", ")));
     }
     Ok((py::min2(rise * per_degree, max_s), why))
@@ -719,7 +719,7 @@ fn cmd_enable(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     }
     let s = sk(h);
     let mut items: Vec<&(String, PyVal)> = s.calibration.iter().collect();
-    items.sort_by(|a, b| a.0.cmp(&b.0));
+    kiln_py::sort_by(&mut items, |a, b| a.0.cmp(&b.0));
     let cal: Vec<String> = items
         .iter()
         .map(|(t, c)| {

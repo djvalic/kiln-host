@@ -130,6 +130,26 @@ const NAMES: &[(&str, &str)] = &[
     ("_debounce_event", "extras.buttons:DebounceButton._debounce_event"),
     ("_sample_pi_temperature", "extras.temperature_host:Temperature_HOST._sample_pi_temperature"),
     ("_temperature_update_event", "extras.temperature_combined:PrinterSensorCombined._temperature_update_event"),
+    // batch hw
+    ("_extruder_pos_update_event", "extras.filament_motion_sensor:EncoderSensor._extruder_pos_update_event"),
+    ("reactor_cb", "extras.led:LEDHelper._check_transmit.<locals>.reactor_cb"),
+    ("_render", "extras.output_pin:PrinterTemplateEvaluator._render"),
+    ("_sample_htu21d", "extras.htu21d:HTU21D._sample_htu21d"),
+    ("_sample_sht3x", "extras.sht3x:SHT3X._sample_sht3x"),
+    ("_sample_aht", "extras.aht10:AHTBase._sample_aht"),
+    ("_sample_lm75", "extras.lm75:LM75._sample_lm75"),
+    ("tsl_extrude_factor_update_event", "extras.tsl1401cl_filament_width_sensor:FilamentWidthSensor.extrude_factor_update_event"),
+    ("hall_extrude_factor_update_event", "extras.hall_filament_width_sensor:HallFilamentWidthSensor.extrude_factor_update_event"),
+    ("_sample_bme280", "extras.bme280:BME280._sample_bme280"),
+    ("_sample_bme680", "extras.bme280:BME280._sample_bme680"),
+    ("_sample_bmp180", "extras.bme280:BME280._sample_bmp180"),
+    ("_sample_bmp388", "extras.bme280:BME280._sample_bmp388"),
+    ("_query_tmc", "extras.tmc:TMCStallguardDump._query_tmc"),
+    ("_wait_for_trigger", "extras.bltouch:BLTouchProbe._wait_for_trigger"),
+    ("AutoProbeHelper.callback", "extras.manual_probe:AutoProbeHelper.callback"),
+    // batch hw2
+    ("_ads_process_sample", "extras.ads1x1x:ADS1X1X_pin._process_sample"),
+    ("_check_kick_next", "extras.temperature_probe:TemperatureProbe._check_kick_next"),
 ];
 
 /// kiln-host's timers klippy has no timer for: the delivery queue's
@@ -214,7 +234,7 @@ fn parse_scenario(text: &str) -> Result<Scenario, String> {
         .and_then(J::as_object)
         .map(|o| o.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
         .unwrap_or_default();
-    sd_files.sort();
+    kiln_py::sort(&mut sd_files);
     let mcus = j
         .get("mcus")
         .and_then(J::as_object)
@@ -225,7 +245,7 @@ fn parse_scenario(text: &str) -> Result<Scenario, String> {
         .and_then(J::as_object)
         .map(|o| o.iter().map(|(k, v)| (k.clone(), v.get("present").and_then(J::as_bool).unwrap_or(true))).collect())
         .unwrap_or_default();
-    ttys.sort();
+    kiln_py::sort(&mut ttys);
     let mut tty = Vec::new();
     for e in j.get("tty").and_then(J::as_array).into_iter().flatten() {
         tty.push((
@@ -519,6 +539,9 @@ struct LoadAio {
     /// the scenario's status objects that exist (klippy: the others are
     /// not loaded yet, no status line during the pause)
     objects: Vec<String>,
+    /// PrinterHeaters' lists as long as they are then (available_heaters,
+    /// _sensors, _monitors; batch hw: a heater's temperature_host)
+    heaters: Option<[usize; 3]>,
 }
 
 /// An aio_executor call during the config load (save_variables' read in
@@ -532,11 +555,15 @@ pub fn load_aio(p: &kiln_config::printer::Printer) {
     }
     let timer_seq = crate::load::build(p).borrow().reactor.timers().iter().map(|t| t.seq()).max().unwrap_or(0);
     let motion_queuing = p.lookup_object_opt("motion_queuing").is_some();
+    let heaters = p.lookup::<kiln_config::modules::heaters::Heaters>("heaters").ok().map(|ph| {
+        let ph = ph.borrow();
+        [ph.available_heaters.len(), ph.available_sensors.len(), ph.available_monitors.len()]
+    });
     with(|s| {
         if s.loading {
             let objects = s.sc.status.iter().filter(|n| p.lookup_object_opt(n).is_some()).cloned().collect();
             let lines = s.pending.len();
-            s.load_aios.push(LoadAio { timer_seq, lines, motion_queuing, objects });
+            s.load_aios.push(LoadAio { timer_seq, lines, motion_queuing, objects, heaters });
         }
     });
 }
@@ -706,12 +733,27 @@ fn deliver_board(h: &mut Host, t: f64, i: usize, name: &str, args: &serde_json::
 
 /// get_status of the scenario's objects when it changed (after_step)
 fn after_step(h: &mut Host, eventtime: f64) {
-    let Some((sc, pause)) = with(|s| (s.sc.clone(), s.in_load_pause.map(|i| s.load_aios[i].objects.clone()))) else { return };
+    let Some((sc, pause, pause_heaters)) = with(|s| (s.sc.clone(), s.in_load_pause.map(|i| s.load_aios[i].objects.clone()), s.in_load_pause.and_then(|i| s.load_aios[i].heaters))) else { return };
     for name in &sc.status {
         if !h.printer.has_object(name) || pause.as_ref().is_some_and(|o| !o.contains(name)) {
             continue;
         }
-        let st = match h.get_status(name, eventtime) {
+        let mut status = h.get_status(name, eventtime);
+        // the heaters' lists as they were at the pause
+        if let (Some(n), "heaters", Some(Ok(PyVal::Dict(items)))) = (pause_heaters, name.as_str(), status.as_mut()) {
+            for (k, v) in items.iter_mut() {
+                let keep = match k {
+                    PyVal::Str(k) if k == "available_heaters" => n[0],
+                    PyVal::Str(k) if k == "available_sensors" => n[1],
+                    PyVal::Str(k) if k == "available_monitors" => n[2],
+                    _ => continue,
+                };
+                if let PyVal::List(l) = v {
+                    l.truncate(keep);
+                }
+            }
+        }
+        let st = match status {
             Some(Ok(v)) => pyval::json_dumps_sorted(&v).unwrap_or_else(|e| format!("?{e}")),
             Some(Err(e)) => format!("?{e}"),
             None => format!("?no status of {name}"),
@@ -816,7 +858,7 @@ fn poll(h: &mut Host, timeout: f64, next_timer: f64, _fds: &[(i32, i16)]) -> Vec
     // the API clients' messages (live_replay.py ApiClient.drain)
     with(|s| {
         let mut order: Vec<usize> = (0..s.api.len()).collect();
-        order.sort_by(|a, b| s.api[*a].name.cmp(&s.api[*b].name));
+        kiln_py::sort_by(&mut order, |a, b| s.api[*a].name.cmp(&s.api[*b].name));
         for k in order {
             api_drain(s, k);
         }
@@ -1025,7 +1067,7 @@ pub fn main(a: Args) -> i32 {
             }
         }
     }
-    mods.sort();
+    kiln_py::sort(&mut mods);
     PLUGIN_MODS.with(|m| *m.borrow_mut() = mods);
     // stage 7: the host devices Kiln's modules open (dev::tty, dev::spawn)
     crate::dev::tty::set_opener(Some(Box::new(tty_open)));
@@ -1210,7 +1252,7 @@ fn register_load_timers(h: &Host) {
         Some(m) if t.name() == "_flush_handler" => (m, 1),
         _ => (t.seq(), 0),
     };
-    ts.sort_by_key(key);
+    kiln_py::sort_by_key(&mut ts, key);
     if let Some(m) = mq
         && let Some(f) = ts.iter().find(|t| t.name() == "_flush_handler").map(|t| t.seq())
     {

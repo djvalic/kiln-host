@@ -61,15 +61,84 @@ pub(super) fn request(h: &mut Host, cmd: &str) -> Result<(), OpError> {
     Ok(())
 }
 
+/// IFS._fault_error's text: "%s: IFS fault%s (stall %d)", the slot
+/// step_channel or st['chan'] (none: no " on slot")
+#[optimize(size)]
+pub(super) fn fault_text(what: &str, step_channel: i64, chan: i128, stall: i128) -> String {
+    // self.step_channel or st.get('chan') or 0
+    let slot = if step_channel != 0 { step_channel as i128 } else { chan };
+    let at = if slot != 0 { format!(" on slot {slot}") } else { String::new() };
+    format!("{what}: IFS fault{at} (stall {stall})")
+}
+
+/// IFS._note_load_retry's console text (Kiln 58d469d7): "IFS: loading
+/// slot %d failed (%s); backing off and trying again (%d of %d)"
+#[optimize(size)]
+pub(super) fn load_retry_text(chan: i64, why: &str, attempt: i64, retries: i64) -> String {
+    format!("IFS: loading slot {chan} failed ({why}); backing off and trying again ({} of {retries})", attempt + 1)
+}
+
+/// IFS._note_load_retry: a load attempt failed and another follows: the
+/// log line, then the same on the console (Kiln 58d469d7)
+#[optimize(size)]
+pub(super) fn note_load_retry(h: &mut Host, chan: i64, why: &str, attempt: i64) {
+    log::info(&format!("ifs: load retry after: {why}"));
+    let msg = load_retry_text(chan, why, attempt, ifs(h).cfg.load_retries);
+    h.respond_info(&msg, true);
+}
+
+/// IFS._fault_error: the IFS reads its fault state (127) where it should
+/// be ready (IfsFault, Kiln 4966a53e)
+#[optimize(size)]
+pub fn fault_error(h: &mut Host, what: &str) -> OpError {
+    let (_, stall) = state_stall(h);
+    let s = ifs(h);
+    let msg = fault_text(what, s.step_channel, s.st("chan").unwrap_or(0), stall);
+    OpError::Fault(IfsError::new(msg, true))
+}
+
+/// What _wait_ready does with one F13 state
+#[derive(Debug, PartialEq)]
+pub(super) enum Ready {
+    Ready,
+    /// IfsFault at once
+    Fault,
+    /// the timeout, else poll again
+    Wait,
+}
+
+/// _wait_ready's test of one status: a fault fails at once except on the
+/// wait right after an F15 (after_reset), where it is the one F15 clears
+#[optimize(size)]
+pub(super) fn ready_step(state: i128, after_reset: bool) -> Ready {
+    if state == STATE_READY as i128 {
+        Ready::Ready
+    } else if state == STATE_FAULT as i128 && !after_reset {
+        Ready::Fault
+    } else {
+        Ready::Wait
+    }
+}
+
 // IFS._wait_ready (serial): F13 every poll_interval until the IFS is
 // ready
 #[optimize(size)]
 pub fn wait_ready(h: &mut Host, timeout: f64, what: &str) -> Result<(), OpError> {
+    wait_ready_ex(h, timeout, what, false)
+}
+
+// IFS._wait_ready(timeout, what, after_reset): a fault (state 127) fails
+// at once, but not on the wait right after an F15 (after_reset), where
+// only the timeout ends it (issue #133)
+#[optimize(size)]
+pub fn wait_ready_ex(h: &mut Host, timeout: f64, what: &str, after_reset: bool) -> Result<(), OpError> {
     let end = h.monotonic() + timeout;
     loop {
         prim::check_stop(h, what)?;
-        if query(h)? == STATE_READY as i128 {
-            return Ok(());
+        match ready_step(query(h)?, after_reset) {
+            Ready::Ready => return Ok(()),
+            Ready::Fault => return Err(fault_error(h, what)),
+            Ready::Wait => {}
         }
         let now = h.monotonic();
         if now >= end {
@@ -80,13 +149,69 @@ pub fn wait_ready(h: &mut Host, timeout: f64, what: &str) -> Result<(), OpError>
     }
 }
 
+/// The select's steps on the link (Host; a recording stand-in in the
+/// tests)
+pub(super) trait SelectLink {
+    /// self._track("selecting", "selecting", chan)
+    fn track(&mut self, chan: i64);
+    /// self._command(cmd)
+    fn command(&mut self, cmd: &str) -> Result<(), OpError>;
+    /// self._request(cmd)
+    fn request(&mut self, cmd: &str) -> Result<(), OpError>;
+    /// self._wait_ready(self.select_timeout, what, after_reset)
+    fn wait(&mut self, what: &str, after_reset: bool) -> Result<(), OpError>;
+    /// logging.info(msg)
+    fn info(&mut self, msg: &str);
+}
+
+impl SelectLink for Host {
+    #[optimize(size)]
+    fn track(&mut self, chan: i64) {
+        prim::track(self, Some("selecting"), Some("selecting"), Some(chan));
+    }
+    #[optimize(size)]
+    fn command(&mut self, cmd: &str) -> Result<(), OpError> {
+        command(self, cmd)
+    }
+    #[optimize(size)]
+    fn request(&mut self, cmd: &str) -> Result<(), OpError> {
+        request(self, cmd)
+    }
+    #[optimize(size)]
+    fn wait(&mut self, what: &str, after_reset: bool) -> Result<(), OpError> {
+        let t = ifs(self).cfg.select_timeout;
+        wait_ready_ex(self, t, what, after_reset)
+    }
+    #[optimize(size)]
+    fn info(&mut self, msg: &str) {
+        log::info(msg);
+    }
+}
+
+// IFS._select (serial): a select that faults gets F15 and one more try
+// (the selector only moves, nothing is fed); a second fault is the error
+#[optimize(size)]
+pub(super) fn select_on<L: SelectLink>(l: &mut L, chan: i64) -> Result<(), OpError> {
+    l.track(chan);
+    let what = format!("select channel {chan}");
+    l.command(&fcode::select(chan))?;
+    match l.wait(&what, false) {
+        Err(OpError::Fault(e)) => {
+            l.info(&format!("ifs: {}, F15 and one more try", e.msg));
+            l.request(fcode::RESET)?;
+            l.wait(&what, true)?;
+            l.track(chan);
+            l.command(&fcode::select(chan))?;
+            l.wait(&what, false)
+        }
+        r => r,
+    }
+}
+
 // IFS._select (serial)
 #[optimize(size)]
 pub fn select(h: &mut Host, chan: i64) -> Result<(), OpError> {
-    prim::track(h, Some("selecting"), Some("selecting"), Some(chan));
-    command(h, &fcode::select(chan))?;
-    let t = ifs(h).cfg.select_timeout;
-    wait_ready(h, t, &format!("select channel {chan}"))
+    select_on(h, chan)
 }
 
 // IFS._release (serial), after its _track
@@ -117,6 +242,7 @@ pub fn unload_start(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<
 pub fn feed_until_head(h: &mut Host, chan: i64, length: f64, speed: f64, what: &str, start: f64) -> Result<bool, OpError> {
     let cmd = ifs(h).feed_cmd(chan, length, speed);
     command(h, &cmd)?;
+    ifs(h).load_fed = true;
     let (lt, pi, sp, st) = {
         let c = &ifs(h).cfg;
         (c.load_timeout, c.poll_interval, c.sensor_poll, c.select_timeout)
@@ -243,6 +369,7 @@ pub fn load(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<(), OpEr
             }
             let cmd = ifs(h).feed_cmd(chan, length, speed);
             command(h, &cmd)?;
+            ifs(h).load_fed = true;
             wait_loaded(h, chan)
         })();
         match r {
@@ -252,7 +379,7 @@ pub fn load(h: &mut Host, chan: i64, length: f64, speed: f64) -> Result<(), OpEr
                     return Err(e);
                 }
                 // Stock recovery: reset, back the strand off, try again
-                log::info(&format!("ifs: load retry after: {}", e.ifs().unwrap().msg));
+                note_load_retry(h, chan, &e.ifs().unwrap().msg, attempt);
                 prim::track(h, Some("unloading"), Some("unloading"), Some(chan));
                 request(h, fcode::RESET)?;
                 let (b, u, ut) = {
@@ -284,4 +411,130 @@ pub fn push(h: &mut Host, chan: i64, length: f64) -> Result<(), OpError> {
     kiln_motion::toolhead::wait_moves(h);
     wait_ready(h, lt, &format!("purge push channel {chan}"))?;
     request(h, fcode::STOP)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // test_ifs.py "#133: select fault twice: 'IFS fault on slot 2' at
+    // once": IFS._fault_error's text, the slot step_channel or the status's
+    // chan, none without either
+    #[test]
+    #[optimize(size)]
+    fn fault_text_as_python() {
+        assert_eq!(fault_text("select channel 2", 2, 4, 2), "select channel 2: IFS fault on slot 2 (stall 2)");
+        assert_eq!(fault_text("release channel 3", 0, 3, 0), "release channel 3: IFS fault on slot 3 (stall 0)");
+        assert_eq!(fault_text("eject channel 1", 0, 0, 8), "eject channel 1: IFS fault (stall 8)");
+    }
+
+    // _note_load_retry's console line: attempt counted from 1, of
+    // load_retries (Kiln 58d469d7)
+    #[test]
+    #[optimize(size)]
+    fn load_retry_text_as_python() {
+        assert_eq!(load_retry_text(2, "load channel 2: timed out", 0, 3),
+                   "IFS: loading slot 2 failed (load channel 2: timed out); backing off and trying again (1 of 3)");
+        assert_eq!(load_retry_text(4, "x", 2, 3), "IFS: loading slot 4 failed (x); backing off and trying again (3 of 3)");
+    }
+
+    // _wait_ready: ready ends it, a fault fails at once, except right after
+    // F15 (after_reset); any other state waits
+    #[test]
+    #[optimize(size)]
+    fn ready_step_as_python() {
+        assert_eq!(ready_step(STATE_READY as i128, false), Ready::Ready);
+        assert_eq!(ready_step(STATE_READY as i128, true), Ready::Ready);
+        assert_eq!(ready_step(STATE_FAULT as i128, false), Ready::Fault);
+        assert_eq!(ready_step(STATE_FAULT as i128, true), Ready::Wait);
+        assert_eq!(ready_step(STATE_HOMING as i128, false), Ready::Wait);
+        assert_eq!(ready_step(10, false), Ready::Wait);
+    }
+
+    /// A select's link: each wait's answer in turn, what was sent
+    struct Link {
+        waits: Vec<Result<(), OpError>>,
+        log: Vec<String>,
+    }
+
+    impl SelectLink for Link {
+        #[optimize(size)]
+        fn track(&mut self, chan: i64) {
+            self.log.push(format!("track {chan}"));
+        }
+        #[optimize(size)]
+        fn command(&mut self, cmd: &str) -> Result<(), OpError> {
+            self.log.push(format!("command {cmd}"));
+            Ok(())
+        }
+        #[optimize(size)]
+        fn request(&mut self, cmd: &str) -> Result<(), OpError> {
+            self.log.push(format!("request {cmd}"));
+            Ok(())
+        }
+        #[optimize(size)]
+        fn wait(&mut self, what: &str, after_reset: bool) -> Result<(), OpError> {
+            self.log.push(format!("wait {what} {after_reset}"));
+            self.waits.remove(0)
+        }
+        #[optimize(size)]
+        fn info(&mut self, msg: &str) {
+            self.log.push(format!("info {msg}"));
+        }
+    }
+
+    #[optimize(size)]
+    fn fault(slot: i64) -> Result<(), OpError> {
+        Err(OpError::Fault(IfsError::new(fault_text(&format!("select channel {slot}"), slot, 0, 2), true)))
+    }
+
+    #[optimize(size)]
+    fn select_with(waits: Vec<Result<(), OpError>>) -> (Result<(), OpError>, Vec<String>) {
+        let mut l = Link { waits, log: Vec::new() };
+        let r = select_on(&mut l, 2);
+        assert!(l.waits.is_empty(), "waits left: {:?}", l.log);
+        (r, l.log)
+    }
+
+    // test_ifs.py "#133: select fault once: F15, F24 again, selected" and
+    // "select fault twice": F24, a fault, F15 and its wait (after_reset),
+    // F24 again; a second fault is the error; a timeout or a plain IfsError
+    // is not retried
+    #[test]
+    #[optimize(size)]
+    fn select_retry_as_python() {
+        let (r, log) = select_with(vec![Ok(())]);
+        assert!(r.is_ok());
+        assert_eq!(log, ["track 2", "command F24 C2", "wait select channel 2 false"]);
+        let (r, log) = select_with(vec![fault(2), Ok(()), Ok(())]);
+        assert!(r.is_ok());
+        assert_eq!(
+            log,
+            [
+                "track 2",
+                "command F24 C2",
+                "wait select channel 2 false",
+                "info ifs: select channel 2: IFS fault on slot 2 (stall 2), F15 and one more try",
+                "request F15",
+                "wait select channel 2 true",
+                "track 2",
+                "command F24 C2",
+                "wait select channel 2 false",
+            ]
+        );
+        let (r, log) = select_with(vec![fault(2), Ok(()), fault(2)]);
+        match r {
+            Err(OpError::Fault(e)) => assert_eq!(e.msg, "select channel 2: IFS fault on slot 2 (stall 2)"),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(log.iter().filter(|l| *l == "command F24 C2").count(), 2);
+        let timeout = || Err(OpError::Ifs(IfsError::new("select channel 2 timed out (state 1, stall 0)", true)));
+        let (r, log) = select_with(vec![timeout()]);
+        assert!(matches!(r, Err(OpError::Ifs(_))));
+        assert_eq!(log.len(), 3);
+        // the wait after F15 failing ends it (no third F24)
+        let (r, log) = select_with(vec![fault(2), timeout()]);
+        assert!(matches!(r, Err(OpError::Ifs(_))));
+        assert_eq!(log.last().map(String::as_str), Some("wait select channel 2 true"));
+    }
 }

@@ -130,7 +130,7 @@ mod tests {
     use super::*;
 
     fn batch(t0: f64, n: usize) -> Rc<Batch> {
-        Rc::new(Batch { data: (0..n).map(|k| [t0 + k as f64 * 0.1, k as f64, 0., 1.]).collect(), errors: 0, overflows: 0 })
+        Rc::new(Batch { data: (0..n).map(|k| [t0 + k as f64 * 0.1, k as f64, 0., 1.]).collect(), errors: 0, overflows: 0 , raw: None })
     }
 
     // AccelQueryHelper: the window filter (a sample before the start is

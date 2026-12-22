@@ -40,6 +40,11 @@ opt-level = "s"
 [profile.release.package.kiln-agent]
 opt-level = "s"
 
+# the config shapes: config load, the connect checks and klippy's event
+# lists, run once at start (the runtime's paths are kiln-host's, at 3)
+[profile.release.package.kiln-config]
+opt-level = "s"
+
 # The same code with line tables, for symbolised panics and addr2line:
 # cargo build --profile release-dbg (output in target/.../release-dbg)
 [profile.release-dbg]

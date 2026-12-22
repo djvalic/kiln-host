@@ -10,10 +10,9 @@
 //! its ZeroDivisionError / math domain errors). spi_temperature's
 //! MAX6675, MAX31855, MAX31856 and MAX31865 are made here (bus.py's
 //! MCU_SPI_from_config, stage 17); the I2C sensors (BME280, HTU21D,
-//! SHT3X, AHT1X..3X, LM75) register, but creating one is "not ported".
+//! SHT3X, AHT1X..3X, LM75) and DS18B20 are hw.rs's (batch hw).
 //! heater_generic is setup_heater on its section (stage 17).
 
-use super::core::get_printer_mcu;
 use super::heaters_tables::{RESISTANCE_SENSORS, VOLTAGE_SENSORS};
 use crate::configfile::{Choices, ConfigWrapper};
 use crate::error::{Error, Result};
@@ -28,7 +27,7 @@ use std::rc::Rc;
 pub const KELVIN_TO_CELSIUS: f64 = -273.15;
 
 /// The sensor types of the I2C and 1-wire sensor modules (their factory
-/// names): no runtime in kiln-host yet
+/// names; ported in batch hw, modules/hw.rs)
 const BME280: &[&str] = &["BME280"];
 const DS18B20: &[&str] = &["DS18B20"];
 const HTU21D: &[&str] = &["SI7013", "SI7020", "SI7021", "SHT21", "HTU21D"];
@@ -37,14 +36,14 @@ const AHT10: &[&str] = &["AHT10", "AHT1X", "AHT2X", "AHT3X"];
 const LM75: &[&str] = &["LM75"];
 
 /// `kiln-host --unported`'s sensor types: refused wherever they are used
+/// (none since batch hw)
 pub fn unported_sensor_types() -> Vec<&'static str> {
-    let mut v: Vec<&str> = [BME280, DS18B20, HTU21D, SHT3X, AHT10, LM75].concat();
-    v.sort();
-    v
+    Vec::new()
 }
 
-/// ... and those refused only as a heater's sensor (stage 12, decision 2)
-pub const UNPORTED_HEATER_SENSOR_TYPES: &[&str] = &["temperature_combined", "temperature_host"];
+/// ... and those refused only as a heater's sensor (stage 12, decision 2;
+/// none since batch hw: temperature_host and temperature_combined run)
+pub const UNPORTED_HEATER_SENSOR_TYPES: &[&str] = &[];
 
 pub fn register(r: &mut Registry) {
     use super::{lc, lcp};
@@ -181,6 +180,8 @@ pub enum Convert {
     Combined { sensor_list: Vec<String>, max_deviation: f64, method: String },
     /// spi_temperature: the chip and its SPI bus
     Spi(SpiParams),
+    /// the I2C and 1-wire sensors (batch hw, modules/hw.rs)
+    Bus(super::hw::BusSensor),
     None,
 }
 
@@ -290,7 +291,7 @@ impl Sensor {
                 zdiv(r, pullup + r)
             }
             Convert::Spi(sp) => Ok(sp.calc_adc(temp)? as f64),
-            Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } => Ok(0.0),
+            Convert::None | Convert::Mcu { .. } | Convert::Host { .. } | Convert::Combined { .. } | Convert::Bus(_) => Ok(0.0),
         }
     }
 }
@@ -306,7 +307,7 @@ impl LinearInterpolate {
     // LinearInterpolate.__init__: Err is its ValueError text
     fn new(samples: &[(f64, f64)]) -> std::result::Result<Self, String> {
         let mut s = samples.to_vec();
-        s.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        kiln_py::sort_by(&mut s, |a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
         let (mut keys, mut slopes): (Vec<f64>, Vec<(f64, f64)>) = (Vec::new(), Vec::new());
         let mut last: Option<(f64, f64)> = None;
         for (key, value) in s {
@@ -458,9 +459,9 @@ fn create_sensor(p: &mut Printer, config: &ConfigWrapper, sensor_type: &str, f: 
         Factory::Mcu => temperature_mcu(p, config),
         Factory::Host => temperature_host(p, config),
         Factory::Combined => temperature_combined(p, config),
-        Factory::Ds18b20 => ds18b20(p, config),
+        Factory::Ds18b20 => super::hw::ds18b20(p, config),
         Factory::Spi(chip) => spi_temperature(p, config, chip),
-        Factory::Bus(kind) => Err(Error::not_ported(&format!("temperature sensor type '{sensor_type}' ({kind}, bus.py)"))),
+        Factory::Bus(kind) => super::hw::bus_sensor(p, config, sensor_type, kind),
     }
 }
 
@@ -560,11 +561,16 @@ fn temperature_host(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
     let name = last_word(config.get_name());
     let path = config.get("sensor_path").d("/sys/class/thermal/thermal_zone0/temp").s()?;
     p.add_object(&format!("temperature_host {name}"), Rc::new(()))?;
+    let mut runtime = None;
     if !p.start_args.contains_key("debugoutput") {
         // the file opens in the executor: a missing file is no error here
+        // (a host's hook opens it)
         p.load_object(config, "aio_executor")?;
+        if let Some(h) = pheaters(p)?.borrow().hooks {
+            runtime = (h.host_sensor)(p, config, &name, &path)?;
+        }
     }
-    Ok(Sensor { name: config.get_name().into(), sensor_type: "temperature_host".into(), sensor_pin: None, report_time_delta: 1.0, convert: Convert::Host { path }, runtime: None })
+    Ok(Sensor { name: config.get_name().into(), sensor_type: "temperature_host".into(), sensor_pin: None, report_time_delta: 1.0, convert: Convert::Host { path }, runtime })
 }
 
 // temperature_combined.PrinterSensorCombined.__init__
@@ -614,13 +620,6 @@ fn temperature_combined(p: &mut Printer, config: &ConfigWrapper) -> Result<Senso
 }
 
 // ds18b20.DS18B20.__init__
-fn ds18b20(p: &mut Printer, config: &ConfigWrapper) -> Result<Sensor> {
-    config.get("serial_no").s()?;
-    let report_time = config.getfloat("ds18_report_time").d(3.0).minval(1.0).f()?;
-    let mcu = config.get("sensor_mcu").s()?;
-    get_printer_mcu(p, &mcu)?;
-    Ok(Sensor { name: config.get_name().into(), sensor_type: "DS18B20".into(), sensor_pin: None, report_time_delta: report_time, convert: Convert::None, runtime: None })
-}
 
 /// Whether klippy's object `name` has a status with 'temperature' (None:
 /// no get_status), for temperature_combined's connect check: heaters,
@@ -679,6 +678,18 @@ pub struct Hooks {
     /// the MCU_SPI with the chip's config_cmd sent, the thermocouple oid
     /// and its config callback (kept in Sensor.runtime)
     pub spi_sensor: fn(&mut Printer, &ConfigWrapper, &SpiParams) -> Result<Option<Object>>,
+    /// the I2C and 1-wire sensors' __init__ (batch hw): MCU_I2C made
+    /// (or DS18B20's oid), the timers and connect handlers
+    pub bus_sensor: fn(&mut Printer, &ConfigWrapper, &super::hw::BusSensor) -> Result<Option<Object>>,
+    /// temperature_host.Temperature_HOST.__init__ after aio_executor's
+    /// load (batch hw): the sample timer, the file opened (its error),
+    /// kept in Sensor.runtime; (config, name, sensor_path)
+    pub host_sensor: fn(&mut Printer, &ConfigWrapper, &str, &str) -> Result<Option<Object>>,
+}
+
+/// The hooks a host set (None: kiln-config alone)
+pub fn hooks(p: &Printer) -> Result<Option<Hooks>> {
+    Ok(pheaters(p)?.borrow().hooks)
 }
 
 // Hooks::setup_pin, when a host set the hooks
@@ -947,7 +958,7 @@ fn thermistor_load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Res
             let t3 = config.getfloat("temperature3").minval(KELVIN_TO_CELSIUS).f()?;
             let r3 = config.getfloat("resistance3").minval(0.).f()?;
             let mut v = [(t1, r1), (t2, r2), (t3, r3)];
-            v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            kiln_py::sort_by(&mut v, |a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             ThermistorParams::Three { t1: v[0].0, r1: v[0].1, t2: v[1].0, r2: v[1].1, t3: v[2].0, r3: v[2].1 }
         }
     };

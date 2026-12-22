@@ -7,10 +7,10 @@
 //! METHOD=manual, or no probe). Stage 7 package U2.
 //!
 //! The helper's state is pkg_u2's (one helper at a time: a second one
-//! fails verify_no_manual_probe while ACCEPT is registered). Not ported:
-//! AutoProbeHelper (MANUAL_METHOD other than "manual" needs a registered
-//! manual method: only probe_eddy_current registers one, so it fails with
-//! "Not supported manual method" as in klippy) and delta printers'
+//! fails verify_no_manual_probe while ACCEPT is registered). Batch hw:
+//! AutoProbeHelper (MANUAL_METHOD=tap, the method a probe_eddy_current
+//! registers: eddy.rs; any other method, or "tap" without one, is
+//! klippy's "Not supported manual method"). Not ported: delta printers'
 //! Z_OFFSET_APPLY_ENDSTOP (kiln-host has no delta kinematics).
 
 use kiln_config::configfile::ConfigWrapper;
@@ -44,6 +44,18 @@ pub enum Finalize {
     Points,
     /// stage 15: axis_twist_compensation's Calibrater callback (is_end)
     AxisTwist(bool),
+    /// batch hw: EddyCalibrationTool.post_manual_probe (eddy.rs)
+    EddyCalibrate,
+    /// TemperatureProbe._manual_probe_finalize of pkg_hw2.tps[i]
+    /// (hw2_tprobe.rs)
+    TempProbe(usize),
+}
+
+/// manual_probe.AutoProbeHelper (batch hw: the "tap" method)
+pub struct AutoProbe {
+    gcmd: GCodeCommand,
+    pos: Option<ProbeResult>,
+    finalize: Finalize,
 }
 
 /// manual_probe.ManualProbeHelper
@@ -56,12 +68,32 @@ pub struct Helper {
     start_position: Vec<f64>,
 }
 
+/// ProbePointsHelper's finalize_callback: one that never asks for a
+/// "retry", or (batch hw: z_tilt) one that can (Ok(false)) and reads
+/// get_lift_speed()
+#[derive(Clone, Copy)]
+pub enum PointsFinalize {
+    Plain(fn(&mut Host, Vec<ProbeResult>) -> CResult),
+    Retry(fn(&mut Host, Vec<ProbeResult>, f64) -> Result<bool, kiln_motion::CommandError>),
+}
+
+impl PointsFinalize {
+    /// _invoke_callback's result: done (true) or "retry"
+    #[optimize(size)]
+    pub fn call(self, h: &mut Host, results: Vec<ProbeResult>, lift_speed: f64) -> Result<bool, kiln_motion::CommandError> {
+        match self {
+            PointsFinalize::Plain(f) => f(h, results).map(|_| true),
+            PointsFinalize::Retry(f) => f(h, results, lift_speed),
+        }
+    }
+}
+
 /// ProbePointsHelper's manual probing state (manual_results), with the
 /// helper's config and its finalize_callback
 pub struct Points {
     helper: sprobe::ProbePoints,
     use_offsets: bool,
-    finalize: fn(&mut Host, Vec<ProbeResult>) -> CResult,
+    finalize: PointsFinalize,
     horizontal_move_z: f64,
     manual_results: Vec<ProbeResult>,
 }
@@ -71,6 +103,7 @@ pub struct Points {
 pub type Status = Option<(f64, Option<f64>, Option<f64>)>;
 
 // manual_probe.load_config (ManualProbe.__init__)
+#[optimize(size)]
 pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Result<Object> {
     let o = (p.registry.shape("manual_probe").load_config.unwrap())(p, config)?;
     load::ported(p, &["MANUAL_PROBE"])?;
@@ -82,6 +115,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
 }
 
 /// ManualProbe.get_status
+#[optimize(size)]
 pub fn status(st: &Status) -> PyVal {
     let opt = |v: Option<f64>| v.map(PyVal::Float).unwrap_or(PyVal::None);
     let (active, z, lower, upper) = match *st {
@@ -92,12 +126,14 @@ pub fn status(st: &Status) -> PyVal {
 }
 
 /// bisect.bisect_left(pp, z)
+#[optimize(size)]
 fn bisect_left(pp: &[f64], z: f64) -> usize {
     pp.partition_point(|&v| v < z)
 }
 
 /// report_z_status's lower and upper neighbours of z_pos in the tested
 /// positions (indexes into pp)
+#[optimize(size)]
 fn neighbours(pp: &[f64], z_pos: f64) -> (Option<f64>, Option<f64>) {
     let mut next_pos = bisect_left(pp, z_pos);
     let prev_pos = next_pos as isize - 1;
@@ -111,6 +147,7 @@ fn neighbours(pp: &[f64], z_pos: f64) -> (Option<f64>, Option<f64>) {
 
 /// cmd_TESTZ's next position from the Z request (after z_pos was
 /// inserted at insert_pos); None: a number (gcmd.get_float("Z"))
+#[optimize(size)]
 fn bisect_target(pp: &[f64], insert_pos: usize, z_pos: f64, req: &str) -> Option<f64> {
     if req == "+" || req == "++" {
         let mut check_z = 9999999999999.9;
@@ -143,12 +180,14 @@ const HELPER_COMMANDS: [(&str, Option<&str>); 4] = [
 ];
 
 impl Host {
+    #[optimize(size)]
     fn mp_helper(&mut self) -> &mut Helper {
         self.pkg_u2.helper.as_mut().expect("a manual probe helper")
     }
 
     /// gcode.register_command(cmd, handler, desc) at run time
-    fn mp_register(&mut self, cmd: &'static str, desc: Option<&str>) -> CResult {
+    #[optimize(size)]
+    pub(crate) fn mp_register(&mut self, cmd: &'static str, desc: Option<&str>) -> CResult {
         let sh = self.printer.shared.clone();
         self.printer.gcode.register_command(&sh, cmd, false, false).map_err(|e| internal(e.msg))?;
         self.printer.gcode.set_handler(cmd, Cmd::Ported(cmd)).map_err(|e| internal(e.msg))?;
@@ -159,7 +198,8 @@ impl Host {
     }
 
     /// gcode.register_command(cmd, None)
-    fn mp_unregister(&mut self, cmd: &str) {
+    #[optimize(size)]
+    pub(crate) fn mp_unregister(&mut self, cmd: &str) {
         let sh = self.printer.shared.clone();
         // removing never fails
         let _ = self.printer.gcode.register_command(&sh, cmd, true, false);
@@ -168,6 +208,7 @@ impl Host {
     // manual_probe.verify_no_manual_probe (register_command('ACCEPT',
     // 'dummy') fails while a helper has it; then ACCEPT is removed again:
     // nothing changes)
+    #[optimize(size)]
     pub fn verify_no_manual_probe(&mut self) -> CResult {
         if self.printer.gcode.ready.contains("ACCEPT") {
             return Err(cerr("Already in a manual Z probe. Use ABORT to abort it."));
@@ -176,15 +217,23 @@ impl Host {
     }
 
     // ManualProbeHelper.__init__
+    #[optimize(size)]
     pub fn manual_probe_helper(&mut self, gcmd: &GCodeCommand, finalize: Finalize) -> CResult {
         let speed = gcmd.get_float("SPEED", Some(Some(5.)), Check::NONE)?.unwrap();
         // Register commands
         self.verify_no_manual_probe()?;
         let method = gcmd.get("MANUAL_METHOD", Some("manual"))?.unwrap();
         if method != "manual" {
-            // ManualProbe.get_manual_method: no manual method registered
-            // (probe_eddy_current's "tap" only)
-            return Err(cerr("Not supported manual method"));
+            // ManualProbe.get_manual_method: probe_eddy_current's "tap"
+            if method != "tap" || !self.is_eddy() {
+                return Err(cerr("Not supported manual method"));
+            }
+            // AutoProbeHelper.__init__ and reactor.register_callback
+            self.pkg_u2.auto = Some(AutoProbe { gcmd: gcmd.clone(), pos: None, finalize });
+            self.mp_register("NEXT", None)?;
+            self.mp_register("ACCEPT", None)?;
+            self.reactor.register_callback("AutoProbeHelper.callback", |h: &mut Host, _| h.mp_auto_callback(), kiln_reactor::NOW);
+            return Ok(());
         }
         self.pkg_u2.helper = Some(Helper {
             finalize,
@@ -204,6 +253,7 @@ impl Host {
     }
 
     // ManualProbeHelper.get_kinematics_pos
+    #[optimize(size)]
     fn mp_get_kinematics_pos(&mut self) -> Result<[f64; 3], kiln_motion::CommandError> {
         let toolhead_pos = self.mh.th.get_position();
         if self.mp_helper().last_toolhead_pos.as_ref() == Some(&toolhead_pos) {
@@ -228,6 +278,7 @@ impl Host {
     }
 
     // ManualProbeHelper.move_z
+    #[optimize(size)]
     fn mp_move_z(&mut self, z_pos: f64) -> CResult {
         let curpos = self.mh.th.get_position();
         let speed = self.mp_helper().speed;
@@ -246,6 +297,7 @@ impl Host {
     }
 
     // ManualProbeHelper.report_z_status
+    #[optimize(size)]
     fn mp_report_z_status(&mut self, warn_no_change: bool, prev_pos: f64) -> CResult {
         // Get position
         let kin_pos = self.mp_get_kinematics_pos()?;
@@ -264,6 +316,7 @@ impl Host {
     }
 
     // ManualProbeHelper.cmd_ACCEPT (NEXT too)
+    #[optimize(size)]
     fn mp_cmd_accept(&mut self) -> CResult {
         let pos = self.mh.th.get_position();
         let start_pos = self.mp_helper().start_position.clone();
@@ -275,6 +328,7 @@ impl Host {
     }
 
     // ManualProbeHelper.cmd_TESTZ
+    #[optimize(size)]
     fn mp_cmd_testz(&mut self, gcmd: &GCodeCommand) -> CResult {
         // Store current position for later reference
         let kin_pos = self.mp_get_kinematics_pos()?;
@@ -295,7 +349,38 @@ impl Host {
         self.mp_report_z_status(next_z_pos != z_pos, z_pos)
     }
 
+    // AutoProbeHelper.callback (errors were reported by run_script)
+    #[optimize(size)]
+    fn mp_auto_callback(&mut self) {
+        for cmd in ["NEXT", "ACCEPT"] {
+            if let Err(e) = self.run_script(cmd)
+                && crate::gcode::is_internal(&e)
+            {
+                super::lis2dw::unhandled(&e);
+            }
+        }
+    }
+
+    // AutoProbeHelper.cmd_next
+    #[optimize(size)]
+    fn mp_auto_next(&mut self) -> CResult {
+        self.mp_unregister("NEXT");
+        let gcmd = self.pkg_u2.auto.as_ref().expect("an AutoProbeHelper").gcmd.clone();
+        let pos = self.eddy_manual_probe_via_tap(&gcmd)?;
+        self.pkg_u2.auto.as_mut().expect("an AutoProbeHelper").pos = Some(pos);
+        Ok(())
+    }
+
+    // AutoProbeHelper.cmd_accept
+    #[optimize(size)]
+    fn mp_auto_accept(&mut self) -> CResult {
+        self.mp_unregister("ACCEPT");
+        let a = self.pkg_u2.auto.take().expect("an AutoProbeHelper");
+        self.mp_call_finalize(a.finalize, a.pos)
+    }
+
     // ManualProbeHelper.finalize
+    #[optimize(size)]
     fn mp_finalize(&mut self, success: bool) -> CResult {
         self.pkg_u2.status = None;
         for (cmd, _) in HELPER_COMMANDS {
@@ -307,16 +392,25 @@ impl Host {
             mpresult = Some(create_probe_result(&kin_pos, (0., 0., 0.)));
         }
         let finalize = self.pkg_u2.helper.take().expect("a manual probe helper").finalize;
+        self.mp_call_finalize(finalize, mpresult)
+    }
+
+    /// The helper's finalize_callback(mpresult)
+    #[optimize(size)]
+    fn mp_call_finalize(&mut self, finalize: Finalize, mpresult: Option<ProbeResult>) -> CResult {
         match finalize {
             Finalize::ManualProbe => self.mp_manual_probe_finalize(mpresult),
             Finalize::ZEndstop => self.mp_z_endstop_finalize(mpresult),
             Finalize::ProbeCalibrate(ppos, offsets) => self.mp_probe_calibrate_finalize(mpresult, ppos, offsets),
             Finalize::Points => self.mp_points_finalize(mpresult),
             Finalize::AxisTwist(is_end) => self.at_manual_probe_callback(mpresult, is_end),
+            Finalize::EddyCalibrate => self.eddy_post_manual_probe(mpresult),
+            Finalize::TempProbe(i) => self.tp_manual_probe_finalize(i, mpresult),
         }
     }
 
     /// The manual_probe object's config (its shape)
+    #[optimize(size)]
     fn mp_object(&self) -> (Option<f64>, Option<String>) {
         let o = self.printer.lookup_object_opt("manual_probe");
         let mp = o.as_ref().and_then(|o| o.downcast_ref::<sprobe::ManualProbe>());
@@ -324,6 +418,7 @@ impl Host {
     }
 
     // ManualProbe.manual_probe_finalize
+    #[optimize(size)]
     fn mp_manual_probe_finalize(&mut self, mpresult: Option<ProbeResult>) -> CResult {
         if let Some(r) = mpresult {
             self.respond_info(&format!("Z position is {}", py::fmt_f(r.bed_z, 3)), true);
@@ -332,6 +427,7 @@ impl Host {
     }
 
     // ManualProbe.z_endstop_finalize
+    #[optimize(size)]
     fn mp_z_endstop_finalize(&mut self, mpresult: Option<ProbeResult>) -> CResult {
         let Some(r) = mpresult else { return Ok(()) };
         let (Some(endstop), Some(name)) = self.mp_object() else { return Ok(()) };
@@ -348,6 +444,7 @@ impl Host {
     }
 
     // ManualProbe.cmd_Z_OFFSET_APPLY_ENDSTOP
+    #[optimize(size)]
     fn mp_cmd_z_offset_apply_endstop(&mut self) -> CResult {
         let offset = self.mh.gm.homing_position[2];
         let (Some(endstop), Some(name)) = self.mp_object() else { return Ok(()) };
@@ -368,6 +465,7 @@ impl Host {
     }
 
     // ProbeCommandHelper.cmd_PROBE_CALIBRATE
+    #[optimize(size)]
     fn mp_cmd_probe_calibrate(&mut self, gcmd: &GCodeCommand) -> CResult {
         self.verify_no_manual_probe()?;
         let params = self.probe_params(gcmd)?;
@@ -383,11 +481,12 @@ impl Host {
         curpos[1] = ppos.bed_y;
         self.toolhead_manual_move(&coord(&curpos), params.probe_speed)?;
         // Start manual probe
-        let offsets = self.probe_offsets();
+        let offsets = self.probe_offsets_of(gcmd)?;
         self.manual_probe_helper(gcmd, Finalize::ProbeCalibrate(ppos, offsets))
     }
 
     // ProbeCommandHelper.probe_calibrate_finalize
+    #[optimize(size)]
     fn mp_probe_calibrate_finalize(&mut self, mpresult: Option<ProbeResult>, ppos: ProbeResult, offsets: (f64, f64, f64)) -> CResult {
         let Some(r) = mpresult else { return Ok(()) };
         let z_offset = offsets.2 - r.bed_z + ppos.bed_z;
@@ -406,12 +505,13 @@ impl Host {
     /// ProbePointsHelper.start_probe's manual branch (after its
     /// verify_no_manual_probe and HORIZONTAL_MOVE_Z): lift_speed is the
     /// helper's speed, probe_offsets (0, 0, 0)
+    #[optimize(size)]
     pub fn probe_points_manual(
         &mut self,
         helper: &sprobe::ProbePoints,
         use_offsets: bool,
         horizontal_move_z: f64,
-        finalize: fn(&mut Host, Vec<ProbeResult>) -> CResult,
+        finalize: PointsFinalize,
     ) -> CResult {
         self.pkg_u2.points =
             Some(Points { helper: helper.clone(), use_offsets, finalize, horizontal_move_z, manual_results: Vec::new() });
@@ -419,20 +519,26 @@ impl Host {
     }
 
     // ProbePointsHelper._manual_probe_start
+    #[optimize(size)]
     fn mp_points_start(&mut self) -> CResult {
         let pt = self.pkg_u2.points.as_ref().expect("manual probe points");
         // _raise_tool(not manual_results): lift_speed is speed here
         let (hmz, speed) = (pt.horizontal_move_z, pt.helper.speed);
         self.toolhead_manual_move(&[None, None, Some(hmz)], speed)?;
         let pt = self.pkg_u2.points.as_ref().unwrap();
-        let n = pt.manual_results.len();
+        let mut n = pt.manual_results.len();
         if n >= pt.helper.probe_points.len() {
-            // _invoke_callback: flush the lookahead queue first (kiln-host's
-            // finalize callbacks never ask for a "retry")
+            // _invoke_callback: flush the lookahead queue first
             let (finalize, results) = (pt.finalize, pt.manual_results.clone());
             self.mh.th.get_last_move_time();
-            return finalize(self, results);
+            if finalize.call(self, results, speed)? {
+                return Ok(());
+            }
+            // Caller wants a "retry" - clear results and restart probing
+            self.pkg_u2.points.as_mut().unwrap().manual_results.clear();
+            n = 0;
         }
+        let pt = self.pkg_u2.points.as_ref().unwrap();
         // _move_next(len(manual_results)): probe_offsets are (0, 0, 0)
         let mut nextpos = pt.helper.probe_points[n].clone();
         if pt.use_offsets {
@@ -446,6 +552,7 @@ impl Host {
     }
 
     // ProbePointsHelper._manual_probe_finalize
+    #[optimize(size)]
     fn mp_points_finalize(&mut self, mpresult: Option<ProbeResult>) -> CResult {
         let Some(r) = mpresult else { return Ok(()) };
         self.pkg_u2.points.as_mut().expect("manual probe points").manual_results.push(r);
@@ -454,6 +561,7 @@ impl Host {
 }
 
 /// manual_probe's commands and the helper's (pkg_u2::command)
+#[optimize(size)]
 pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CResult> {
     Some(match name {
         // ManualProbe.cmd_MANUAL_PROBE, cmd_Z_ENDSTOP_CALIBRATE
@@ -461,6 +569,8 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "Z_ENDSTOP_CALIBRATE" => h.manual_probe_helper(gcmd, Finalize::ZEndstop),
         "Z_OFFSET_APPLY_ENDSTOP" => h.mp_cmd_z_offset_apply_endstop(),
         "PROBE_CALIBRATE" => h.mp_cmd_probe_calibrate(gcmd),
+        "NEXT" if h.pkg_u2.auto.is_some() => h.mp_auto_next(),
+        "ACCEPT" if h.pkg_u2.auto.is_some() => h.mp_auto_accept(),
         "ACCEPT" | "NEXT" if h.pkg_u2.helper.is_some() => h.mp_cmd_accept(),
         // ManualProbeHelper.cmd_ABORT
         "ABORT" if h.pkg_u2.helper.is_some() => h.mp_finalize(false),
@@ -475,6 +585,7 @@ mod tests {
 
     // ManualProbe.reset_status / report_z_status: keys in klippy's order
     #[test]
+    #[optimize(size)]
     fn status_shape() {
         let j = crate::pyval::json_dumps_compact(&status(&None)).unwrap();
         assert_eq!(j, "{\"is_active\":false,\"z_position\":null,\"z_position_lower\":null,\"z_position_upper\":null}");
@@ -485,6 +596,7 @@ mod tests {
     // report_z_status and cmd_TESTZ's bisection, against values printed
     // by CPython with manual_probe.py's code
     #[test]
+    #[optimize(size)]
     fn bisection_as_python() {
         let pp = [-0.1, 0.2, 0.5];
         assert_eq!(neighbours(&pp, 0.2), (Some(-0.1), Some(0.5)));

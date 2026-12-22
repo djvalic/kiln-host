@@ -206,7 +206,7 @@ impl Handler {
         if result.len() < BACKUP_COUNT {
             return Vec::new();
         }
-        result.sort();
+        kiln_py::sort(&mut result);
         result.truncate(result.len() - BACKUP_COUNT);
         result
     }
@@ -428,7 +428,7 @@ mod tests {
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .filter(|n| n.starts_with("klippy.log."))
             .collect();
-        left.sort();
+        kiln_py::sort(&mut left);
         assert_eq!(left.len(), 6, "{left:?}");
         assert!(left.contains(&"klippy.log.notadate".to_string()));
         assert!(!left.contains(&"klippy.log.2026-11-01".to_string()));

@@ -108,7 +108,7 @@ impl TmcUartBitbang {
 }
 
 // tmc_uart.lookup_tmc_uart_bitbang: (instance_id, addr, mcu_uart)
-fn lookup_tmc_uart_bitbang(p: &mut Printer, config: &ConfigWrapper, max_addr: i64) -> Result<(Option<Vec<bool>>, i64, Rc<TmcUartBitbang>)> {
+pub(crate) fn lookup_tmc_uart_bitbang(p: &mut Printer, config: &ConfigWrapper, max_addr: i64) -> Result<(Option<Vec<bool>>, i64, Rc<TmcUartBitbang>)> {
     let uart_pin = config.get("uart_pin").s()?;
     let rx = p.lookup_pin(&uart_pin, false, true, Some("tmc_uart_rx"))?;
     let tx = match config.get("tx_pin").none().os()? {
@@ -149,6 +149,10 @@ pub struct TmcVirtualPin {
     pins: Rc<RefCell<PrinterPins>>,
     shared: Rc<Shared>,
     pub diag_pin: Option<String>,
+    /// the driver's section (batch hw: its host runtime)
+    section: String,
+    /// diag_pin_field ("diag0_stall", "diag1_stall"; None on a TMC2209)
+    diag_pin_field: Option<&'static str>,
 }
 
 impl PinChip for TmcVirtualPin {
@@ -168,15 +172,33 @@ impl PinChip for TmcVirtualPin {
         let _ = &self.shared;
         pp.chip.setup_pin("endstop", &pp)
     }
+
+    // the homing:homing_move_begin/_end handlers setup_pin registers
+    fn after_setup(&self, p: &mut Printer, obj: &Object) -> Result<()> {
+        let hook = self.pins.borrow().virtual_endstop_hook;
+        match hook {
+            Some(f) => f(p, &self.section, self.diag_pin_field, obj),
+            None => Ok(()),
+        }
+    }
 }
 
-// tmc.TMCVirtualPinHelper.__init__ (TMC2209: no diag0/diag1 fields)
-fn tmc_virtual_pin_helper(p: &mut Printer, config: &ConfigWrapper) -> Result<()> {
-    let diag_pin = config.get("diag_pin").none().os()?;
+// tmc.TMCVirtualPinHelper.__init__ (TMC2209: no diag0/diag1 fields;
+// batch hw: the SPI drivers have them)
+pub(crate) fn tmc_virtual_pin_helper(p: &mut Printer, config: &ConfigWrapper, has_diag0: bool) -> Result<()> {
+    let (diag_pin, diag_pin_field) = if has_diag0 {
+        match config.get("diag0_pin").none().os()? {
+            // config.get('diag0_pin') read again, without a default
+            Some(_) => (Some(config.get("diag0_pin").s()?), Some("diag0_stall")),
+            None => (config.get("diag1_pin").none().os()?, Some("diag1_stall")),
+        }
+    } else {
+        (config.get("diag_pin").none().os()?, None)
+    };
     let parts: Vec<&str> = config.get_name().split(crate::py::isspace).filter(|s| !s.is_empty()).collect();
     let name = format!("{}_{}", parts[0], parts[parts.len() - 1]);
     let pins = p.pins()?;
-    let chip = Rc::new(TmcVirtualPin { pins: pins.clone(), shared: p.shared.clone(), diag_pin });
+    let chip = Rc::new(TmcVirtualPin { pins: pins.clone(), shared: p.shared.clone(), diag_pin, section: config.get_name().to_string(), diag_pin_field });
     pins.borrow_mut().register_chip(&p.shared, &name, chip)
 }
 
@@ -191,13 +213,13 @@ fn tmc_current_helper(config: &ConfigWrapper) -> Result<(f64, f64, f64)> {
     Ok((run_current, hold_current, sense_resistor))
 }
 
-fn stepper_name_of(config: &ConfigWrapper) -> String {
+pub(crate) fn stepper_name_of(config: &ConfigWrapper) -> String {
     let parts: Vec<&str> = config.get_name().split(crate::py::isspace).filter(|s| !s.is_empty()).collect();
     parts[1..].join(" ")
 }
 
 // tmc.TMCMicrostepHelper: the mres and interpolate values
-fn tmc_microstep_helper(config: &ConfigWrapper) -> Result<(i64, bool)> {
+pub(crate) fn tmc_microstep_helper(config: &ConfigWrapper) -> Result<(i64, bool)> {
     let stepper_name = stepper_name_of(config);
     if !config.has_section(&stepper_name) {
         return Err(Error::config(format!(
@@ -213,7 +235,7 @@ fn tmc_microstep_helper(config: &ConfigWrapper) -> Result<(i64, bool)> {
 
 // tmc.TMCtstepHelper (config path): its config reads; the step_dist
 // (None: velocity <= 0, no reads)
-fn tmc_tstep_helper(config: &ConfigWrapper, velocity: f64) -> Result<Option<f64>> {
+pub(crate) fn tmc_tstep_helper(config: &ConfigWrapper, velocity: f64) -> Result<Option<f64>> {
     if velocity <= 0.0 {
         return Ok(None);
     }
@@ -251,10 +273,30 @@ const TMC2209_CONFIG_FIELDS: &[(&str, i64, i64)] = &[
     ("sgthrs", 0, 255),
 ];
 
+/// batch hw: the TMC2208's config fields (tmc2208.py's order; the masks
+/// are tmc2209's)
+const TMC2208_CONFIG_FIELDS: &[(&str, i64, i64)] = &[
+    ("multistep_filt", 1, 1),
+    ("toff", 3, 15),
+    ("hstrt", 5, 7),
+    ("hend", 0, 15),
+    ("tbl", 2, 3),
+    ("iholddelay", 8, 15),
+    ("pwm_ofs", 36, 255),
+    ("pwm_grad", 14, 255),
+    ("pwm_freq", 1, 3),
+    ("pwm_autoscale", 1, 1),
+    ("pwm_autograd", 1, 1),
+    ("freewheel", 0, 3),
+    ("pwm_reg", 8, 15),
+    ("pwm_lim", 12, 15),
+    ("tpowerdown", 20, 255),
+];
+
 /// Fields whose tmc2209.py default is True (passed as a bool, not 1).
 const BOOL_TRUE_DEFAULTS: &[&str] = &["multistep_filt", "pwm_autoscale", "pwm_autograd"];
 
-/// tmc2209.TMC2209
+/// tmc2209.TMC2209 (batch hw: also tmc2208.TMC2208)
 pub struct Tmc2209 {
     pub stepper_name: String,
     pub instance_id: Option<Vec<bool>>,
@@ -278,9 +320,22 @@ pub struct Tmc2209 {
 
 // tmc2209.TMC2209.__init__
 pub fn tmc2209_load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    tmc_uart_load(p, config, true)
+}
+
+// batch hw: tmc2208.TMC2208.__init__ (no address, no diag pin, no
+// coolstep, its own config fields)
+pub fn tmc2208_load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    tmc_uart_load(p, config, false)
+}
+
+// TMC2209.__init__ (is_2209) or TMC2208.__init__
+fn tmc_uart_load(p: &mut Printer, config: &ConfigWrapper, is_2209: bool) -> Result<Object> {
     // MCU_TMC_uart
-    let (instance_id, addr, uart) = lookup_tmc_uart_bitbang(p, config, 3)?;
-    tmc_virtual_pin_helper(p, config)?;
+    let (instance_id, addr, uart) = lookup_tmc_uart_bitbang(p, config, if is_2209 { 3 } else { 0 })?;
+    if is_2209 {
+        tmc_virtual_pin_helper(p, config, false)?;
+    }
     let (run_current, hold_current, sense_resistor) = tmc_current_helper(config)?;
     // TMCCommandHelper
     let name = config.get_name().split(crate::py::isspace).filter(|s| !s.is_empty()).last().unwrap_or("").to_string();
@@ -300,14 +355,18 @@ pub fn tmc2209_load_config_prefix(p: &mut Printer, config: &ConfigWrapper) -> Re
         stealthchop_step_dist = tmc_tstep_helper(config, v)?;
     }
     // TMCVcoolthrsHelper
-    let coolstep_threshold = config.getfloat("coolstep_threshold").none().minval(0.0).of()?;
+    let mut coolstep_threshold = None;
     let mut coolstep_step_dist = None;
-    if let Some(v) = coolstep_threshold {
-        coolstep_step_dist = tmc_tstep_helper(config, v)?;
+    if is_2209 {
+        coolstep_threshold = config.getfloat("coolstep_threshold").none().minval(0.0).of()?;
+        if let Some(v) = coolstep_threshold {
+            coolstep_step_dist = tmc_tstep_helper(config, v)?;
+        }
     }
     // FieldHelper.set_config_field for each field
     let mut fields = Vec::new();
-    for (f, default, maxval) in TMC2209_CONFIG_FIELDS {
+    let config_fields = if is_2209 { TMC2209_CONFIG_FIELDS } else { TMC2208_CONFIG_FIELDS };
+    for (f, default, maxval) in config_fields {
         let config_name = format!("driver_{}", f.to_uppercase());
         let v = if *maxval == 1 {
             let d: PyVal = if BOOL_TRUE_DEFAULTS.contains(f) { PyVal::Bool(*default != 0) } else { PyVal::Int(*default) };

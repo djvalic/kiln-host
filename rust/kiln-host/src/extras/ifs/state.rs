@@ -8,6 +8,7 @@ use kiln_config::modules::gcode_macro::Template;
 use kiln_config::modules::kiln_ifs::Ifs as IfsShape;
 
 use super::model::{self, Material, MAP_MODES, MAX_CHANNELS, MAX_SLOTS, REFILL_MATCHES, SAVED_SOURCES, UNIT_CHANNELS};
+use crate::extras::kiln_materials::{load_material, saved_text};
 use crate::gcode::{cerr, CResult};
 use crate::printer::Host;
 use crate::pyval::{self, PyVal};
@@ -202,6 +203,10 @@ pub struct Ifs {
     /// the timer that switches it back on after the last one
     pub runout_holds: i64,
     pub runout_timer: Option<kiln_reactor::Timer<Host>>,
+    /// resume_needs: the slot a swap or load that failed in a print was
+    /// loading; RESUME (_IFS_RESUME_CHECK) is refused until it is in the
+    /// toolhead (issue #133). 0 none
+    pub resume_needs: i64,
     pub version: Option<String>,
     /// channel_count in F13 (a splitter), None absent
     pub board_channels: Option<i64>,
@@ -252,6 +257,11 @@ pub struct Ifs {
     /// ((path, size, mtime_ns), (types, colours, used))
     pub file_filaments_cache: Option<((String, u64, i128), super::file_scan::Filaments)>,
     pub file_filaments_warned: Option<String>,
+    /// IFS_FILE_FIRST_TOOL's last answer: the tool, -1 = none found
+    pub file_first_tool: i64,
+    /// the file's scan made when it was opened (a live run): used once,
+    /// if the file has not changed since
+    pub file_prefetch: Option<super::file_scan::Prefetch>,
     pub heat_wait: Option<f64>,
     pub tuned: Tuned,
     pub tune_progress: Option<f64>,
@@ -264,6 +274,10 @@ pub struct Ifs {
     pub tube_slot: i64,
     pub find_strand: Option<i64>,
     pub unload_strand: i64,
+    /// IFS.load_fed: during a load, the IFS has fed the lane (an F10 it
+    /// accepted, or the feeder moved): after a failure the lane's tip may
+    /// sit in the merge (prim::pull_back_failed_load, Discord report #17)
+    pub load_fed: bool,
     pub tune_message: String,
     pub last_feed: f64,
     pub mcu_stop_at: Option<f64>,
@@ -302,6 +316,7 @@ impl Ifs {
             retry_timer: None,
             runout_holds: 0,
             runout_timer: None,
+            resume_needs: 0,
             version: None,
             board_channels: None,
             tool_cmds: Vec::new(),
@@ -340,6 +355,8 @@ impl Ifs {
             adopt_pending: false,
             file_filaments_cache: None,
             file_filaments_warned: None,
+            file_first_tool: -1,
+            file_prefetch: None,
             heat_wait: None,
             tuned: Tuned::default(),
             tune_progress: None,
@@ -352,6 +369,7 @@ impl Ifs {
             tube_slot: 0,
             find_strand: None,
             unload_strand: 0,
+            load_fed: false,
             tune_message: String::new(),
             last_feed: 0.,
             mcu_stop_at: None,
@@ -421,14 +439,10 @@ impl Ifs {
     pub fn colors(&self) -> Vec<Option<String>> {
         self.channels().map(|c| self.materials[(c - 1) as usize].color.clone()).collect()
     }
-    // IFS._slot_temp
+    // IFS._slot_temp: kiln_materials.material_temp of the slot
     #[optimize(size)]
     pub fn slot_temp(&self, chan: i64) -> Option<f64> {
-        let m = &self.materials[(chan - 1) as usize];
-        if let Some(t) = m.temp.filter(|t| *t != 0.) {
-            return Some(t);
-        }
-        m.mtype.as_deref().and_then(|t| self.cfg.material_temp(t))
+        crate::extras::kiln_materials::material_temp(&self.materials[(chan - 1) as usize], |t| self.cfg.material_temp(t))
     }
     // IFS._unload_len, _tube_len, _tube_speed (a tuned 0 is never saved)
     #[optimize(size)]
@@ -488,7 +502,7 @@ pub fn refill_candidates(materials: &[Material], count: i64, refill_match: &str,
         found.push((d, c));
     }
     // sorted(found): by distance, then slot
-    found.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+    kiln_py::sort_by(&mut found, |a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
     found.into_iter().map(|(_, c)| c).collect()
 }
 
@@ -513,33 +527,6 @@ fn positive_num(v: Option<&PyVal>) -> Option<f64> {
         PyVal::Int(i) if *i > 0 => Some(*i as f64),
         PyVal::Float(f) if *f > 0. => Some(*f),
         _ => None,
-    }
-}
-
-/// `(text or "")` of a saved value for parse_color/parse_material: Err
-/// for a truthy value that isn't a str (Python's AttributeError on .strip())
-#[optimize(size)]
-fn saved_text(v: Option<&PyVal>) -> Result<String, String> {
-    match v {
-        None | Some(PyVal::None) => Ok(String::new()),
-        Some(PyVal::Str(s)) => Ok(s.clone()),
-        Some(v) if !truthy(v) => Ok(String::new()),
-        Some(v) => Err(format!("AttributeError: '{}' object has no attribute 'strip'", pyval::type_name(v))),
-    }
-}
-
-#[optimize(size)]
-fn truthy(v: &PyVal) -> bool {
-    match v {
-        PyVal::None => false,
-        PyVal::Bool(b) => *b,
-        PyVal::Int(i) => *i != 0,
-        PyVal::Float(f) => *f != 0.,
-        PyVal::Str(s) => !s.is_empty(),
-        PyVal::List(l) | PyVal::Tuple(l) | PyVal::Set(l) => !l.is_empty(),
-        PyVal::Dict(d) => !d.is_empty(),
-        PyVal::Bytes(b) => !b.is_empty(),
-        PyVal::BigInt(_) => true,
     }
 }
 
@@ -677,28 +664,9 @@ impl Host {
             // One entry per slot: 4, or as many as a splitter had
             (Some(PyVal::List(l) | PyVal::Tuple(l)), _) if (1..=MAX_SLOTS).contains(&l.len()) => {
                 for (slot, m) in s.materials.iter_mut().zip(l.iter()) {
-                    let PyVal::Dict(m) = m else { continue };
-                    if let Ok(t) = model::parse_material(&saved_text(dict_get(m, "type"))?) {
-                        slot.mtype = t;
+                    if let PyVal::Dict(m) = m {
+                        *slot = load_material(m, model::BED_TEMP_MAX)?;
                     }
-                    slot.color = model::format_color(&saved_text(dict_get(m, "color"))?);
-                    slot.temp = match dict_get(m, "temp") {
-                        Some(PyVal::Int(i)) if *i > 0 => Some(*i as f64),
-                        Some(PyVal::Bool(true)) => Some(1.),
-                        Some(PyVal::Float(f)) if *f > 0. => Some(*f),
-                        _ => None,
-                    };
-                    // Spool details (1.12); one that can't be used is dropped
-                    let none = PyVal::None;
-                    let text = |f: &str| match dict_get(m, f) {
-                        Some(v @ PyVal::Str(_)) => v.clone(),
-                        _ => PyVal::None,
-                    };
-                    slot.spool_id = model::parse_spool_id(dict_get(m, "spool_id").unwrap_or(&none)).unwrap_or(None);
-                    slot.vendor = model::parse_slot_text(&text("vendor")).unwrap_or(None);
-                    slot.name = model::parse_slot_text(&text("name")).unwrap_or(None);
-                    slot.filament_id = model::parse_slot_text(&text("filament_id")).unwrap_or(None);
-                    slot.bed_temp = model::parse_bed_temp(dict_get(m, "bed_temp").unwrap_or(&none)).unwrap_or(None);
                 }
             }
             (_, Some(PyVal::List(l) | PyVal::Tuple(l))) if (1..=MAX_SLOTS).contains(&l.len()) => {
@@ -778,6 +746,12 @@ impl Host {
         let s = ifs(self);
         s.channel = chan;
         s.channel_source = source.to_string();
+        if super::run::set_channel_clears(s.resume_needs, chan, source) {
+            // A later load (any slot: the user chose it), or the slot the
+            // failed swap wanted named as loaded (IFS_SET_CHANNEL)
+            super::run::resume_clear(self, &format!("slot {chan} loaded"));
+        }
+        let s = ifs(self);
         if let Some((old, _)) = s.refill_pending
             && chan != old
         {

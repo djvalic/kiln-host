@@ -64,7 +64,7 @@ pub fn skipped_message(cmd: &str, mesh_owner: Option<&str>) -> String {
                 "This BED_MESH_CALIBRATE comes from {o}: remove that include (Kiln's PRINT_START meshes the print area itself) rather than KILN_Z_MODE MODE=stock or MODE=auto, as with it no full mesh saves the bed centre, so the centre check compares against an old one, stops the start (no bed centre saved) or (auto) meshes every print. "
             )),
             None => msg.push_str(
-                "To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the bed centre, and the stock Z check stops the start (no bed centre saved) or uses an old one. ",
+                "To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto, or MODE=none: no probing by Kiln) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the bed centre, and the stock Z check stops the start (no bed centre saved) or uses an old one. ",
             ),
         }
         return msg + "BED_MESH_CALIBRATE FORCE=1 meshes anyway.";
@@ -141,7 +141,7 @@ pub fn config_origins(path: &str, section: &str, visited: &mut Vec<String>, opti
             if let Some(spec) = header.strip_prefix("include ") {
                 let spec = pyos::join(&pyos::dirname(&path), kiln_py::strip(spec));
                 let mut names = pyos::glob(&spec);
-                names.sort();
+                kiln_py::sort(&mut names);
                 for name in names {
                     found.extend(config_origins(&name, section, visited, option));
                 }
@@ -209,7 +209,7 @@ impl AdConfig {
             .filter(|n| is_backup(n))
             .map(|n| format!("macros/{n}"))
             .collect();
-        out.sort();
+        kiln_py::sort(&mut out);
         out
     }
 
@@ -462,7 +462,7 @@ pub fn override_warnings(h: &mut Host) -> Vec<String> {
         let where_ = origin(h, "gcode_macro bed_mesh_calibrate", "Adaptive_Meshing.cfg");
         cfg(h).mesh_owner = Some(where_.clone());
         out.push(format!(
-            "BED_MESH_CALIBRATE is replaced by {where_} (issue #73). Kiln OS already meshes the print area at every PRINT_START; with this macro that mesh (and every other one: console, screen, setup wizard) runs without Kiln's strain gauge tare before probing, and a full mesh no longer saves the centre Z that the stock and auto Z checks need (so keep KILN_Z_MODE at mesh while it is included). A BED_MESH_CALIBRATE from the slicer after PRINT_START's mesh is skipped during the print. Remove that include (or the section) to get Kiln's macro back."
+            "BED_MESH_CALIBRATE is replaced by {where_} (issue #73). Kiln OS already meshes the print area at every PRINT_START; with this macro that mesh (and every other one: console, screen, setup wizard) runs without Kiln's strain gauge tare before probing, and a full mesh no longer saves the centre Z that the stock and auto Z checks need (so keep KILN_Z_MODE at mesh or none while it is included). A BED_MESH_CALIBRATE from the slicer after PRINT_START's mesh is skipped during the print. Remove that include (or the section) to get Kiln's macro back."
         ));
     }
     let sec = settings.get("gcode_macro line_purge");
@@ -633,7 +633,7 @@ mod tests {
     #[test]
     #[optimize(size)]
     fn config_messages_as_python() {
-        assert_eq!(skipped_message("BED_MESH_CALIBRATE", None), "BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the bed centre, and the stock Z check stops the start (no bed centre saved) or uses an old one. BED_MESH_CALIBRATE FORCE=1 meshes anyway.");
+        assert_eq!(skipped_message("BED_MESH_CALIBRATE", None), "BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). To have the slicer's mesh instead, run KILN_Z_MODE MODE=stock (or MODE=auto, or MODE=none: no probing by Kiln) once, or remove BED_MESH_CALIBRATE from the slicer's start G-code. With KAMP's Adaptive_Meshing.cfg included, remove that include instead: with its BED_MESH_CALIBRATE no full mesh saves the bed centre, and the stock Z check stops the start (no bed centre saved) or uses an old one. BED_MESH_CALIBRATE FORCE=1 meshes anyway.");
         assert_eq!(skipped_message("BED_MESH_CALIBRATE", Some("local.cfg")), "BED_MESH_CALIBRATE skipped: PRINT_START already meshed the bed for this print (Kiln OS, issue #73). This BED_MESH_CALIBRATE comes from local.cfg: remove that include (Kiln's PRINT_START meshes the print area itself) rather than KILN_Z_MODE MODE=stock or MODE=auto, as with it no full mesh saves the bed centre, so the centre check compares against an old one, stops the start (no bed centre saved) or (auto) meshes every print. BED_MESH_CALIBRATE FORCE=1 meshes anyway.");
         assert_eq!(save_variables_message("/x/v.cfg", "/k/variables.cfg", None), "[save_variables] reads and writes /x/v.cfg, not Kiln's variables.cfg. Kiln OS keeps its saved values with [save_variables], so they are read from that file now, and the ones in variables.cfg are not used: the Z offset (zoffset), the bed centre saved with the full bed mesh that the auto and stock Z checks before a print compare with (ad5x_center_z), the Z mode (kiln_z_mode), the IFS state (loaded slot, slot materials and tuning), the purge position (trash_offset), the setup wizard's progress, and the sound, bed soak, heater idle and log settings. Until they are saved again there, the Z offset is the factory one from unit.cfg and the Z mode is the default. To go on with that file: run a full BED_MESH_CALIBRATE once (it saves the bed centre), then check the Z offset and KILN_Z_MODE. Or set [save_variables] filename back to /k/variables.cfg, or remove that section (one file can hold every add-on's values; copy the other file's lines into it first to keep them).");
         assert!(save_variables_message("A", "B", Some("C")).starts_with("[save_variables] reads and writes A (set in C), not Kiln's variables.cfg. "));

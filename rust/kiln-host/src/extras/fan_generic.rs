@@ -52,7 +52,7 @@ pub fn cmd_set_fan_speed(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     }
     // Check for template setting
     if template.is_some() {
-        return output_pin::set_template(h, gcmd);
+        return output_pin::set_template(h, gcmd, super::hw_template::TCallback::Fan(fan), None);
     }
     fan::set_speed_from_command(h, fan, speed.unwrap());
     Ok(())

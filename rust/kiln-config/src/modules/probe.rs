@@ -15,11 +15,19 @@ use std::rc::Rc;
 
 pub fn register(r: &mut Registry) {
     r.register("probe", lc(probe_load_config));
+    r.register("probe_accuracy", lc(probe_accuracy_load_config));
     r.register("bed_mesh", lc(bed_mesh_load_config));
     r.register("screws_tilt_adjust", lc(screws_tilt_adjust_load_config));
     r.register("manual_probe", lc(manual_probe_load_config));
     r.register("resonance_tester", lc(resonance_tester_load_config));
     r.register("lis2dw", Module { load_config: Some(lis2dw_load_config), load_config_prefix: Some(lis2dw_load_config) });
+    // batch hw: lis3dh.py is lis2dw.LIS2DW with the LIS3DH type (the same
+    // reads; the scale is kiln-host's)
+    r.register("lis3dh", Module { load_config: Some(lis2dw_load_config), load_config_prefix: Some(lis2dw_load_config) });
+    // batch hw: the other accelerometers (the same shape)
+    r.register("mpu9250", Module { load_config: Some(mpu9250_load_config), load_config_prefix: Some(mpu9250_load_config) });
+    r.register("icm20948", Module { load_config: Some(icm20948_load_config), load_config_prefix: Some(icm20948_load_config) });
+    r.register("bmi160", Module { load_config: Some(bmi160_load_config), load_config_prefix: Some(bmi160_load_config) });
     r.register("tuning_tower", lc(tuning_tower_load_config));
     r.register("garbage_collection", lc(garbage_collection_load_config));
     r.register("statistics", lc(statistics_load_config));
@@ -32,8 +40,12 @@ fn split_ws(s: &str) -> Vec<&str> {
 }
 
 /// A getlists/getfloatlist result as rows of floats
-fn float_rows(v: &PyVal) -> Vec<Vec<f64>> {
+pub(crate) fn float_rows(v: &PyVal) -> Vec<Vec<f64>> {
     v.items().unwrap_or(&[]).iter().map(|r| r.items().unwrap_or(&[]).iter().filter_map(PyVal::as_f64).collect()).collect()
+}
+
+pub(crate) fn floats_of(v: &PyVal) -> Vec<f64> {
+    floats(v)
 }
 
 fn floats(v: &PyVal) -> Vec<f64> {
@@ -174,15 +186,17 @@ pub fn probe_endstop_wrapper(p: &mut Printer, config: &ConfigWrapper) -> Result<
     Ok(ProbeEndstopWrapper { stow_on_each_sample, activate_gcode, deactivate_gcode, mcu_endstop, z_min_position })
 }
 
-// probe.ProbeCommandHelper.__init__
-pub fn probe_command_helper(p: &mut Printer, can_set_z_offset: bool) -> Result<()> {
+// probe.ProbeCommandHelper.__init__ (Klipper v0.14: PROBE_ACCURACY is
+// probe_accuracy's, loaded here, 9ef7a5b01)
+pub fn probe_command_helper(p: &mut Printer, config: &ConfigWrapper, can_set_z_offset: bool) -> Result<()> {
     p.lookup_object("gcode")?;
     p.register_command("QUERY_PROBE")?;
     p.register_command("PROBE")?;
     if can_set_z_offset {
         p.register_command("PROBE_CALIBRATE")?;
     }
-    p.register_command("PROBE_ACCURACY")?;
+    // Other commands
+    p.load_object(config, "probe_accuracy")?;
     if can_set_z_offset {
         p.register_command("Z_OFFSET_APPLY_PROBE")?;
     }
@@ -231,7 +245,7 @@ fn probe_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> 
     let params = probe_parameter_helper(p, config)?;
     let mcu_probe = probe_endstop_wrapper(p, config)?;
     // SampleAveragingHelper: event handlers only
-    probe_command_helper(p, true)?;
+    probe_command_helper(p, config, true)?;
     homing_via_probe_helper(p, offsets.z_offset)?;
     Ok(Rc::new(PrinterProbe { offsets, params, mcu_probe }))
 }
@@ -821,7 +835,7 @@ pub fn resonance_tester_load_config(p: &mut Printer, config: &ConfigWrapper) -> 
     };
     // group axes by chip name (sorted by name, as itertools.groupby)
     let mut sorted = names.clone();
-    sorted.sort_by(|a, b| a.1.cmp(&b.1));
+    kiln_py::sort_by(&mut sorted, |a, b| a.1.cmp(&b.1));
     let mut accel_chip_names: Vec<(String, String)> = Vec::new();
     for (axis, chip) in sorted {
         match accel_chip_names.last_mut() {
@@ -831,7 +845,7 @@ pub fn resonance_tester_load_config(p: &mut Printer, config: &ConfigWrapper) -> 
     }
     for (axes, _) in accel_chip_names.iter_mut() {
         let mut v: Vec<char> = axes.chars().collect();
-        v.sort();
+        kiln_py::sort(&mut v);
         *axes = v.into_iter().collect();
     }
     let max_smoothing = config.getfloat("max_smoothing").none().minval(0.05).of()?;
@@ -1012,6 +1026,44 @@ pub fn lis2dw_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Obj
     Ok(Rc::new(Lis2dw { name, axes_map, bus }))
 }
 
+// mpu9250.MPU9250.__init__ / icm20948.ICM20948.__init__: (rate's default
+// and the one rate allowed, the dump endpoint)
+fn mpu_load_config(p: &mut Printer, config: &ConfigWrapper, rate: i64, endpoint: &str) -> Result<Object> {
+    accel_command_helper(p, config)?;
+    let axes_map = read_axes_map(config)?;
+    let data_rate = config.getint("rate").d(rate).i()?;
+    if data_rate != rate {
+        return Err(Error::config(format!("Invalid rate parameter: {data_rate}")));
+    }
+    let bus = mcu_i2c_from_config(p, config, Some(0x68), 400000)?;
+    let name = split_ws(config.get_name()).last().unwrap().to_string();
+    p.register_mux_endpoint(endpoint, "sensor", name.as_str())?;
+    Ok(Rc::new(Lis2dw { name, axes_map, bus }))
+}
+
+pub fn mpu9250_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    mpu_load_config(p, config, 4000, "mpu9250/dump_mpu9250")
+}
+
+pub fn icm20948_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    mpu_load_config(p, config, 4500, "icm20948/dump_icm20948")
+}
+
+// bmi160.BMI160.__init__
+pub fn bmi160_load_config(p: &mut Printer, config: &ConfigWrapper) -> Result<Object> {
+    accel_command_helper(p, config)?;
+    let axes_map = read_axes_map(config)?;
+    let spi = !config.get("cs_pin").none().val()?.is_none();
+    let bus = if spi {
+        mcu_spi_from_config(p, config, "cs_pin", 1000000, None)?
+    } else {
+        mcu_i2c_from_config(p, config, Some(0x69), 400000)?
+    };
+    let name = split_ws(config.get_name()).last().unwrap().to_string();
+    p.register_mux_endpoint("bmi160/dump_bmi160", "sensor", name.as_str())?;
+    Ok(Rc::new(Lis2dw { name, axes_map, bus }))
+}
+
 // ----------------------------------------------------------------------
 // tuning_tower.py, garbage_collection.py, statistics.py, print_stats.py
 // ----------------------------------------------------------------------
@@ -1030,6 +1082,13 @@ pub fn tuning_tower_load_config(p: &mut Printer, config: &ConfigWrapper) -> Resu
 // garbage_collection.GarbageCollection.__init__
 fn garbage_collection_load_config(_p: &mut Printer, _config: &ConfigWrapper) -> Result<Object> {
     Ok(Rc::new(Plain("garbage_collection")))
+}
+
+// probe_accuracy.ProbeAccuracy.__init__ (Klipper v0.14)
+fn probe_accuracy_load_config(p: &mut Printer, _config: &ConfigWrapper) -> Result<Object> {
+    p.lookup_object("gcode")?;
+    p.register_command("PROBE_ACCURACY")?;
+    Ok(Rc::new(Plain("probe_accuracy")))
 }
 
 // statistics.load_config (PrinterSysStats, PrinterStats)

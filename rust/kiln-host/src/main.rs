@@ -95,16 +95,19 @@ mod world;
 use kiln_serial::batch::StartArgs;
 use kiln_serial::log;
 
+#[optimize(size)]
 fn die(msg: &str) -> ! {
     die_code(msg, 1)
 }
 
+#[optimize(size)]
 fn die_code(msg: &str, code: i32) -> ! {
     eprintln!("kiln-host: {msg}");
     exit(code);
 }
 
 /// process::exit after the float trace is written out
+#[optimize(size)]
 fn exit(code: i32) -> ! {
     if let Err(e) = kiln_chelper::trace::finish() {
         eprintln!("kiln-host: float trace: {e}");
@@ -154,6 +157,7 @@ enum Mode {
 }
 
 impl Opts {
+    #[optimize(size)]
     fn mode(&self) -> Mode {
         if self.start_args.debugoutput.is_some() { Mode::Batch } else { Mode::Live }
     }
@@ -166,6 +170,7 @@ impl Opts {
 /// Refusals that depend on more than a section's module or sensor type
 /// (e.g. homing_heaters with a heater_generic) are not in it: kiln-host
 /// still refuses those at load (exit 3).
+#[optimize(size)]
 fn unported_json() -> String {
     let r = extras::registry();
     let mut modules: Vec<&str> = r
@@ -174,7 +179,7 @@ fn unported_json() -> String {
         .filter(|m| (m.load_config || m.load_config_prefix) && !r.modules.contains_key(m.name))
         .map(|m| m.name)
         .collect();
-    modules.sort();
+    kiln_py::sort(&mut modules);
     use kiln_config::modules::heaters as h;
     serde_json::json!({
         "format": 1,
@@ -187,6 +192,7 @@ fn unported_json() -> String {
 
 /// klippy.py main()'s optparse options (`-x VALUE`, `--long VALUE`,
 /// `--long=VALUE`, `-xVALUE`) and kiln-host's
+#[optimize(size)]
 fn parse_args(args: impl Iterator<Item = String>) -> Opts {
     let mut o = Opts { inputtty: "/tmp/printer".into(), ..Default::default() };
     let mut it = args.peekable();
@@ -265,6 +271,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Opts {
 }
 
 /// /proc/self: (user s, system s, VmHWM kB, VmRSS kB)
+#[optimize(size)]
 pub fn proc_stats() -> (f64, f64, u64, u64) {
     let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
     // the fields after "(comm)": utime and stime are the 12th and 13th
@@ -285,6 +292,7 @@ pub fn proc_stats() -> (f64, f64, u64, u64) {
 
 /// logging.exception(header): the message, Python's traceback (not
 /// reproduced) and the exception line
+#[optimize(size)]
 pub fn log_exception(header: &str, e: &kiln_config::Error) {
     use kiln_config::ErrorKind;
     let pytype = match &e.kind {
@@ -303,6 +311,7 @@ pub fn log_exception(header: &str, e: &kiln_config::Error) {
     log::error(&format!("{header}\nTraceback (most recent call last):\n  (kiln-host: no Python traceback)\n{pytype}: {}", e.msg));
 }
 
+#[optimize(size)]
 fn write_trace(path: &Option<String>, p: &kiln_config::Printer, res: &kiln_config::Result<()>) {
     if let Some(path) = path
         && let Err(e) = std::fs::write(path, format!("{}\n", p.trace_json(res, "kiln-host")))
@@ -312,12 +321,14 @@ fn write_trace(path: &Option<String>, p: &kiln_config::Printer, res: &kiln_confi
 }
 
 /// An option of the oracle's test harness in a build without it: exit 2
+#[optimize(size)]
 fn no_harness(opt: &str) -> ! {
     die_code(&format!("{opt}: built without the test-harness feature (cargo build --features test-harness)"), 2)
 }
 
 // main's --heater-replay arguments
 #[cfg(feature = "test-harness")]
+#[optimize(size)]
 fn heater_replay_main(mut it: impl Iterator<Item = String>) -> ! {
     let scenario = it.next().unwrap_or_else(|| die("--heater-replay needs a SCENARIO.json"));
     let mut a = heater_replay::Args {
@@ -347,6 +358,7 @@ fn heater_replay_main(mut it: impl Iterator<Item = String>) -> ! {
 
 // main's --live-replay arguments (tools/edge-oracle/live-replay)
 #[cfg(feature = "test-harness")]
+#[optimize(size)]
 fn live_replay_main(mut it: impl Iterator<Item = String>) -> ! {
     let scenario = it.next().unwrap_or_else(|| die("--live-replay needs a SCENARIO.json"));
     let mut a = live::replay::Args { scenario, out: None, dicts: String::new(), ifs_dicts: None, plugins: None, streams: String::new(), perturb: None };
@@ -368,6 +380,7 @@ fn live_replay_main(mut it: impl Iterator<Item = String>) -> ! {
     std::process::exit(live::replay::main(a));
 }
 
+#[optimize(size)]
 fn main() {
     {
         let mut it = std::env::args().skip(1);

@@ -42,6 +42,9 @@ pub struct State {
     /// the steppers of the homing move being started or ended (its
     /// endstops' get_steppers(), names), for homing_heaters' check
     pub hmove_steppers: Vec<String>,
+    /// batch hw: the homing move's endstops (hmove.get_mcu_endstops(),
+    /// for the TMC virtual endstops, tmc_vpin.rs)
+    pub hmove_endstops: Vec<usize>,
 }
 
 pub struct HomingHeaters {
@@ -271,6 +274,8 @@ impl Host {
     /// The homing move's steppers for homing_heaters (homing.rs calls it
     /// before homing:homing_move_begin)
     pub fn note_hmove_steppers(&mut self, endstops: &[(usize, String)]) {
+        self.opt.hmove_endstops.clear();
+        self.opt.hmove_endstops.extend(endstops.iter().map(|(e, _)| *e));
         if self.opt.homing_heaters.is_none() {
             return;
         }

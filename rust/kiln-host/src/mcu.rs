@@ -223,14 +223,28 @@ fn match_oid(template: &str, line: &str) -> Option<u32> {
     let (pre, post) = template.split_once("{oid}")?;
     let rest = line.strip_prefix(pre)?;
     let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
-    if digits.is_empty() || rest[digits.len()..] != *post {
+    if digits.is_empty() {
         return None;
     }
-    digits.parse().ok()
+    let oid: u32 = digits.parse().ok()?;
+    // the rest may name oids relative to this one ("{oid+1}")
+    if with_oid(post, oid) != rest[digits.len()..] {
+        return None;
+    }
+    Some(oid)
 }
 
+/// The template with "{oid}" and the oids relative to it ("{oid+1}",
+/// "{oid-2}": objects klippy creates next to this one on the same MCU,
+/// trigger_analog.py's sos filter and sensor) filled in
 fn with_oid(template: &str, oid: u32) -> String {
-    template.replace("{oid}", &oid.to_string())
+    let mut out = template.replace("{oid}", &oid.to_string());
+    while let Some(i) = out.find("{oid") {
+        let Some(j) = out[i..].find('}') else { break };
+        let rel: i64 = out[i + 4..i + j].parse().unwrap_or(0);
+        out.replace_range(i..i + j + 1, &(oid as i64 + rel).to_string());
+    }
+    out
 }
 
 fn strings(m: &Json, k: &str) -> Result<Vec<String>, String> {

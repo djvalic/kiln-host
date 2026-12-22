@@ -13,6 +13,12 @@ use std::rc::Rc;
 pub trait PinChip {
     /// chip.setup_pin(pin_type, pin_params)
     fn setup_pin(&self, pin_type: &str, params: &PinParams) -> Result<Object>;
+    /// batch hw: the rest of a chip's setup_pin that needs the printer
+    /// (TMCVirtualPinHelper's homing event handlers), after it returned
+    /// `obj`
+    fn after_setup(&self, _p: &mut crate::printer::Printer, _obj: &Object) -> Result<()> {
+        Ok(())
+    }
     /// the chip as an mcu.MCU (its config commands, connect_checks.rs)
     fn as_mcu(&self) -> Option<&crate::modules::core::Mcu> {
         None
@@ -154,6 +160,11 @@ pub struct PrinterPins {
     pub active_pins: HashMap<String, PinParams>,
     pub pin_resolvers: HashMap<String, PinResolver>,
     pub allow_multi_use_pins: HashMap<String, bool>,
+    /// batch hw: a host's TMC virtual endstop runtime, called where
+    /// TMCVirtualPinHelper.setup_pin registers its homing:homing_move_begin
+    /// and _end handlers (driver section, diag_pin_field, the diag pin's
+    /// endstop)
+    pub virtual_endstop_hook: Option<fn(&mut crate::printer::Printer, &str, Option<&'static str>, &Object) -> Result<()>>,
 }
 
 fn strip(s: &str) -> &str {

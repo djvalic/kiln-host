@@ -8,8 +8,8 @@
 //! Batch mode (mcu.py `CommandQueryWrapper` with `DummyResponse`): a
 //! query (spi_transfer) sends nothing and answers with every field 0, the
 //! response bytes empty; `spi_send` goes out on the bus's own command
-//! queue. Live mode: spi_transfer is the query (stage 7 accelerometer). MCU_I2C is not ported (an I2C chip's board config is an error
-//! naming it).
+//! queue. Live mode: spi_transfer is the query (stage 7 accelerometer).
+//! MCU_I2C (batch hw): i2c_transfer, for the I2C temperature sensors.
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::sync::Arc;
@@ -112,6 +112,38 @@ impl McuSpi {
     }
 }
 
+impl McuSpi {
+    /// spi_transfer_live with the response's #receive_time (batch hw:
+    /// tmc2130.MCU_TMC_SPI_chain.reg_read)
+    pub fn spi_transfer_live_t(&self, h: &mut crate::printer::Host, data: &[u8]) -> std::result::Result<(Vec<u8>, f64), String> {
+        let mf = self.transfer_cmd.get().ok_or_else(|| "spi_transfer: MCU not connected".to_string())?;
+        let oid = self.get_oid() as i64;
+        let cmd = mf.encode(&[Value::Int(oid), Value::Bytes(data.to_vec())]).map_err(|e| e.0)?;
+        let p = super::live_m::query(h, self.mcu, vec![cmd], "spi_transfer_response", Some(oid), Some(&self.cq), 0, 0)?;
+        let resp = match p.get("response") {
+            Some(Value::Bytes(b)) => b.clone(),
+            _ => Vec::new(),
+        };
+        Ok((resp, p.receive_time))
+    }
+
+    /// MCU_SPI.spi_transfer_with_preface(preface_data, data, minclock) in
+    /// live mode: spi_send then spi_transfer in one query (batch hw: the
+    /// TMC SPI write)
+    pub fn spi_transfer_with_preface_live(&self, h: &mut crate::printer::Host, preface: &[u8], data: &[u8], minclock: u64) -> std::result::Result<Vec<u8>, String> {
+        let sf = self.send_cmd.get().ok_or_else(|| "spi_send: MCU not connected".to_string())?;
+        let tf = self.transfer_cmd.get().ok_or_else(|| "spi_transfer: MCU not connected".to_string())?;
+        let oid = self.get_oid() as i64;
+        let pre = sf.encode(&[Value::Int(oid), Value::Bytes(preface.to_vec())]).map_err(|e| e.0)?;
+        let cmd = tf.encode(&[Value::Int(oid), Value::Bytes(data.to_vec())]).map_err(|e| e.0)?;
+        let p = super::live_m::query(h, self.mcu, vec![pre, cmd], "spi_transfer_response", Some(oid), Some(&self.cq), minclock, 0)?;
+        Ok(match p.get("response") {
+            Some(Value::Bytes(b)) => b.clone(),
+            _ => Vec::new(),
+        })
+    }
+}
+
 impl McuObject for McuSpi {
     // MCU_SPI.__init__'s add_config_cmd and build_config's
     fn gen_cmd(&self, mcu: &BuildCtx) -> Result<GenCmd> {
@@ -163,8 +195,140 @@ impl McuObject for McuSpi {
     }
 }
 
-/// bus.MCU_I2C: not ported. Its config object stands in the callback
-/// list so the board isn't generated without it; building it is the error.
+const I2C_SET_SW_BUS: &str = "i2c_set_sw_bus oid=%c scl_pin=%u sda_pin=%u pulse_ticks=%u address=%u";
+const I2C_READ: &str = "i2c_read oid=%c reg=%*s read_len=%u";
+const I2C_TRANSFER: &str = "i2c_transfer oid=%c write=%*s read_len=%u";
+const I2C_RESPONSE: &str = "i2c_response oid=%c i2c_bus_status=%c response=%*s";
+
+/// bus.MCU_I2C (batch hw): config_i2c at construction, the bus at
+/// build_config, i2c_transfer as the query (live) or a plain command
+/// (batch mode, where a read answers None). Not ported: firmware without
+/// i2c_transfer (i2c_read, before v0.13), async_write_only (no I2C user
+/// here asks for it), and i2c_write before the config (`_to_write`: no
+/// sensor here writes before klippy:connect).
+pub struct McuI2c {
+    pub mcu: usize,
+    pub mcu_name: String,
+    pub bus: Option<String>,
+    /// scl, sda (software I2C)
+    pub sw_pins: Option<Vec<String>>,
+    pub addr: i64,
+    pub speed: i64,
+    pub oid: Cell<Option<u32>>,
+    pub cq: CommandQueue,
+    transfer_cmd: OnceCell<Arc<MessageFormat>>,
+}
+
+impl McuI2c {
+    // bus.MCU_I2C.__init__ (MCU_I2C_from_config's values)
+    pub fn new(mcu: usize, c: &BusConfig) -> McuI2c {
+        McuI2c {
+            mcu,
+            mcu_name: c.chip_name.clone(),
+            bus: c.bus.clone(),
+            sw_pins: c.sw_pins.clone(),
+            addr: c.addr.unwrap_or(0),
+            speed: c.speed,
+            oid: Cell::new(None),
+            cq: CommandQueue::alloc(),
+            transfer_cmd: OnceCell::new(),
+        }
+    }
+
+    pub fn get_oid(&self) -> u32 {
+        self.oid.get().expect("MCU_I2C oid")
+    }
+
+    /// MCU_I2C.i2c_write(data, minclock): Ok(()) also when the transfer
+    /// failed and klippy shut down
+    pub fn i2c_write(&self, h: &mut crate::printer::Host, data: &[u8], minclock: u64) -> std::result::Result<(), (&'static str, String)> {
+        self.i2c_transfer(h, data, 0, minclock, 0, true).map(|_| ())
+    }
+
+    /// MCU_I2C.i2c_write(data, minclock, reqclock) (batch hw: the PCA LED
+    /// drivers' background writes)
+    pub fn i2c_write_req(&self, h: &mut crate::printer::Host, data: &[u8], minclock: u64, reqclock: u64) -> std::result::Result<(), (&'static str, String)> {
+        self.i2c_transfer(h, data, 0, minclock, reqclock, true).map(|_| ())
+    }
+
+    /// MCU_I2C.i2c_read(write, read_len, retry): None in batch mode (and
+    /// after a bus error's shutdown)
+    pub fn i2c_read(&self, h: &mut crate::printer::Host, write: &[u8], read_len: u32, retry: bool) -> std::result::Result<Option<Vec<u8>>, (&'static str, String)> {
+        self.i2c_transfer(h, write, read_len, 0, 0, retry)
+    }
+
+    // MCU_I2C.i2c_transfer(write, read_len, minclock, reqclock, retry)
+    fn i2c_transfer(&self, h: &mut crate::printer::Host, write: &[u8], read_len: u32, minclock: u64, reqclock: u64, retry: bool) -> std::result::Result<Option<Vec<u8>>, (&'static str, String)> {
+        let mf = self.transfer_cmd.get().ok_or(("error", "i2c_transfer: MCU not connected".to_string()))?;
+        let oid = self.get_oid() as i64;
+        let cmd = mf
+            .encode(&[Value::Int(oid), Value::Bytes(write.to_vec()), Value::Int(read_len as i64)])
+            .map_err(|e| ("error", e.0))?;
+        let m = super::live_m::mcu_of(h, self.mcu);
+        if h.mh.th.mcu.is_fileoutput() {
+            m.serial.raw_send(&cmd, minclock, reqclock, &self.cq);
+            return Ok(None);
+        }
+        let p = super::live_m::query_r(h, self.mcu, vec![cmd], "i2c_response", Some(oid), Some(&self.cq), minclock, reqclock, retry).map_err(|e| ("error", e))?;
+        let status = match p.get("i2c_bus_status") {
+            Some(Value::Enum(s)) => s.clone(),
+            Some(Value::Int(i)) => i.to_string(),
+            _ => String::new(),
+        };
+        if status == "SUCCESS" {
+            return Ok(Some(match p.get("response") {
+                Some(Value::Bytes(b)) => b.clone(),
+                _ => Vec::new(),
+            }));
+        }
+        let err_msg = format!("MCU '{}' I2C request to addr {} reports error {status}", self.mcu_name, self.addr);
+        h.invoke_shutdown(&err_msg);
+        Ok(None)
+    }
+}
+
+impl McuObject for McuI2c {
+    // MCU_I2C.__init__'s add_config_cmd and build_config's
+    fn gen_cmd(&self, mcu: &BuildCtx) -> Result<GenCmd> {
+        let mut g = GenCmd::early(&format!("i2c {}", self.addr), "config_i2c oid={oid}".to_string());
+        let late = match &self.sw_pins {
+            Some(sw) => {
+                if !mcu.has_command(I2C_SET_SW_BUS) {
+                    // configfile.deprecate_mcu_code(mcu, 'i2c_set_sw_bus')
+                    return Err(load::not_ported("i2c_set_software_bus (MCU code without i2c_set_sw_bus)"));
+                }
+                // seconds_to_clock(1./self.speed/2)
+                let pulse_ticks = mcu.seconds_to_clock(1. / self.speed as f64 / 2.)?;
+                format!("i2c_set_sw_bus oid={{oid}} scl_pin={} sda_pin={} pulse_ticks={pulse_ticks} address={}", sw[0], sw[1], self.addr)
+            }
+            None => {
+                let bus = kiln_config::connect_checks::bus_name(&self.mcu_name, mcu.mp, "i2c_bus", self.bus.as_deref())?;
+                format!("i2c_set_bus oid={{oid}} i2c_bus={bus} rate={} address={}", self.speed, self.addr)
+            }
+        };
+        if mcu.has_command(I2C_READ) {
+            // the i2c_read API (deprecate_mcu_code 'i2c_transfer')
+            return Err(load::not_ported("i2c_read (MCU code without i2c_transfer)"));
+        }
+        g.late = vec![late];
+        Ok(g)
+    }
+    fn set_oid(&self, oid: u32) {
+        self.oid.set(Some(oid));
+    }
+    /// build_config's lookup_query_command (i2c_transfer, i2c_response)
+    fn connect(&self, mcu: &Arc<Mcu>) -> std::result::Result<(), String> {
+        let mp = mcu.serial.get_msgparser();
+        let mf = mp.lookup_command(I2C_TRANSFER).map_err(|e| e.0)?;
+        let _ = self.transfer_cmd.set(mf);
+        mp.lookup_command(I2C_RESPONSE).map_err(|e| e.0)?;
+        Ok(())
+    }
+}
+
+/// bus.MCU_I2C of a module not ported with it: its config object stands
+/// in the callback list so the board isn't generated without it; building
+/// it is the error.
 pub struct McuI2cUnported {
     pub what: String,
 }

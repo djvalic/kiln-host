@@ -129,7 +129,7 @@ impl Sound {
                 }
             }
         }
-        names.sort();
+        kiln_py::sort(&mut names);
         names
     }
 

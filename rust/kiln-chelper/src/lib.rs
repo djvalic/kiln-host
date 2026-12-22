@@ -148,7 +148,7 @@ impl Drop for TrapQ {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkKind {
-    Cartesian, GenericCartesian, CoreXY, CoreXZ, Delta, Deltesian, Polar,
+    Cartesian, Delta, Deltesian, Polar,
     RotaryDelta, Winch, Extruder, InputShaper, DualCarriage,
 }
 
@@ -174,24 +174,12 @@ impl StepperKinematics {
             trapq: RefCell::new(None), orig: RefCell::new(None),
         })
     }
-    /// `cartesian_stepper_alloc('x'|'y'|'z')`
-    pub fn cartesian(axis: char) -> Rc<Self> {
+    /// `cartesian_stepper_alloc(a_x, a_y, a_z)` (Klipper v0.14): the
+    /// position is a_x*x + a_y*y + a_z*z; cartesian.py's axes are (1,0,0),
+    /// (0,1,0), (0,0,1), corexy.py's stepper_x (1,1,0) and stepper_y (1,-1,0)
+    pub fn cartesian(a: [f64; 3]) -> Rc<Self> {
         init();
-        Self::wrap(unsafe { ffi::cartesian_stepper_alloc(c(axis)) }, SkKind::Cartesian)
-    }
-    pub fn generic_cartesian(a: [f64; 3]) -> Rc<Self> {
-        init();
-        Self::wrap(unsafe { ffi::generic_cartesian_stepper_alloc(a[0], a[1], a[2]) },
-                   SkKind::GenericCartesian)
-    }
-    /// `corexy_stepper_alloc('+'|'-')`: '+' is stepper_x (x+y), '-' stepper_y.
-    pub fn corexy(kind: char) -> Rc<Self> {
-        init();
-        Self::wrap(unsafe { ffi::corexy_stepper_alloc(c(kind)) }, SkKind::CoreXY)
-    }
-    pub fn corexz(kind: char) -> Rc<Self> {
-        init();
-        Self::wrap(unsafe { ffi::corexz_stepper_alloc(c(kind)) }, SkKind::CoreXZ)
+        Self::wrap(unsafe { ffi::cartesian_stepper_alloc(a[0], a[1], a[2]) }, SkKind::Cartesian)
     }
     pub fn delta(arm2: f64, tower_x: f64, tower_y: f64) -> Rc<Self> {
         init();
@@ -273,9 +261,10 @@ impl StepperKinematics {
     pub fn gen_steps_post_active(&self) -> f64 {
         unsafe { ffi::itersolve_get_gen_steps_post_active(self.as_ptr()) }
     }
-    pub fn generic_cartesian_set_coeffs(&self, a: [f64; 3]) {
-        assert_eq!(self.kind, SkKind::GenericCartesian);
-        unsafe { ffi::generic_cartesian_stepper_set_coeffs(self.as_ptr(), a[0], a[1], a[2]) }
+    /// `cartesian_stepper_set_coeffs` (kinematic_stepper.update_kin_coeffs)
+    pub fn cartesian_set_coeffs(&self, a: [f64; 3]) {
+        assert_eq!(self.kind, SkKind::Cartesian);
+        unsafe { ffi::cartesian_stepper_set_coeffs(self.as_ptr(), a[0], a[1], a[2]) }
     }
     /// `extruder_set_pressure_advance`
     pub fn set_pressure_advance(&self, print_time: f64, pressure_advance: f64, smooth_time: f64) {
@@ -567,7 +556,7 @@ mod tests {
         let sc = se.stepcompress().unwrap();
         sc.fill(0, 3600, 22, 21);
         let tq = TrapQ::new();
-        let sk = StepperKinematics::cartesian('x');
+        let sk = StepperKinematics::cartesian([1., 0., 0.]);
         se.set_stepper_kinematics(Some(sk.clone()));
         sk.set_trapq(Some(tq.clone()), 0.0125);
         let n = Rc::new(RefCell::new(0usize));

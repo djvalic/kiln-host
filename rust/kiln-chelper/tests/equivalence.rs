@@ -75,10 +75,7 @@ fn run_scenario(sc: &Value) -> Outcome {
             "sk_alloc" => {
                 let a = op["args"].as_array().unwrap();
                 let sk = match s(&op["kind"]) {
-                    "cartesian" => StepperKinematics::cartesian(ch(&a[0])),
-                    "corexy" => StepperKinematics::corexy(ch(&a[0])),
-                    "generic_cartesian" => StepperKinematics::generic_cartesian(
-                        [f(&a[0]), f(&a[1]), f(&a[2])]),
+                    "cartesian" => StepperKinematics::cartesian([f(&a[0]), f(&a[1]), f(&a[2])]),
                     "extruder" => StepperKinematics::extruder(),
                     "input_shaper" => StepperKinematics::input_shaper(),
                     k => panic!("kind {k}"),
