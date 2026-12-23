@@ -30,6 +30,7 @@ pub mod file_scan;
 pub mod find;
 pub mod mcu;
 pub mod model;
+mod no_flush;
 pub mod ops;
 pub mod prim;
 pub mod refill;
@@ -61,10 +62,10 @@ use crate::printer::Host;
 use crate::pyval::PyVal;
 
 /// The commands package I0 ports (the others stay "not ported yet")
-pub const PORTED: [&str; 17] = [
+pub const PORTED: [&str; 18] = [
     "IFS_SEND", "IFS_STATUS", "IFS_SET_CURRENT", "IFS_MAP_TOOL", "IFS_SET_CHANNEL", "IFS_SET_COLOR", "IFS_SET_MATERIAL",
     "IFS_MATERIALS", "IFS_TUNE_RESET", "IFS_SET_FLUSH", "IFS_AUTO_REFILL", "IFS_RUNOUT", "IFS_MAP_MODE", "IFS_LED",
-    "_IFS_HEAT_GUARD", "_IFS_RESUME_CHECK", "IFS_FILE_FIRST_TOOL",
+    "_IFS_HEAT_GUARD", "_IFS_RESUME_CHECK", "_IFS_FIRST_LOADED", "IFS_FILE_FIRST_TOOL",
 ];
 
 /// The link to the IFS board: what differs between the IFS on Klipper
@@ -737,6 +738,7 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
         "IFS_TUNE_RESET" => cmd_tune_reset(h),
         "_IFS_HEAT_GUARD" => run::cmd_heat_guard(h, gcmd),
         "_IFS_RESUME_CHECK" => run::cmd_resume_check(h, gcmd),
+        "_IFS_FIRST_LOADED" => ops::cmd_first_loaded(h, gcmd),
         _ => match TOOL_CMDS.iter().position(|c| *c == name) {
             Some(i) => cmd_tool(h, gcmd, i + UNIT_CHANNELS as usize),
             None => return None,

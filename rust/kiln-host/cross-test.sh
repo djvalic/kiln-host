@@ -25,6 +25,13 @@ out=$(PATH=$host/bin:$PATH cargo test --release --locked -p kiln-host --bins --n
 # both test binaries (kiln-api-replay only exists with the harness)
 case $out in *kiln_api_replay-*) ;; *) echo "cross-test: no kiln-api-replay tests (the test-harness feature?)" >&2; exit 1 ;; esac
 command -v qemu-mipsel-static >/dev/null || { echo "no qemu-mipsel-static"; exit 1; }
+# a child the kernel starts through binfmt has no -L or -cpu: qemu takes
+# them from here (real_devnull_unreadable's bwrap runs the test binary)
+export QEMU_LD_PREFIX="$sysroot" QEMU_CPU=P5600
+# where bwrap works, a test that needs it must not pass as skipped
+if [ "$(id -u)" != 0 ] && bwrap --dev-bind / / true 2>/dev/null; then
+	export KILN_TEST_NO_SKIP=1
+fi
 for t in $out; do
 	echo "== $(basename "$t")"
 	"$host/bin/mipsel-buildroot-linux-gnu-readelf" -A "$t" | grep -E 'ISA:|FP ABI'

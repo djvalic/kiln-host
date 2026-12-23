@@ -1295,6 +1295,29 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// How long SAVE_CONFIG holds the reactor: the checks and the new text,
+    /// then the write and the two renames. KILN_SAVE_BENCH=printer.cfg, a
+    /// scratch copy (it is written back unchanged but for a new profile)
+    #[test]
+    #[ignore = "a measurement (KILN_SAVE_BENCH)"]
+    fn bench_save_config() {
+        let Ok(cfg) = std::env::var("KILN_SAVE_BENCH") else { return };
+        let shared = Shared::default();
+        let mut a = ConfigAutoSave::default();
+        a.load_main_config(&cfg, &shared).unwrap();
+        a.set("bed_mesh bench", "points", "\n1, 2\n3, 4");
+        for _ in 0..5 {
+            let t0 = std::time::Instant::now();
+            let text = a.save_config_data(&cfg).unwrap().unwrap();
+            let t1 = t0.elapsed();
+            let tmp = format!("{cfg}_autosave");
+            std::fs::write(&tmp, text).unwrap();
+            std::fs::rename(&cfg, format!("{cfg}-old")).unwrap();
+            std::fs::rename(&tmp, &cfg).unwrap();
+            println!("bench_save_config: text {:.2} ms, all {:.2} ms", t1.as_secs_f64() * 1e3, t0.elapsed().as_secs_f64() * 1e3);
+        }
+    }
+
     #[test]
     fn strip_dups() {
         let fc = build_fileconfig("[b]\ny: 1\n", "t").unwrap();

@@ -114,6 +114,12 @@ pub(super) fn require_homed(h: &mut Host, gcmd: &GCodeCommand) -> Result<bool, C
     if h.ifs_print_holds_printer() {
         return Err(cerr("IFS: home the printer first (G28); it is not homed by itself during a print or a pause"));
     }
+    if h.pkg_r.resume.as_ref().is_some_and(|r| r.available()) {
+        // Homing sends the bed down: the interrupted print's place is lost
+        return Err(cerr(
+            "IFS: this would home the printer, and the interrupted print could not be continued any more. Continue it first (RESUME_INTERRUPTED CONFIRM=1) or give it up (CLEAR_INTERRUPTED)",
+        ));
+    }
     Ok(true)
 }
 
@@ -409,7 +415,7 @@ fn purge_rounds(h: &mut Host, old: i64, new: i64) -> (i64, Option<i64>) {
 
 // IFS._purge_mode: purge_mode_variable's save variable as a number
 #[optimize(size)]
-fn purge_mode(h: &mut Host) -> Option<i64> {
+pub(super) fn purge_mode(h: &mut Host) -> Option<i64> {
     let var = ifs(h).cfg.purge_mode_variable.clone()?;
     // int(mode): an int, a bool, a float (truncated), a str int() reads
     match state::saved(h, &var)? {
@@ -431,8 +437,10 @@ fn purge_mode_says_slicer(h: &mut Host) -> bool {
 #[optimize(size)]
 fn swap_purges(h: &mut Host, gcmd: &GCodeCommand) -> Result<bool, CommandError> {
     let purge = gcmd.get_int("PURGE", Some(None), int_check(0, 1))?;
-    if ifs(h).first_swap_pending && h.ifs_in_print() {
-        ifs(h).first_swap_pending = false;
+    // Any swap ends the wait for the first load, one in a pause too; a swap
+    // from layer 1 on is never the first load
+    let first = std::mem::take(&mut ifs(h).first_swap_pending);
+    if first && h.ifs_in_print() && current_layer(h) < 1 {
         if purge.is_none() && purge_mode(h) == Some(0) {
             // Mode 0: the slicer's prime tower does the purge. Mode 2's
             // files have no prime tower and the slicer doesn't flush before
@@ -449,6 +457,36 @@ fn swap_purges(h: &mut Host, gcmd: &GCodeCommand) -> Result<bool, CommandError> 
         return Ok(true);
     }
     Ok(!purge_mode_says_slicer(h))
+}
+
+// IFS.cmd_FIRST_LOADED (_IFS_FIRST_LOADED, PRINT_START's): the print's
+// first colour is in the nozzle already, the next swap is not its first
+// load. Moves, heats and says nothing
+#[optimize(size)]
+pub(super) fn cmd_first_loaded(h: &mut Host, gcmd: &GCodeCommand) -> CResult {
+    let chan = gcmd.get_int("CHANNEL", Some(Some(0)), Check::NONE)?.unwrap() as i64;
+    let s = ifs(h);
+    if chan != 0 && chan == s.channel && s.channel_source != "adopted" {
+        s.first_swap_pending = false;
+    }
+    Ok(())
+}
+
+// IFS._current_layer: the layer the slicer last reported
+// (SET_PRINT_STATS_INFO), 0 without one
+#[optimize(size)]
+fn current_layer(h: &mut Host) -> i64 {
+    let now = h.monotonic();
+    let ps = h.get_status("print_stats", now).and_then(|r| r.ok()).unwrap_or(PyVal::None);
+    let info = state::status_get(&ps, "info").cloned().unwrap_or(PyVal::None);
+    // int(info.get('current_layer')), 0 when it can't be read
+    match state::status_get(&info, "current_layer") {
+        Some(PyVal::Int(i)) => *i as i64,
+        Some(PyVal::Bool(b)) => *b as i64,
+        Some(PyVal::Float(f)) if f.is_finite() => f.trunc() as i64,
+        Some(PyVal::Str(s)) => kiln_py::parse_int(s).map(|i| i as i64).unwrap_or(0),
+        _ => 0,
+    }
 }
 
 /// A float in a status value (int or float)
@@ -512,20 +550,10 @@ fn at_print_ok(h: &mut Host) -> bool {
     if purge_mode(h) != Some(0) {
         return false;
     }
-    let now = h.monotonic();
-    let ps = h.get_status("print_stats", now).and_then(|r| r.ok()).unwrap_or(PyVal::None);
-    let info = state::status_get(&ps, "info").cloned().unwrap_or(PyVal::None);
-    // int(info.get('current_layer')), 0 when it can't be read
-    let layer = match state::status_get(&info, "current_layer") {
-        Some(PyVal::Int(i)) => *i as i64,
-        Some(PyVal::Bool(b)) => *b as i64,
-        Some(PyVal::Float(f)) if f.is_finite() => f.trunc() as i64,
-        Some(PyVal::Str(s)) => kiln_py::parse_int(s).map(|i| i as i64).unwrap_or(0),
-        _ => 0,
-    };
-    if layer < 2 {
+    if current_layer(h) < 2 {
         return false;
     }
+    let now = h.monotonic();
     let mut why: Option<String> = None;
     if h.excl.is_none() {
         why = Some("no object labels".into());

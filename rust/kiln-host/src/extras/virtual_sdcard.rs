@@ -1364,7 +1364,7 @@ mod tests {
         let mode = std::env::temp_dir().join(format!("kiln-bench-log-mode-{}", std::process::id()));
         let mut ex = super::super::aio_executor::Executor::new("bench");
         let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1e3;
-        let mut rows: Vec<[f64; 5]> = Vec::new();
+        let mut rows: Vec<[f64; 6]> = Vec::new();
         let mut nfiles = 0;
         for i in 0..7 {
             let t = std::time::Instant::now();
@@ -1385,6 +1385,10 @@ mod tests {
             let res2 = file_scan::scan(Some(pre), &key, &file).unwrap();
             let scan_after = ms(t);
             assert_eq!(res, res2);
+            let t = std::time::Instant::now();
+            let tool = file_scan::parse_first_tool(&file).unwrap();
+            let first = ms(t);
+            std::hint::black_box(&tool);
             let text = super::super::ad5x_log::mode_text(if i % 2 == 0 { "short" } else { "extended" }, None);
             let t = std::time::Instant::now();
             super::super::ad5x_log::write_mode_file(&mode.to_string_lossy(), &text);
@@ -1396,7 +1400,7 @@ mod tests {
             ex.join();
             if i > 0 {
                 // the first round warms the thread start and the caches
-                rows.push([list, scan_before, scan_after, write_before, write_after]);
+                rows.push([list, scan_before, scan_after, write_before, write_after, first]);
             }
         }
         let _ = std::fs::remove_file(&mode);
@@ -1405,14 +1409,15 @@ mod tests {
             format!("{:.3}-{:.3} ms", v.iter().cloned().fold(f64::MAX, f64::min), v.iter().cloned().fold(0., f64::max))
         };
         println!(
-            "bench_load_io{}: {} files listed in {}; IFS scan in the reactor: before {}, after {}; mode file write: before {}, after {} (queued)",
+            "bench_load_io{}: {} files listed in {}; IFS scan in the reactor: before {}, after {}; mode file write: before {}, after {} (queued); IFS_FILE_FIRST_TOOL {}",
             if cold { " cold" } else { "" },
             nfiles,
             span(0),
             span(1),
             span(2),
             span(3),
-            span(4)
+            span(4),
+            span(5)
         );
     }
 }

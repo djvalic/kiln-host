@@ -998,7 +998,7 @@ pub fn main(a: Args) -> i32 {
         if let Some(d) = std::path::Path::new(&path).parent() {
             std::fs::create_dir_all(d).unwrap_or_else(|e| fail(&e.to_string()));
         }
-        std::fs::write(&path, t).unwrap_or_else(|e| fail(&e.to_string()));
+        std::fs::write(&path, t.replace("${SD}", &sd)).unwrap_or_else(|e| fail(&e.to_string()));
     }
     let cfg = format!("{wd}/printer.cfg");
     std::fs::write(&cfg, sc.config.replace("${SD}", &sd).replace("${WORK}", &wd)).unwrap_or_else(|e| fail(&e.to_string()));

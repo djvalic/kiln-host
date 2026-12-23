@@ -612,7 +612,10 @@ const IFS_NOT_KLIPPER: &str = "drives the IFS, which needs the IFS on Klipper fi
 const MODULE_DIRS_MAX: usize = 8;
 const MODULE_DIRS_KEPT: [&str; 4] = ["extras", "python", "moonraker", "root"];
 pub const RESERVED_PREFIXES: [&str; 2] = ["ad5x_", "kiln_"];
-pub const OFFICIAL_URL_PREFIX: &str = "https://github.com/djvalic/kiln-";
+/// KILN_OWNERS: Kiln's own repositories are kiln-* of these two GitHub
+/// accounts (OFFICIAL_URL_PREFIXES, official_url); one name under both is
+/// the same repository (kiln_repo)
+pub const KILN_OWNERS: [&str; 2] = ["djvalic", "kilnos-labs"];
 pub const ACTIVE_NAME: &str = "plugins-active.cfg";
 const ACTIVE_HEADER: &str = "# The plugins Klipper loads (docs/plugins.md): plugins.cfg with the\n# enabled plugins that can't run left out, and why. Written from\n# plugins.cfg when Klipper starts and when plugins change; don't edit it,\n# edit plugins.cfg.\n";
 pub const READ_LIMIT: usize = 1 << 20;
@@ -1319,7 +1322,7 @@ pub const CATALOG_KEY_FILE: &str = "/usr/share/ad5x/catalog-key.json";
 /// CATALOG_URL.format(line=line)
 #[optimize(size)]
 pub fn catalog_url(line: &str) -> String {
-    format!("https://raw.githubusercontent.com/djvalic/kiln-catalog/main/{line}.json")
+    format!("https://raw.githubusercontent.com/kilnos-labs/kiln-catalog/main/{line}.json")
 }
 
 /// read_catalog's and catalog_info's download=None: CATALOG_DOWNLOAD for
@@ -1491,7 +1494,7 @@ fn read_catalog_file(path: &str) -> OrderedMap<CatalogEntry> {
                 requires_os: field("requires_os", ""),
                 author: field("author", ""),
                 commit: commit.to_string(),
-                community: !url.starts_with(OFFICIAL_URL_PREFIX),
+                community: !official_url(url),
                 old_urls: old_urls(p.get("old_urls")),
                 devices: decl.devices.0,
                 hardware: decl.hardware.0,
@@ -1517,7 +1520,7 @@ pub fn old_urls(value: Option<&Json>) -> Vec<String> {
 /// ad5x_plugins.py is_official
 #[optimize(size)]
 pub fn is_official(name: &str, source: &str, catalog: &OrderedMap<CatalogEntry>) -> bool {
-    source == "shipped" || catalog.get(name).is_some_and(|e| e.url.starts_with(OFFICIAL_URL_PREFIX))
+    source == "shipped" || catalog.get(name).is_some_and(|e| official_url(&e.url))
 }
 
 /// ad5x_plugins.py cfg_files: plugin.cfg, then the given parts (plugin
@@ -2259,28 +2262,58 @@ pub fn origin_url(plugin_dir: &str) -> String {
     String::new()
 }
 
-/// same_repo: two git URLs naming the same repository (a trailing ".git"
-/// or "/" and the host's case aside); None when either is empty
+/// ad5x_plugins.py norm_url: a git URL without a trailing ".git" or "/",
+/// scheme and host in lower case
 #[optimize(size)]
-pub fn same_repo(a: &str, b: &str) -> Option<bool> {
-    #[optimize(size)]
-    fn norm(u: &str) -> String {
-        let u = py::strip(u).trim_end_matches('/');
-        let u = u.strip_suffix(".git").unwrap_or(u);
-        let (head, sep, rest) = match u.find("://") {
-            Some(i) => (&u[..i], "://", &u[i + 3..]),
-            None => (u, "", ""),
-        };
-        let (host, slash, path) = match rest.find('/') {
-            Some(i) => (&rest[..i], "/", &rest[i + 1..]),
-            None => (rest, "", ""),
-        };
-        format!("{}{sep}{}{slash}{path}", head.to_lowercase(), host.to_lowercase())
-    }
+fn norm_url(u: &str) -> String {
+    let u = py::strip(u).trim_end_matches('/');
+    let u = u.strip_suffix(".git").unwrap_or(u);
+    let (head, sep, rest) = match u.find("://") {
+        Some(i) => (&u[..i], "://", &u[i + 3..]),
+        None => (u, "", ""),
+    };
+    let (host, slash, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], "/", &rest[i + 1..]),
+        None => (rest, "", ""),
+    };
+    format!("{}{sep}{}{slash}{path}", head.to_lowercase(), host.to_lowercase())
+}
+
+/// ad5x_plugins.py kiln_repo: the name of Kiln's own repository `url`
+/// names (KILN_REPO_RE over the whole norm_url, no ".."), None for others
+#[optimize(size)]
+pub fn kiln_repo(url: &str) -> Option<String> {
+    let u = norm_url(url);
+    let (owner, name) = u.strip_prefix("https://github.com/")?.split_once('/')?;
+    let rest = name.strip_prefix("kiln-")?;
+    let chars = rest.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.' | b'-'));
+    (KILN_OWNERS.contains(&owner) && !rest.is_empty() && chars && !name.contains("..")).then(|| name.to_string())
+}
+
+/// ad5x_plugins.py official_url: whether a catalog url is one of Kiln's
+/// own repositories, written as such (Python's startswith the prefixes)
+#[optimize(size)]
+pub fn official_url(url: &str) -> bool {
+    url.starts_with("https://github.com/") && url == py::strip(url) && kiln_repo(url).is_some()
+}
+
+/// ad5x_plugins.py same_address: two git URLs that are the same address
+/// (norm_url); None when either is empty
+#[optimize(size)]
+pub fn same_address(a: &str, b: &str) -> Option<bool> {
     if a.is_empty() || b.is_empty() {
         return None;
     }
-    Some(norm(a) == norm(b))
+    Some(norm_url(a) == norm_url(b))
+}
+
+/// ad5x_plugins.py same_repo: two git URLs naming the same repository: the
+/// same address, or one of Kiln's own under either owner; None when either
+/// is empty
+#[optimize(size)]
+pub fn same_repo(a: &str, b: &str) -> Option<bool> {
+    let same = same_address(a, b)?;
+    Some(same || kiln_repo(a).is_some_and(|n| Some(n) == kiln_repo(b)))
 }
 
 /// ad5x_plugins.py declaration: (devices, hardware, parts, source). A
@@ -3677,7 +3710,7 @@ mod tests {
         }
         let img = format!("{d}/img.json");
         std::fs::write(&img, r#"{"os_line": "1.2", "serial": 1, "plugins": [{"name": "a", "url": "https://x/a.git"}]}"#).unwrap();
-        let url = "https://raw.githubusercontent.com/djvalic/kiln-catalog/main/1.2.json";
+        let url = "https://raw.githubusercontent.com/kilnos-labs/kiln-catalog/main/1.2.json";
         for (k, text, used) in [
             ("newer", r#"{"os_line": "1.2", "serial": 2, "plugins": [{"name": "b", "url": "https://x/b.git"}]}"#, true),
             ("same", r#"{"os_line": "1.2", "serial": 1, "plugins": [{"name": "b", "url": "https://x/b.git"}]}"#, false),
@@ -3873,6 +3906,51 @@ mod tests {
         let g = c.get("g").unwrap();
         assert_eq!((g.title.as_str(), g.description.as_str(), g.author.as_str(), g.community), ("5", "['x', 1]", "", false));
         assert!(is_official("g", "user", &c) && !is_official("a", "user", &c) && is_official("x", "shipped", &c));
+        // test_plugin_catalog.py owner_test
+        let (old, new) = ("https://github.com/djvalic/kiln-x", "https://github.com/kilnos-labs/kiln-x");
+        for u in [old, new, "https://github.com/kilnos-labs/kiln-x.git", "https://github.com/djvalic/kiln-x.git", "https://github.com/kilnos-labs/kiln-x/"] {
+            assert!(official_url(u), "{u}");
+        }
+        for (a, b) in [(old, new), (new, old), ("https://github.com/kilnos-labs/kiln-x.git\n", old), ("https://GitHub.com/kilnos-labs/kiln-x", old)] {
+            assert_eq!((same_repo(a, b), same_address(a, b)), (Some(true), Some(false)), "{a} {b}");
+        }
+        for (a, b) in [
+            (old, "https://github.com/kilnos-labs/kiln-y"),
+            (old, "https://github.com/kilnos-labs/kiln-X"),
+            ("https://github.com/djvalic/taglet", "https://github.com/kilnos-labs/taglet"),
+            ("https://github.com/someone/x", "https://github.com/other/x"),
+        ] {
+            assert_eq!(same_repo(a, b), Some(false), "{a} {b}");
+        }
+        for u in [
+            "https://github.com/kilnos-labs-evil/kiln-x",
+            "https://github.com/kilnos/kiln-x",
+            "https://github.com/evil/kilnos-labs/kiln-x",
+            "https://github.com/kilnos-labs/other-kiln-x",
+            "https://github.com/kilnos-labs/kiln-",
+            "https://github.com/kilnos-labs/kiln-/../../evil/kiln-x",
+            "https://github.com/djvalic/kiln-x/../../evil/kiln-x",
+            "https://github.com/kilnos-labs/kiln-..",
+            "https://github.com/kilnos-labs/kiln-x/kiln-x",
+            "https://github.com/kilnos-labs/kiln-x%2f..%2fevil",
+            "https://github.com/kilnos-labs/kiln-x?a=b",
+            "https://github.com/kilnos-labs/kiln-x#a",
+            "https://github.com/kilnos-labs/kiln-x\\evil",
+            "https://github.com/kilnos-labs/kiln-x evil",
+            "https://github.com/kilnos-labs/kiln-\u{445}",
+            "https://github.com/KILNOS-LABS/kiln-x",
+            "https://github.com/kilnos-labs/Kiln-x",
+            "https://github.com@evil.example/kilnos-labs/kiln-x",
+            "https://user@github.com/kilnos-labs/kiln-x",
+            "https://github.com:443/kilnos-labs/kiln-x",
+            "https://github.com.evil.example/kilnos-labs/kiln-x",
+            "http://github.com/kilnos-labs/kiln-x",
+            "git@github.com:kilnos-labs/kiln-x.git",
+            "ssh://git@github.com/kilnos-labs/kiln-x",
+        ] {
+            assert!(!official_url(u) && same_repo(u, old) == Some(false), "{u}");
+        }
+        assert!(!official_url("https://github.com/kilnos-labs/kiln-x\n") && !official_url(" https://github.com/kilnos-labs/kiln-x"));
         std::fs::create_dir_all(format!("{d}/pin/.git")).unwrap();
         std::fs::write(format!("{d}/pin/.git/config"), "[core]\n\tbare = false\n[Kiln]\n  Pinned = TRUE \n").unwrap();
         assert!(is_pinned(&format!("{d}/pin")));
@@ -4446,5 +4524,22 @@ mod tests {
             }
         }
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// How long a scan of every plugin folder holds the reactor
+    /// (LIST_PLUGINS, or the user folder changed): KILN_SCAN_BENCH=
+    /// SHIPPED:USER:CATALOG
+    #[test]
+    #[ignore = "a measurement (KILN_SCAN_BENCH)"]
+    #[optimize(size)]
+    fn bench_scan() {
+        let Ok(v) = std::env::var("KILN_SCAN_BENCH") else { return };
+        let v: Vec<&str> = v.split(':').collect();
+        let dev = read_device("", "", "");
+        for _ in 0..4 {
+            let t = std::time::Instant::now();
+            let n = scan(v[0], v[1], "/nonexistent", v[2], None, &dev).len();
+            println!("bench_scan: {n} plugins {:.2} ms", t.elapsed().as_secs_f64() * 1e3);
+        }
     }
 }

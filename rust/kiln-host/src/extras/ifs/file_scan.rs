@@ -2,7 +2,8 @@
 //! G-code file names (_parse_file_filaments, _used_tools,
 //! _file_filaments: Orca's and PrusaSlicer's '; filament_type',
 //! '; filament_colour', '; filament used [mm]' in the first and last
-//! FILAMENT_SCAN_BYTES), the loaded-slot map (_match_slot, _map_loaded),
+//! FILAMENT_SCAN_BYTES, and the slicer settings no_flush.rs reads), the
+//! loaded-slot map (_match_slot, _map_loaded),
 //! the shared-slot warning, the print watch (_watch_print,
 //! _catch_print_start, _note_print_state) and zMod-compat's restore
 //! (_zmod_restore), the file's first tool change (_parse_first_tool,
@@ -15,14 +16,15 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::os::unix::fs::MetadataExt;
 
+use super::no_flush::Slicer;
 use super::model::{self, FILAMENT_SCAN_BYTES, FIRST_TOOL_SCAN_BYTES, PRINT_END_STATES};
 use super::state::{color_distance, ifs};
 use crate::gcode::CResult;
 use crate::printer::Host;
 use crate::pyval::PyVal;
 
-/// (types, colours, used) per tool
-pub type Filaments = (Vec<String>, Vec<String>, Vec<String>);
+/// (types, colours, used) per tool, and the slicer's settings
+pub type Filaments = (Vec<String>, Vec<String>, Vec<String>, Slicer);
 
 /// _file_filaments' cache key: (path, st_size, st_mtime_ns)
 pub type Key = (String, u64, i128);
@@ -75,7 +77,7 @@ pub fn splitlines(s: &str) -> Vec<&str> {
     out
 }
 
-// IFS._parse_file_filaments: (types, colours, used) per tool from the
+// IFS._parse_file_filaments: (types, colours, used, slicer) from the
 // first and last FILAMENT_SCAN_BYTES of the file, the last winning
 #[optimize(size)]
 pub fn parse_file_filaments(path: &std::path::Path, size: u64) -> std::io::Result<Filaments> {
@@ -104,10 +106,14 @@ pub fn parse_file_filaments(path: &std::path::Path, size: u64) -> std::io::Resul
     let mut types: Option<Vec<String>> = None;
     let mut colours: Option<Vec<String>> = None;
     let mut used: Option<Vec<String>> = None;
-    for block in &blocks {
+    let mut slicer = Slicer::default();
+    for (i, block) in blocks.iter().enumerate() {
         // decode('utf-8', 'replace')
         let text = String::from_utf8_lossy(block);
         for line in splitlines(&text) {
+            if i == 0 && line.contains("SAVE_") && !line.starts_with(';') {
+                slicer.saves.push(line.to_string());
+            }
             let Some(rest) = line.strip_prefix(';') else { continue };
             let Some((key, value)) = rest.split_once('=') else { continue };
             let key = kiln_py::strip(key);
@@ -120,10 +126,13 @@ pub fn parse_file_filaments(path: &std::path::Path, size: u64) -> std::io::Resul
                 }
             } else if key == "filament used [mm]" {
                 used = Some(value.split(',').map(|v| kiln_py::strip(v).to_string()).collect());
+            } else {
+                // SLICER_KEYS, the last one winning
+                slicer.set(key, kiln_py::strip(value));
             }
         }
     }
-    Ok((types.unwrap_or_default(), colours.unwrap_or_default(), used.unwrap_or_default()))
+    Ok((types.unwrap_or_default(), colours.unwrap_or_default(), used.unwrap_or_default(), slicer))
 }
 
 /// f.read(n) of a regular file: up to n bytes
@@ -262,7 +271,7 @@ pub fn scan(pre: Option<Prefetch>, key: &Key, real: &std::path::Path) -> std::io
 }
 
 impl Host {
-    // IFS._file_filaments: (types, colours, used) of the file printing
+    // IFS._file_filaments: (types, colours, used, slicer) of the file printing
     // now, read once per print (the cache), one warning per print for an
     // unreadable file
     #[optimize(size)]
@@ -303,7 +312,7 @@ impl Host {
     // but with different filament named: a message, once at print start
     #[optimize(size)]
     pub fn ifs_warn_shared_slots(&mut self) {
-        let (types, colours, used) = self.ifs_file_filaments();
+        let (types, colours, used, _) = self.ifs_file_filaments();
         if types.is_empty() && colours.is_empty() {
             return;
         }
@@ -376,7 +385,7 @@ impl Host {
         if loaded.is_empty() {
             return loaded;
         }
-        let (types, colours, _) = self.ifs_file_filaments();
+        let (types, colours, _, _) = self.ifs_file_filaments();
         let mut new = vec![0i64; ifs(self).count as usize];
         for t in ifs(self).tools() {
             let fallback = loaded[t % loaded.len()];
@@ -468,6 +477,7 @@ impl Host {
                 self.ifs_map_loaded();
             }
             self.ifs_warn_shared_slots();
+            self.ifs_warn_no_flush();
         }
         let s = ifs(self);
         s.print_state = state.map(str::to_string);
@@ -508,6 +518,26 @@ mod tests {
     }
 
     #[optimize(size)]
+    fn none() -> Slicer {
+        Slicer::default()
+    }
+
+    // _parse_file_filaments' fourth value: the last SLICER_KEYS line wins,
+    // 'saves' are the first block's G-code lines with SAVE_
+    #[test]
+    #[optimize(size)]
+    fn slicer_settings() {
+        let p = big_file(
+            "s.gcode",
+            b"; toolchange_gcode = T[next]\n; SAVE_VARIABLE x\n SAVE_VARIABLE VARIABLE=a VALUE=1\nMY_SAVE_X\n; other_gcode = 1\n",
+            b"SAVE_VARIABLE late\n; toolchange_gcode =  M600 = 1 \n; wipe_tower = 1\n",
+        );
+        let s = parse(&p).3;
+        assert_eq!(s.saves, v(&[" SAVE_VARIABLE VARIABLE=a VALUE=1", "MY_SAVE_X"]));
+        assert_eq!((s.get("toolchange_gcode"), s.get("wipe_tower"), s.get("other_gcode")), (Some("M600 = 1"), Some("1"), None));
+    }
+
+    #[optimize(size)]
     fn v(items: &[&str]) -> Vec<String> {
         items.iter().map(|s| s.to_string()).collect()
     }
@@ -530,10 +560,10 @@ mod tests {
     fn big_file_footer_wins_header_read() {
         // "big file: the footer wins over the header"
         let p = big_file("a.gcode", b"; filament_type = PLA\n; filament_colour = \"#111111\"\n", b"; filament_type = PETG\n; filament_colour = \"#FF0000\"\n");
-        assert_eq!(parse(&p), (v(&["PETG"]), v(&["#FF0000"]), vec![]));
+        assert_eq!(parse(&p), (v(&["PETG"]), v(&["#FF0000"]), vec![], none()));
         // "big file: the header is read when the footer has nothing"
         let p = big_file("b.gcode", b"; filament_type = TPU\n", b"");
-        assert_eq!(parse(&p), (v(&["TPU"]), vec![], vec![]));
+        assert_eq!(parse(&p), (v(&["TPU"]), vec![], vec![], none()));
     }
 
     /// The scan made at the open is used for the same file unchanged,
@@ -543,11 +573,11 @@ mod tests {
     fn prefetched_scan_used_only_for_the_same_file() {
         let p = tmp("pre.gcode", b"; filament_type = PLA\n");
         let pre = prefetch("/sd/pre.gcode".into(), &p).unwrap();
-        assert_eq!(pre.res.as_ref().unwrap(), &(v(&["PLA"]), vec![], vec![]));
+        assert_eq!(pre.res.as_ref().unwrap(), &(v(&["PLA"]), vec![], vec![], none()));
         let key = file_key("/sd/pre.gcode".into(), &std::fs::metadata(&p).unwrap());
         assert_eq!(pre.key, key);
         // a scan result the file doesn't give: taken without a read
-        let fake = || Prefetch { key: key.clone(), res: Ok((v(&["TPU"]), vec![], vec![])) };
+        let fake = || Prefetch { key: key.clone(), res: Ok((v(&["TPU"]), vec![], vec![], none())) };
         assert_eq!(scan(Some(fake()), &key, &p).unwrap().0, v(&["TPU"]));
         // another path, or the file rewritten (size or mtime): read again
         let other = ("/sd/other.gcode".to_string(), key.1, key.2);
@@ -591,8 +621,8 @@ mod tests {
     fn big_file_edges() {
         // "big file, filament lines ending/starting exactly at both block
         // edges: both read", "... cut ...: both dropped"
-        assert_eq!(parse(&edge_file("whole.gcode", false)), (v(&["ABS"]), v(&["#00FF00"]), vec![]));
-        assert_eq!(parse(&edge_file("cut.gcode", true)), (vec![], vec![], vec![]));
+        assert_eq!(parse(&edge_file("whole.gcode", false)), (v(&["ABS"]), v(&["#00FF00"]), vec![], none()));
+        assert_eq!(parse(&edge_file("cut.gcode", true)), (vec![], vec![], vec![], none()));
     }
 
     #[test]
@@ -602,7 +632,7 @@ mod tests {
             "o.gcode",
             b"; HEADER_BLOCK_START\nG28\n; filament used [mm] = 281.99, 0.00, 12.50\n; filament_type = PLA;PETG;\"PLA\"\n; filament_colour = #1729AB;\"#FFFFFF\" ; #CD7F32\r\n;filament_type=TPU\x1cG1\n",
         );
-        assert_eq!(parse(&p), (v(&["TPU"]), v(&["#1729AB", "#FFFFFF", "#CD7F32"]), v(&["281.99", "0.00", "12.50"])));
+        assert_eq!(parse(&p), (v(&["TPU"]), v(&["#1729AB", "#FFFFFF", "#CD7F32"]), v(&["281.99", "0.00", "12.50"]), none()));
     }
 
     #[test]

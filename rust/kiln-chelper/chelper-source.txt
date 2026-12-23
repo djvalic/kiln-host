@@ -1,7 +1,7 @@
 # Written by tests/gen_vectors.py with tests/data/vectors.json; build.rs
 # refuses to build from a checkout that differs.
 klipper_commit 9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247
-patches_sha256 ea82176caa98583085c2842c6bcc83e630872faf9127c614ae1366fe5aba2282
+patches_sha256 0a29500b404f96c133a41105dff8e1e02b4b5db10f6201fc99b469ace7a8ceff
 file 3fdc98da78997377dcf53f03ff73e144c139a7fea13d641cdef2728f086910f7 compiler.h
 file 46ee8563d3d63ce3c1b75e45cde8e2aeb24170c44b1574848358b4bbf70c9bcf itersolve.c
 file 04ea7a67d0a3c0d57d5a7c4bf5fe237e1381375b5fe3b5e2651d597010410df4 itersolve.h

@@ -2402,8 +2402,9 @@ fn remove_section(h: &mut Host, section: &str) {
 // AD5XSetup._step_finish
 #[optimize(size)]
 fn step_finish(h: &mut Host) -> SR<()> {
-    let moved = moved_sections(h);
     act(h, "saving", 0);
+    save_ready(h);
+    let moved = moved_sections(h);
     let warn = if !moved.is_empty() {
         let base = basename(&st(h).tuning_file);
         set(h, Some(&format!("Writing {base}")), Some(0.3));
@@ -2445,9 +2446,27 @@ pub fn wrapped(h: &mut Host, by: &str, prev: &Entry, gcmd: &mut GCodeCommand) ->
     Some(cmd_save_config(h, prev, gcmd))
 }
 
+// AD5XSetup._save_ready: false with nothing to save; else the queued moves
+// finish first (as M400, configfile's patch 0015): the files read and
+// written next block the reactor, and a move still running would get its
+// next steps late
+#[optimize(size)]
+fn save_ready(h: &mut Host) -> bool {
+    if !autosave_has_sections(h) {
+        return false;
+    }
+    if h.printer.has_object("toolhead") {
+        kiln_motion::toolhead::wait_moves(h);
+    }
+    true
+}
+
 // AD5XSetup.cmd_SAVE_CONFIG
 #[optimize(size)]
 fn cmd_save_config(h: &mut Host, prev: &Entry, gcmd: &mut GCodeCommand) -> CResult {
+    if !save_ready(h) {
+        return Ok(());
+    }
     let mut probe = autosave(h, "probe");
     if let Some(i) = probe.iter().position(|(k, _)| k == "z_offset") {
         let old = setting_f(h, "probe", "z_offset", 0.)?;

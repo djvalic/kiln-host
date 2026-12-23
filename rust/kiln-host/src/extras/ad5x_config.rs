@@ -248,7 +248,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
     // A file loaded for printing: a new print, nothing of its start done
     load::on(p, "virtual_sdcard:reset_file", |h, _| {
         if h.pkg_km2.config.is_some() {
-            set_marks(h, &[("mesh", -1.), ("line", -1.)]);
+            set_marks(h, &[("mesh", -1.), ("line", -1.), ("start", -1.)]);
         }
         Ok(())
     });
@@ -295,6 +295,7 @@ fn ready_guards(h: &mut Host) {
     }
     let mut warnings = override_warnings(h);
     warnings.extend(save_variables_warnings(h));
+    warnings.extend(miscased_warnings(h));
     if warnings.is_empty() {
         return;
     }
@@ -530,6 +531,43 @@ pub fn save_variables_warnings(h: &mut Host) -> Vec<String> {
     vec![save_variables_message(&filename, &kiln_file, where_.as_deref())]
 }
 
+// ad5x_config.miscased_sections: (name, right name) of the sections
+// Klipper reads nothing from because of their capitals ([Ifs] beside
+// [ifs]); only the module name counts (the first word)
+#[optimize(size)]
+fn miscased_sections(sections: &[&str]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for &name in sections {
+        let right = match name.split_once(' ') {
+            Some((module, rest)) => format!("{} {rest}", module.to_lowercase()),
+            None => name.to_lowercase(),
+        };
+        if right != name && (sections.contains(&right.as_str()) || sections.contains(&right.to_lowercase().as_str())) {
+            out.push((name.to_string(), right));
+        }
+    }
+    out
+}
+
+// AD5XConfig.miscased_warnings
+#[optimize(size)]
+fn miscased_warnings(h: &mut Host) -> Vec<String> {
+    if !h.printer.has_object("configfile") {
+        return Vec::new();
+    }
+    let st = h.printer.configfile().borrow().get_status();
+    let Some(serde_json::Value::Object(config)) = st.get("config") else { return Vec::new() };
+    let names: Vec<&str> = config.keys().map(String::as_str).collect();
+    let options = |name: &str| match config.get(name) {
+        Some(serde_json::Value::Object(o)) if !o.is_empty() => o.keys().cloned().collect::<Vec<_>>().join(", "),
+        _ => "none".into(),
+    };
+    miscased_sections(&names)
+        .iter()
+        .map(|(name, right)| format!("[{name}] in the config is ignored, with its settings ({}): Klipper wants the name in small letters. Write [{right}].", options(name)))
+        .collect()
+}
+
 // AD5XConfig._origin
 #[optimize(size)]
 fn origin(h: &mut Host, section: &str, kamp_file: &str) -> String {
@@ -638,6 +676,19 @@ mod tests {
         assert_eq!(save_variables_message("/x/v.cfg", "/k/variables.cfg", None), "[save_variables] reads and writes /x/v.cfg, not Kiln's variables.cfg. Kiln OS keeps its saved values with [save_variables], so they are read from that file now, and the ones in variables.cfg are not used: the Z offset (zoffset), the bed centre saved with the full bed mesh that the auto and stock Z checks before a print compare with (ad5x_center_z), the Z mode (kiln_z_mode), the IFS state (loaded slot, slot materials and tuning), the purge position (trash_offset), the setup wizard's progress, and the sound, bed soak, heater idle and log settings. Until they are saved again there, the Z offset is the factory one from unit.cfg and the Z mode is the default. To go on with that file: run a full BED_MESH_CALIBRATE once (it saves the bed centre), then check the Z offset and KILN_Z_MODE. Or set [save_variables] filename back to /k/variables.cfg, or remove that section (one file can hold every add-on's values; copy the other file's lines into it first to keep them).");
         assert!(save_variables_message("A", "B", Some("C")).starts_with("[save_variables] reads and writes A (set in C), not Kiln's variables.cfg. "));
         assert_eq!(save_variables_message("A", "B", Some("")), save_variables_message("A", "B", None));
+    }
+
+    // miscased_sections: CPython's answers
+    #[test]
+    #[optimize(size)]
+    fn config_miscased_sections() {
+        let m = |s: &[&str]| miscased_sections(s).into_iter().map(|(a, b)| format!("{a}>{b}")).collect::<Vec<_>>().join(",");
+        assert_eq!(m(&["ifs", "Ifs"]), "Ifs>ifs");
+        assert_eq!(m(&["bed_mesh", "Bed_Mesh Auto", "bed_mesh auto"]), "Bed_Mesh Auto>bed_mesh Auto");
+        assert_eq!(m(&["AFC", "AFC_lane x"]), "");
+        assert_eq!(m(&["gcode_macro PRINT_START", "Gcode_Macro X", "gcode_macro x"]), "Gcode_Macro X>gcode_macro X");
+        assert_eq!(m(&["IFS"]), "");
+        assert_eq!(m(&["Ifs", "IFS", "ifs"]), "Ifs>ifs,IFS>ifs");
     }
 
     // data_path: the data folder under either name is DATA_LINK

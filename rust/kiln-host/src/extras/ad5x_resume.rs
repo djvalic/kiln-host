@@ -44,6 +44,11 @@ use crate::webhooks::request::dict_get_str;
 const FORMAT: i128 = 1;
 /// Seconds between taking the state and writing it
 const WRITE_DELAY: f64 = 3.;
+/// Z further than this (mm) from where the print stopped: no resume; while
+/// a print of this session runs, the place is only known to the last look
+/// (each second), maybe in the middle of a Z hop
+const Z_MOVED: f64 = 0.05;
+const Z_MOVED_PRINT: f64 = 1.;
 
 pub const COMMANDS: [&str; 5] = ["RESUME_INTERRUPTED", "CLEAR_INTERRUPTED", "_KILN_RESUME_SELECT", "_KILN_RESUME_MESH", "_KILN_RESUME_Y_BACKOFF"];
 
@@ -66,6 +71,19 @@ pub struct Ad5xResume {
     pub write_delay: f64,
     pub pending: Option<PyVal>,
     pub timer: Option<Timer<Host>>,
+    /// the state last read or handed over
+    pub on_file: Option<PyVal>,
+    /// on_file is the running print's
+    pub running: bool,
+    /// why on_file can't be continued any more ("": it can)
+    pub blocked: String,
+    /// the Z motors' positions where it stopped
+    pub z_base: Vec<f64>,
+    pub z_limit: f64,
+    pub z_homed: bool,
+    /// a resume that failed left Z this far off
+    pub z_lifted: f64,
+    pub resuming: bool,
     /// the state file's writer thread (Kiln resume-nonblock)
     pub writer: Writer,
 }
@@ -252,6 +270,14 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
             write_delay: WRITE_DELAY,
             pending: None,
             timer: None,
+            on_file: None,
+            running: false,
+            blocked: String::new(),
+            z_base: Vec::new(),
+            z_limit: Z_MOVED,
+            z_homed: false,
+            z_lifted: 0.,
+            resuming: false,
             writer: Writer::default(),
         }
     };
@@ -262,6 +288,7 @@ pub fn load_config(p: &mut Printer, config: &ConfigWrapper) -> kiln_config::Resu
         disconnect(h);
         Ok(())
     });
+    load::on(p, crate::events::HOME_RAILS_BEGIN, |h, args| home_begin(h, args).map_err(|e| kiln_config::Error::internal(e.ty, e.msg)));
     load::ported(p, &COMMANDS)?;
     Ok(o)
 }
@@ -505,12 +532,14 @@ fn load_state(h: &mut Host, report: bool) -> R<Option<PyVal>> {
 // thread that starved the step queue ("Timer too close"). The state is
 // taken in the reactor; json.dumps, the write, fsync and rename run in a
 // thread of its own. At most one write is under way, a state handed over
-// meanwhile replaces one still waiting, and clear() bumps an epoch: a
-// write of an older epoch drops its file instead of renaming it (the
-// rename happens under the lock clear() takes). The thread's log lines go
-// through the reactor's async callback until klippy's exit. The live
-// replay writes in the reactor thread as before (its trace reads the file
-// after each step).
+// meanwhile replaces one still waiting. remove() hands the file's removal
+// over the same way (at a print's end its last moves may still run): it
+// drops a state that waits and bumps an epoch, a write of an older epoch
+// drops its file instead of renaming it, and a state handed over after it
+// waits until the file is gone. The thread's log lines go through the
+// reactor's async callback until klippy's exit. The live replay writes and
+// removes in the reactor thread (its trace reads the file after each
+// step).
 
 /// A write (open to rename) that takes longer is logged: a slow eMMC
 const SLOW_WRITE: f64 = 0.3;
@@ -524,19 +553,27 @@ type Report = std::sync::Arc<dyn Fn(u8, String) + Send + Sync>;
 struct WState {
     /// (epoch, path, state): handed over, not started
     waiting: Option<(u32, String, PyVal)>,
-    /// a write under way
+    /// the epoch and path of a removal not done yet
+    removing: Option<(u32, String)>,
+    /// a write or a removal under way
     busy: bool,
-    /// bumped by clear()
+    /// bumped by remove()
     epoch: u32,
     stopping: bool,
     /// klippy's exit: the reactor's async callbacks won't run
     exiting: bool,
-    /// tests: the files renamed into place
+    /// tests: the file operations done ("rename", "unlink", "sync")
     #[cfg(test)]
-    renamed: u32,
+    ops: Vec<&'static str>,
+    /// tests: a delay before each unlink and rename, inside `files`
+    #[cfg(test)]
+    file_delay: f64,
 }
 
-type Shared = std::sync::Arc<(std::sync::Mutex<WState>, std::sync::Condvar)>;
+/// The state, its condition, and StateWriter.files: held while the file is
+/// renamed or removed, by the thread and by stop() when it gives up on it,
+/// never in the reactor
+type Shared = std::sync::Arc<(std::sync::Mutex<WState>, std::sync::Condvar, std::sync::Mutex<()>)>;
 
 /// ad5x_resume.StateWriter
 #[derive(Default)]
@@ -554,12 +591,35 @@ impl Writer {
     // StateWriter.submit: returns at once
     #[optimize(size)]
     fn submit(&mut self, path: String, st: PyVal) {
-        let (m, cv) = &*self.shared;
-        let mut g = m.lock().unwrap();
-        if g.stopping {
-            return;
+        {
+            let mut g = self.shared.0.lock().unwrap();
+            if g.stopping {
+                return;
+            }
+            g.waiting = Some((g.epoch, path, st));
         }
-        g.waiting = Some((g.epoch, path, st));
+        self.wake();
+    }
+
+    // StateWriter.remove: the thread removes the file; what waits is
+    // dropped and a write under way void
+    #[optimize(size)]
+    fn remove(&mut self, path: String) {
+        {
+            let mut g = self.shared.0.lock().unwrap();
+            if g.stopping {
+                return;
+            }
+            g.epoch = g.epoch.wrapping_add(1);
+            g.waiting = None;
+            g.removing = Some((g.epoch, path));
+        }
+        self.wake();
+    }
+
+    // StateWriter._wake
+    #[optimize(size)]
+    fn wake(&mut self) {
         if !self.started {
             self.started = true;
             let shared = self.shared.clone();
@@ -571,35 +631,32 @@ impl Writer {
             // (a small stack: it formats a log line at most)
             let r = std::thread::Builder::new().name("ad5x_resume-writer".into()).stack_size(64 * 1024).spawn(move || writer_run(&shared, report.as_ref(), delay));
             if let Err(e) = r {
-                // no thread: written here, as before
+                // no thread: done here; the next one asks for a thread again
                 log::error(&format!("ad5x_resume: no writer thread ({e})"));
-                let job = g.waiting.take().unwrap();
-                g.busy = true;
-                drop(g);
-                write_one(&self.shared, None, job, 0.);
+                self.started = false;
+                while let Some(job) = next_job(&self.shared, false) {
+                    run_job(&self.shared, None, job, 0.);
+                }
                 return;
             }
         }
-        cv.notify_all();
+        self.shared.1.notify_all();
     }
 
-    // StateWriter.clear: drop what waits and void a write under way; the
-    // caller removes the file
+    // StateWriter.removing: a removal asked for and not done yet
     #[optimize(size)]
-    fn clear(&self) {
-        let mut g = self.shared.0.lock().unwrap();
-        g.epoch = g.epoch.wrapping_add(1);
-        g.waiting = None;
+    fn removing(&self) -> bool {
+        self.shared.0.lock().unwrap().removing.is_some()
     }
 
     // StateWriter.flush: wait until nothing waits or is under way (or the
-    // timeout); true if all was written
+    // timeout); true if all was done
     #[optimize(size)]
     fn flush(&self, timeout: f64) -> bool {
-        let (m, cv) = &*self.shared;
+        let (m, cv, _) = &*self.shared;
         let end = std::time::Instant::now() + std::time::Duration::from_secs_f64(timeout);
         let mut g = m.lock().unwrap();
-        while g.waiting.is_some() || g.busy {
+        while g.waiting.is_some() || g.removing.is_some() || g.busy {
             let now = std::time::Instant::now();
             if now >= end || !self.started {
                 return false;
@@ -609,17 +666,41 @@ impl Writer {
         true
     }
 
-    // StateWriter.stop: klippy's exit or restart; what is due is written,
-    // then the thread ends (not joined: it ends on its own once flushed)
+    // StateWriter.stop: klippy's exit or restart; what is due is done,
+    // then the thread ends (not joined: it ends on its own once flushed).
+    // Past the timeout its work is void, so it can't touch the next start's
+    // file, and a removal it didn't get to is done here
     #[optimize(size)]
-    pub fn stop(&self, path: &str) -> bool {
+    fn stop(&self, path: &str, timeout: f64) -> bool {
         self.shared.0.lock().unwrap().exiting = true;
-        let done = self.flush(FLUSH_TIMEOUT);
-        let (m, cv) = &*self.shared;
-        m.lock().unwrap().stopping = true;
+        let done = self.flush(timeout);
+        let (m, cv, files) = &*self.shared;
+        let owed = {
+            let mut g = m.lock().unwrap();
+            g.stopping = true;
+            if !done {
+                g.epoch = g.epoch.wrapping_add(1);
+                g.waiting = None;
+            }
+            g.removing.take()
+        };
         cv.notify_all();
+        if let Some((_, p)) = owed {
+            // self.files.acquire(timeout=1.)
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(1);
+            loop {
+                if let Ok(_f) = files.try_lock() {
+                    let _ = std::fs::remove_file(&p);
+                    break;
+                }
+                if std::time::Instant::now() >= end {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
         if !done {
-            log::warning(&format!("ad5x_resume: {path} not written within {} s of Klipper's exit", py::fmt_f(FLUSH_TIMEOUT, 0)));
+            log::warning(&format!("ad5x_resume: {path} not written within {} s of Klipper's exit", py::fmt_f(timeout, 0)));
         }
         done
     }
@@ -635,48 +716,124 @@ fn report(shared: &Shared, rep: Option<&Report>, level: u8, text: String) {
     }
 }
 
+/// What the thread does next
+enum Job {
+    /// (epoch, path)
+    Remove(u32, String),
+    /// (epoch, path, state)
+    Write(u32, String, PyVal),
+}
+
+// StateWriter._run's wait: the next job (busy set); None when there is
+// none and the writer stops (or `wait` is false). The removal first: what
+// waits was handed over after it
+#[optimize(size)]
+fn next_job(shared: &Shared, wait: bool) -> Option<Job> {
+    let (m, cv, _) = &**shared;
+    let mut g = m.lock().unwrap();
+    while wait && g.waiting.is_none() && g.removing.is_none() && !g.stopping {
+        g = cv.wait(g).unwrap();
+    }
+    let job = match g.removing.clone() {
+        Some((epoch, path)) => Job::Remove(epoch, path),
+        None => {
+            let (epoch, path, st) = g.waiting.take()?;
+            Job::Write(epoch, path, st)
+        }
+    };
+    g.busy = true;
+    Some(job)
+}
+
+// StateWriter._run's body: the job, then busy (and the removal) cleared
+#[optimize(size)]
+fn run_job(shared: &Shared, rep: Option<&Report>, job: Job, delay: f64) {
+    let mut done = None;
+    match job {
+        Job::Remove(epoch, path) => {
+            remove_one(shared, rep, epoch, &path);
+            done = Some(epoch);
+        }
+        Job::Write(epoch, path, st) => write_one(shared, rep, (epoch, path, st), delay),
+    }
+    let (m, cv, _) = &**shared;
+    let mut g = m.lock().unwrap();
+    g.busy = false;
+    if done.is_some() && g.removing.as_ref().map(|r| r.0) == done {
+        g.removing = None;
+    }
+    cv.notify_all();
+}
+
 // StateWriter._run
 #[optimize(size)]
 fn writer_run(shared: &Shared, rep: Option<&Report>, delay: f64) {
-    let (m, cv) = &**shared;
-    loop {
-        let job = {
-            let mut g = m.lock().unwrap();
-            while g.waiting.is_none() && !g.stopping {
-                g = cv.wait(g).unwrap();
-            }
-            let Some(job) = g.waiting.take() else { return };
-            g.busy = true;
-            job
-        };
-        write_one(shared, rep, job, delay);
+    while let Some(job) = next_job(shared, true) {
+        run_job(shared, rep, job, delay);
+    }
+}
+
+/// tests: note a file operation, after the test's delay
+#[cfg(test)]
+#[optimize(size)]
+fn note(shared: &Shared, op: &'static str) {
+    let d = {
+        let mut g = shared.0.lock().unwrap();
+        g.ops.push(op);
+        g.file_delay
+    };
+    if d > 0. {
+        std::thread::sleep(std::time::Duration::from_secs_f64(d));
+    }
+}
+
+// StateWriter._remove_one: the file removed, then its folder synced:
+// without it the removal reaches the eMMC with the journal's next commit,
+// seconds later, and a power cut in between would offer the finished print
+#[optimize(size)]
+fn remove_one(shared: &Shared, rep: Option<&Report>, epoch: u32, path: &str) {
+    {
+        let _f = shared.2.lock().unwrap();
+        if shared.0.lock().unwrap().removing.as_ref().map(|r| r.0) != Some(epoch) {
+            // asked for again, or stop() has done it
+            return;
+        }
+        #[cfg(test)]
+        note(shared, "unlink");
+        if std::fs::remove_file(path).is_err() {
+            return;
+        }
+    }
+    // os.path.dirname(path) or "."
+    let dir = match path.rfind('/') {
+        Some(0) => "/",
+        Some(i) => path[..i].trim_end_matches('/'),
+        None => ".",
+    };
+    #[cfg(test)]
+    note(shared, "sync");
+    if let Err(e) = std::fs::File::open(dir).and_then(|f| f.sync_all()) {
+        report(shared, rep, log::INFO, format!("ad5x_resume: can't sync the removal of {path}: {}", kiln_serial::sys::py_oserror(&e, dir)));
     }
 }
 
 // StateWriter._write_one: a temporary file, fsync, rename while the epoch
-// is still the job's; then busy cleared (_run's finally)
+// is still the job's
 #[optimize(size)]
 fn write_one(shared: &Shared, rep: Option<&Report>, (epoch, path, st): (u32, String, PyVal), delay: f64) {
-    let (m, cv) = &**shared;
     let start = std::time::Instant::now();
     if delay > 0. {
         std::thread::sleep(std::time::Duration::from_secs_f64(delay));
     }
     match save(&path, &st, |tmp, path| {
-        let g = m.lock().unwrap();
-        if g.epoch != epoch {
-            // voided by clear(): this older state must not come back
+        let _f = shared.2.lock().unwrap();
+        if shared.0.lock().unwrap().epoch != epoch {
+            // voided by remove(): this older state must not come back
             return Ok(false);
         }
         #[cfg(test)]
-        let mut g = g;
-        #[cfg(test)]
-        {
-            g.renamed += 1;
-        }
-        let r = std::fs::rename(tmp, path).map(|_| true);
-        drop(g);
-        r
+        note(shared, "rename");
+        std::fs::rename(tmp, path).map(|_| true)
     }) {
         Err(SaveErr::Os(e)) => report(shared, rep, log::INFO, e),
         Err(SaveErr::Other(e)) => report(shared, rep, log::ERROR, format!("ad5x_resume: writer: {e}")),
@@ -687,9 +844,6 @@ fn write_one(shared: &Shared, rep: Option<&Report>, (epoch, path, st): (u32, Str
             }
         }
     }
-    let mut g = m.lock().unwrap();
-    g.busy = false;
-    cv.notify_all();
 }
 
 enum SaveErr {
@@ -731,15 +885,22 @@ fn save(path: &str, st: &PyVal, rename: impl FnOnce(&str, &str) -> std::io::Resu
         }
     };
     if std::path::Path::new(&tmp).exists() {
-        // voided by clear(), or a failed write: drop the file
+        // voided by remove(), or a failed write: drop the file
         let _ = std::fs::remove_file(&tmp);
     }
     out
 }
 
-// Ad5xResume._write: in the writer's thread; the live replay's here
+// Ad5xResume._write
 #[optimize(size)]
 fn write_state(h: &mut Host, st: PyVal) {
+    rs(h).on_file = Some(st.clone());
+    submit_state(h, st);
+}
+
+// self.writer.submit(st): in the writer's thread; the live replay's here
+#[optimize(size)]
+fn submit_state(h: &mut Host, st: PyVal) {
     let path = rs(h).state_file.clone();
     if crate::live::replay::active() {
         match save(&path, &st, |tmp, path| std::fs::rename(tmp, path).map(|_| true)) {
@@ -749,6 +910,12 @@ fn write_state(h: &mut Host, st: PyVal) {
         }
         return;
     }
+    writer(h).submit(path, st);
+}
+
+/// The writer, its log lines set to go through the reactor
+#[optimize(size)]
+fn writer(h: &mut Host) -> &mut Writer {
     let r = rs(h);
     if r.writer.report.is_none() && !r.writer.started {
         // the thread's log lines: logged in the reactor thread
@@ -756,24 +923,143 @@ fn write_state(h: &mut Host, st: PyVal) {
         let rep: Report = std::sync::Arc::new(move |level, text| ah.register_async_callback("ad5x_resume", move |_: &mut Host, _| log::log(level, &text), NOW));
         rs(h).writer.report = Some(rep);
     }
-    rs(h).writer.submit(path, st);
+    &mut rs(h).writer
 }
 
-// Ad5xResume._remove: first the writer's clear(), so a write still under
-// way can't bring the file back
+// Ad5xResume._remove: the writer's thread removes the file, behind a write
+// still under way (which is void) and before any later state; the live
+// replay's here
 #[optimize(size)]
 fn remove(h: &mut Host) {
     let r = rs(h);
     r.saved = None;
-    r.writer.clear();
-    let _ = std::fs::remove_file(&r.state_file);
+    r.on_file = None;
+    r.running = false;
+    r.blocked.clear();
+    let path = r.state_file.clone();
+    if crate::live::replay::active() {
+        let _ = std::fs::remove_file(&path);
+        return;
+    }
+    writer(h).remove(path);
 }
 
 // Ad5xResume._disconnect: exit or restart, the reactor has stopped
 #[optimize(size)]
 fn disconnect(h: &mut Host) {
+    // What moved since the last look: the next start can't tell
+    if let Err(e) = watch_z(h) {
+        log::exception("ad5x_resume: Z at exit", e.ty, &e.msg);
+    }
     let r = rs(h);
-    r.writer.stop(&r.state_file);
+    r.writer.stop(&r.state_file, FLUSH_TIMEOUT);
+}
+
+// ---- has Z moved? ----
+
+// Ad5xResume._z_position: each Z motor's step count in mm (_z_steppers:
+// the kinematics' with is_active_axis('z'), the Z rail's as in z_tilt).
+// Klipper keeps it through homing, FORCE_MOVE and SET_KINEMATIC_POSITION
+#[optimize(size)]
+fn z_position(h: &Host) -> Vec<f64> {
+    let w = h.w.borrow();
+    let zs = h.rails.get(2).map(|r| r.steppers.as_slice()).unwrap_or_default();
+    zs.iter().map(|&s| w.steppers[s].get_mcu_position(None) as f64 * w.steppers[s].step_dist).collect()
+}
+
+// Ad5xResume._z_here: the print stopped, or goes on, where Z is now
+#[optimize(size)]
+fn z_here(h: &mut Host, limit: f64) {
+    let base = z_position(h);
+    let r = rs(h);
+    r.z_base = base;
+    r.z_limit = limit;
+    r.z_homed = false;
+    r.z_lifted = 0.;
+}
+
+// Ad5xResume._z_moved: max((n - b ...), key=abs), the first of the largest
+#[optimize(size)]
+fn z_moved(h: &mut Host) -> f64 {
+    let now = z_position(h);
+    let base = &rs(h).z_base;
+    if base.is_empty() || now.len() != base.len() {
+        return 0.;
+    }
+    let mut best = now[0] - base[0];
+    for (n, b) in now.iter().zip(base).skip(1) {
+        if (n - b).abs() > best.abs() {
+            best = n - b;
+        }
+    }
+    best
+}
+
+// Ad5xResume._home_begin: homing:home_rails_begin, its args the rails'
+// indices (homing.rs); the Z rail is 2
+#[optimize(size)]
+fn home_begin(h: &mut Host, args: &[kiln_config::printer::EventArg]) -> R<()> {
+    use kiln_config::printer::EventArg;
+    if h.pkg_r.resume.is_none() || !args.iter().any(|a| matches!(a, EventArg::Val(kiln_config::PyVal::Int(2)))) {
+        return Ok(());
+    }
+    rs(h).z_homed = true;
+    // A power cut from here on finds it in the file
+    watch_z(h)
+}
+
+/// dict(st, blocked=why): the key kept in its place
+#[optimize(size)]
+fn with_blocked(st: &PyVal, why: &str) -> PyVal {
+    let PyVal::Dict(d) = st else { return st.clone() };
+    let mut d = d.clone();
+    let v = PyVal::str(why);
+    match d.iter_mut().find(|(k, _)| matches!(k, PyVal::Str(s) if s == "blocked")) {
+        Some(e) => e.1 = v,
+        None => d.push((PyVal::str("blocked"), v)),
+    }
+    PyVal::Dict(d)
+}
+
+// Ad5xResume._watch_z: whether the print in the state file can still be
+// continued: blocked, the file and one console line when that changes
+#[optimize(size)]
+fn watch_z(h: &mut Host) -> R<()> {
+    let r = rs(h);
+    let Some(st) = r.on_file.clone() else { return Ok(()) };
+    if truthy(get_or(&st, "blocked", &PyVal::None)?) && !r.blocked.is_empty() {
+        // (blocked in an earlier session: for good)
+        return Ok(());
+    }
+    let moved = z_moved(h) - rs(h).z_lifted;
+    let r = rs(h);
+    let why = if r.z_homed {
+        "Z was homed after it stopped".to_string()
+    } else if moved.abs() > r.z_limit {
+        format!("Z moved {} mm after it stopped", py::fmt_f(moved, 2))
+    } else {
+        String::new()
+    };
+    if why.is_empty() == r.blocked.is_empty() {
+        return Ok(());
+    }
+    r.blocked = why.clone();
+    let quiet = r.resuming || matches!(r.last_state.as_deref(), Some("printing" | "paused"));
+    submit_state(h, if why.is_empty() { st.clone() } else { with_blocked(&st, &why) });
+    if !why.is_empty() && !quiet {
+        let text = blocked_text(&st, &why)?;
+        h.respond_info(&text, true);
+    }
+    Ok(())
+}
+
+// Ad5xResume._blocked_text
+#[optimize(size)]
+fn blocked_text(st: &PyVal, why: &str) -> R<String> {
+    Ok(format!(
+        "Interrupted print: {} can't be continued any more: {why}, so the nozzle's height over the print is lost. CLEAR_INTERRUPTED forgets it.",
+        basename(getk(st, "file")?)?
+    ))
 }
 
 // ---- recording ----
@@ -782,8 +1068,21 @@ fn disconnect(h: &mut Host) {
 #[optimize(size)]
 fn ready(h: &mut Host) -> R<()> {
     let saved = load_state(h, true)?;
-    rs(h).saved = saved.clone();
-    if let Some(s) = saved {
+    let r = rs(h);
+    r.saved = saved.clone();
+    r.on_file = saved.clone();
+    z_here(h, Z_MOVED);
+    if let Some(s) = &saved {
+        // str(saved.get('blocked') or "")
+        let b = get_or(s, "blocked", &PyVal::None)?;
+        if truthy(b) {
+            let why = pyval::str_of(b);
+            let text = blocked_text(s, &why)?;
+            rs(h).blocked = why;
+            h.respond_info(&text, true);
+        }
+    }
+    if let Some(s) = saved.filter(|_| rs(h).blocked.is_empty()) {
         let name = basename(getk(&s, "file")?)?;
         let zv = idx(getk(&s, "gcode_position")?, 2)?.clone();
         let tv = getk(&s, "time")?;
@@ -829,7 +1128,7 @@ fn tick(h: &mut Host, eventtime: f64) -> f64 {
     // (check may have waited for the G-code lock)
     let now = h.monotonic();
     let r = rs(h);
-    now + if r.last_state.as_deref() == Some("printing") { 1. } else { r.interval }
+    now + if matches!(r.last_state.as_deref(), Some("printing" | "paused")) || r.on_file.is_some() { 1. } else { r.interval }
 }
 
 #[optimize(size)]
@@ -848,6 +1147,10 @@ fn ps_state(h: &mut Host, eventtime: f64) -> String {
 fn check(h: &mut Host, eventtime: f64) -> R<()> {
     let state = ps_state(h, eventtime);
     let prev = rs(h).last_state.replace(state.clone());
+    let going = |s: &str| s == "printing" || s == "paused";
+    if prev.as_deref().is_some_and(going) && !going(&state) {
+        rs(h).running = false;
+    }
     if (state == "complete" || state == "cancelled") && prev.as_deref() != Some(state.as_str()) {
         rs(h).to_write = None;
         remove(h);
@@ -862,8 +1165,25 @@ fn check(h: &mut Host, eventtime: f64) -> R<()> {
             let (_, st) = rs(h).to_write.take().unwrap();
             write_state(h, st);
             // this print's file replaces an older one
-            rs(h).saved = None;
+            let r = rs(h);
+            r.saved = None;
+            r.running = true;
+            r.blocked.clear();
         }
+    }
+    if state == "printing" && rs(h).running {
+        // Not while a new print starts and the file is an older one's
+        if !rs(h).blocked.is_empty() {
+            // A pause's lift, undone by its RESUME
+            let r = rs(h);
+            r.blocked.clear();
+            if let Some(st) = r.on_file.clone() {
+                submit_state(h, st);
+            }
+        }
+        z_here(h, Z_MOVED_PRINT);
+    } else {
+        watch_z(h)?;
     }
     if state != "printing" {
         return Ok(());
@@ -1035,18 +1355,28 @@ pub fn snapshot(h: &mut Host, eventtime: f64) -> R<Option<PyVal>> {
     ])))
 }
 
+impl Ad5xResume {
+    /// get_status()['available']
+    #[optimize(size)]
+    pub fn available(&self) -> bool {
+        self.saved.is_some() && self.blocked.is_empty()
+    }
+}
+
 // Ad5xResume.get_status
 #[optimize(size)]
 pub fn get_status(r: &Ad5xResume) -> R<PyVal> {
     Ok(match &r.saved {
         None => PyVal::dict(vec![
             ("available", PyVal::Bool(false)),
+            ("blocked", PyVal::str("")),
             ("file", PyVal::str("")),
             ("z", PyVal::Float(0.)),
             ("time", PyVal::Float(0.)),
         ]),
         Some(s) => PyVal::dict(vec![
-            ("available", PyVal::Bool(true)),
+            ("available", PyVal::Bool(r.blocked.is_empty())),
+            ("blocked", PyVal::str(&r.blocked)),
             ("file", PyVal::Str(basename(getk(s, "file")?)?)),
             ("z", idx(getk(s, "gcode_position")?, 2)?.clone()),
             ("time", getk(s, "time")?.clone()),
@@ -1059,9 +1389,9 @@ pub fn get_status(r: &Ad5xResume) -> R<PyVal> {
 // Ad5xResume.resume_script: the G-code that continues saved state st
 #[optimize(size)]
 pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> {
-    let (lift_cfg, prime) = {
+    let (lift_cfg, prime, z_lifted) = {
         let r = rs(h);
-        (r.lift, r.prime)
+        (r.lift, r.prime, r.z_lifted)
     };
     let f = |v: &PyVal| pct_f(v, 4);
     let tp = unpack(getk(st, "toolhead_position")?, 3)?;
@@ -1100,9 +1430,12 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
         out.push(format!("M190 S{}", f(&bed)?));
     }
     // Z where the print stopped (bed mesh included), X/Y as they were
-    out.push(format!("SET_KINEMATIC_POSITION X={} Y={} Z={}", f(tx)?, f(ty)?, f(tz)?));
+    // Where Z is after a resume that failed past its lift
+    let tzf = num(tz, "+")?;
+    let az = tzf + z_lifted;
+    out.push(format!("SET_KINEMATIC_POSITION X={} Y={} Z={}", f(tx)?, f(ty)?, f4(az)));
     out.push("G90".into());
-    out.push(format!("G1 Z{} F600", f4(num(tz, "+")? + lift)));
+    out.push(format!("G1 Z{} F600", f4(py::max2(tzf + lift, az))));
     // Back off a pressed Y endstop here (_HOME_ZXY would set Z to 0)
     for l in ["QUERY_ENDSTOPS", "_KILN_RESUME_Y_BACKOFF", "G28 X", "G28 Y"] {
         out.push(l.into());
@@ -1187,8 +1520,11 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
 // Ad5xResume.cmd_RESUME_INTERRUPTED
 #[optimize(size)]
 fn cmd_resume(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
-    let st = match rs(h).saved.clone() {
+    let r = rs(h);
+    let st = match r.saved.clone().or_else(|| r.on_file.clone()) {
         Some(s) => Some(s),
+        // (a file about to be removed is no interrupted print any more)
+        None if rs(h).writer.removing() => None,
         None => load_state(h, false).map_err(cmd_exc)?,
     };
     let Some(st) = st else {
@@ -1198,6 +1534,13 @@ fn cmd_resume(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let state = ps_state(h, now);
     if state == "printing" || state == "paused" {
         return Err(cerr("RESUME_INTERRUPTED: a print is running"));
+    }
+    // Ad5xResume._wait_moves: the step count has the queued moves then
+    kiln_motion::toolhead::wait_moves(h);
+    watch_z(h).map_err(cmd_exc)?;
+    if !rs(h).blocked.is_empty() {
+        let why = rs(h).blocked.clone();
+        return Err(cerr(format!("RESUME_INTERRUPTED: {}", blocked_text(&st, &why).map_err(cmd_exc)?)));
     }
     if h.pkg_i.ifs.as_ref().is_some_and(|i| i.tube_blocked) {
         return Err(cerr(
@@ -1239,7 +1582,36 @@ fn cmd_resume(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let script = resume_script(h, &st, &sd).map_err(cmd_exc)?.join("\n");
     log::info(&format!("ad5x_resume: {script}"));
     h.respond_info(&format!("Resuming {base} from Z {z}"), true);
-    h.run_script_from_command(&script)
+    let r = rs(h);
+    r.on_file = Some(st.clone());
+    r.resuming = true;
+    let lifted = r.z_lifted;
+    if let Err(e) = h.run_script_from_command(&script) {
+        // Its own moves are known: it can be tried again, unless Z was
+        // homed meanwhile or Klipper restarts first
+        if !rs(h).z_homed {
+            kiln_motion::toolhead::wait_moves(h);
+            let moved = z_moved(h);
+            let r = rs(h);
+            r.z_lifted = moved;
+            r.blocked.clear();
+            let why = if moved.abs() > Z_MOVED { format!("Z moved {} mm in a resume that failed", py::fmt_f(moved, 2)) } else { String::new() };
+            submit_state(h, with_blocked(&st, &why));
+        }
+        rs(h).resuming = false;
+        return Err(e);
+    }
+    rs(h).resuming = false;
+    // The file runs: Z is on the print again
+    if !rs(h).blocked.is_empty() || truthy(&PyVal::Float(lifted)) {
+        submit_state(h, st);
+    }
+    let r = rs(h);
+    r.saved = None;
+    r.running = true;
+    r.blocked.clear();
+    z_here(h, Z_MOVED_PRINT);
+    Ok(())
 }
 
 /// A ZMesh's params from the saved dict (ZMesh(params, name) reads them)
@@ -1495,8 +1867,23 @@ mod tests {
     }
 
     #[optimize(size)]
-    fn renamed(w: &Writer) -> u32 {
-        w.shared.0.lock().unwrap().renamed
+    fn ops(w: &Writer) -> Vec<&'static str> {
+        w.shared.0.lock().unwrap().ops.clone()
+    }
+
+    #[optimize(size)]
+    fn ms(n: u64) {
+        std::thread::sleep(std::time::Duration::from_millis(n));
+    }
+
+    #[optimize(size)]
+    fn on_disk(path: &str) -> Option<String> {
+        std::fs::read_to_string(path).ok()
+    }
+
+    #[optimize(size)]
+    fn text(n: i128) -> Option<String> {
+        Some(pyval::json_dumps(&state(n)).unwrap())
     }
 
     struct Ctx {
@@ -1603,7 +1990,7 @@ mod tests {
         }
         assert!(w.flush(5.));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(5)).unwrap());
-        assert_eq!(renamed(&w), 2, "1 in flight, then 5");
+        assert_eq!(ops(&w), ["rename", "rename"], "1 in flight, then 5");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1619,14 +2006,13 @@ mod tests {
         w.submit(path.clone(), state(1));
         std::thread::sleep(std::time::Duration::from_millis(50));
         w.submit(path.clone(), state(2));
-        // Ad5xResume._remove's order
-        w.clear();
-        let _ = std::fs::remove_file(&path);
-        assert!(!std::path::Path::new(&path).exists());
+        w.remove(path.clone());
+        assert!(w.removing());
         assert!(w.flush(5.));
+        assert!(!w.removing());
         assert!(!std::path::Path::new(&path).exists(), "an older state came back after the remove");
         assert!(!std::path::Path::new(&format!("{path}.tmp")).exists());
-        assert_eq!(renamed(&w), 0);
+        assert_eq!(ops(&w), ["unlink", "sync"]);
         w.submit(path.clone(), state(3));
         assert!(w.flush(5.));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(3)).unwrap());
@@ -1634,7 +2020,9 @@ mod tests {
     }
 
     // StateWriter: a write that fails (OSError) is logged ("can't save",
-    // INFO) and the writer goes on: the next state is written
+    // INFO) and the writer goes on: the next state is written. The
+    // "saving ... took" line of a slow write is left out: a loaded test
+    // machine can take over SLOW_WRITE for the second write
     #[test]
     #[optimize(size)]
     fn failed_write_logged_next_written() {
@@ -1642,7 +2030,12 @@ mod tests {
         let path = format!("{dir}/sub/s.json");
         let logged = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let l2 = logged.clone();
-        let rep: Report = std::sync::Arc::new(move |level, text| l2.lock().unwrap().push((level, text)));
+        let slow = format!("ad5x_resume: saving {path} took ");
+        let rep: Report = std::sync::Arc::new(move |level, text: String| {
+            if !(level == log::WARNING && text.starts_with(&slow)) {
+                l2.lock().unwrap().push((level, text));
+            }
+        });
         let mut w = Writer { report: Some(rep), ..Writer::default() };
         w.submit(path.clone(), state(1));
         assert!(w.flush(5.));
@@ -1671,7 +2064,7 @@ mod tests {
         let mut w = Writer { delay: 0.2, ..Writer::default() };
         w.submit(path.clone(), state(1));
         w.submit(path.clone(), state(2));
-        assert!(w.stop(&path));
+        assert!(w.stop(&path, FLUSH_TIMEOUT));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), pyval::json_dumps(&state(2)).unwrap());
         w.submit(path.clone(), state(3));
         assert!(w.flush(1.));
@@ -1680,6 +2073,97 @@ mod tests {
         w.submit(path.clone(), state(4));
         assert!(!w.flush(0.1));
         assert!(w.flush(5.));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // A print's end while storage is slow: remove() and the next print's
+    // submit() return at once; the thread removes, syncs the folder, then
+    // writes the new state, which stays
+    #[test]
+    #[optimize(size)]
+    fn remove_then_the_next_prints_state() {
+        let dir = tmpdir("next");
+        let path = format!("{dir}/s.json");
+        std::fs::write(&path, "old").unwrap();
+        let mut w = Writer::default();
+        w.shared.0.lock().unwrap().file_delay = 0.3;
+        let t = std::time::Instant::now();
+        w.remove(path.clone());
+        ms(50);
+        w.submit(path.clone(), state(1));
+        assert!(w.removing());
+        assert!(t.elapsed().as_secs_f64() < 0.25, "the caller waited for the file");
+        assert_eq!(on_disk(&path).as_deref(), Some("old"));
+        assert!(w.flush(10.));
+        assert_eq!(ops(&w), ["unlink", "sync", "rename"]);
+        assert_eq!(on_disk(&path), text(1));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // Saves and removals in any order: the file as the last one asked
+    #[test]
+    #[optimize(size)]
+    fn any_order_ends_as_asked() {
+        let dir = tmpdir("order");
+        let path = format!("{dir}/s.json");
+        let mut w = Writer::default();
+        let mut x = 20261222u32;
+        for i in 0..600 {
+            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            let r = x >> 24;
+            if i % 7 == 0 {
+                w.shared.0.lock().unwrap().file_delay = (r % 4) as f64 * 0.0005;
+            }
+            let want = if r < 100 {
+                w.remove(path.clone());
+                None
+            } else {
+                w.submit(path.clone(), state(i));
+                text(i)
+            };
+            if r % 5 == 0 {
+                ms((r % 3) as u64);
+            }
+            if i % 20 == 19 {
+                assert!(w.flush(10.));
+                assert_eq!(on_disk(&path), want, "after request {i}");
+            }
+        }
+        // each folder sync comes straight after its removal
+        let o = ops(&w);
+        assert!((0..o.len()).all(|i| o[i] != "sync" || o[i - 1] == "unlink"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // klippy's exit with a removal due: done before stop() returns, behind
+    // a write that ends in time or not; the old thread touches nothing of
+    // the next start's
+    #[test]
+    #[optimize(size)]
+    fn stop_with_a_removal_due() {
+        let dir = tmpdir("stoprm");
+        let path = format!("{dir}/s.json");
+        std::fs::write(&path, "old").unwrap();
+        let mut w = Writer { delay: 0.2, ..Writer::default() };
+        w.submit(path.clone(), state(1));
+        ms(50);
+        w.remove(path.clone());
+        assert!(w.stop(&path, FLUSH_TIMEOUT));
+        assert_eq!(on_disk(&path), None);
+        std::fs::write(&path, "old").unwrap();
+        let mut w = Writer { delay: 0.8, ..Writer::default() };
+        w.submit(path.clone(), state(2));
+        ms(50);
+        w.remove(path.clone());
+        assert!(!w.stop(&path, 0.1));
+        assert_eq!(on_disk(&path), None);
+        assert!(!w.removing());
+        let mut next = Writer::default();
+        next.submit(path.clone(), state(3));
+        assert!(next.flush(5.));
+        ms(1200);
+        assert!(ops(&w).is_empty(), "{:?}", ops(&w));
+        assert_eq!(on_disk(&path), text(3));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

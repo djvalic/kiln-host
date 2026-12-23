@@ -11,8 +11,9 @@
 //!   loaded); plugins listen (docs/plugin-api.md).
 //! - `homing:homing_move_begin` / `_end` (hmove) and
 //!   `homing:home_rails_begin` / `_end` (homing, rails): homing.py; sent
-//!   by extras/homing.rs without the objects (no ported listener reads
-//!   them: the nozzle guard takes `*args`).
+//!   by extras/homing.rs, `_begin` with the rails' indices (ad5x_resume
+//!   asks for Z's), else without the objects (the nozzle guard takes
+//!   `*args`).
 //! - `klippy:notify_mcu_error (msg, error)`: klippy.py `_connect`'s MCU
 //!   error (live mode, live/mod.rs); ad5x_log dumps its ring with msg.
 

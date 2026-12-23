@@ -1,7 +1,7 @@
 # Test data
 
 Files the Rust tests read, copied from the Kiln OS tree (bleeding-edge
-977eab87) so this repository builds and tests by itself. In Kiln OS they
+751bc479) so this repository builds and tests by itself. In Kiln OS they
 live elsewhere; the paths in the code point here.
 
 | Here | In Kiln OS | Used by |

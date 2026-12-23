@@ -560,7 +560,9 @@ impl Host {
     /// `Homing._do_home_rails(rails, forcepos, movepos)`
     fn do_home_rails(&mut self, hs: &mut Homing, rails: &[usize], forcepos: &[Option<f64>], movepos: &[Option<f64>]) -> CResult {
         // Notify of upcoming homing operation
-        self.send_event("homing:home_rails_begin", &[]).map_err(|e| cerr(e.msg))?;
+        // (the rails: their indices, for ad5x_resume)
+        let args: Vec<EventArg> = rails.iter().map(|&r| EventArg::Val(kiln_config::PyVal::Int(r as i64))).collect();
+        self.send_event("homing:home_rails_begin", &args).map_err(|e| cerr(e.msg))?;
         // Alter kinematics class to think printer is at forcepos
         let mut homepos = self.fill_coord(movepos);
         self.set_start_position(forcepos)?;

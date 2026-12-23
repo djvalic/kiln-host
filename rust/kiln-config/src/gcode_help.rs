@@ -162,6 +162,7 @@ const HELP: &[(&str, &str)] = &[
     ("Z_OFFSET_APPLY_ENDSTOP", "Adjust the z endstop_position"),
     ("Z_OFFSET_APPLY_PROBE", "Adjust the probe's z_offset"),
     ("Z_OFFSET_ESTIMATE", "Estimate the print Z offset from the bed load cells [X= Y=] [MAX_FORCE=] [STEP=] [SAVE=1]"),
+    ("_IFS_FIRST_LOADED", "Internal (PRINT_START): the print's first colour, slot CHANNEL=, is in the nozzle already: the next swap is not its first load"),
     ("_IFS_HEAT_GUARD", "Internal (IFS_PURGE_TEST): run MACRO= with the other parameters; if it fails, nozzle and bed heaters off, then the error"),
     ("_IFS_RESUME_CHECK", "Internal (_KILN_RESUME): refuse RESUME after a failed colour change until its slot is loaded; FORCE=1 resumes anyway"),
     ("_PRINT_START_HEAT", "PRINT_START: wait for a heater, a cancel ends it: HEATER= [MINIMUM=]"),

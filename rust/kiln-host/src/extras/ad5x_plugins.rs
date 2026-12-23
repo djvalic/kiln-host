@@ -2085,7 +2085,7 @@ fn update(h: &mut Host, from_cmd: bool, name: &str, d: &str, on: bool, reask: bo
     if !commit.is_empty() {
         let e = entry.as_ref().unwrap();
         let (mut rc, mut origin) = git(&["git", "-C", &d, "config", "--get", "remote.origin.url"]);
-        if rc == Some(0) && same_repo(&origin, &e.url) == Some(false) && e.old_urls.iter().any(|u| same_repo(&origin, u) == Some(true)) {
+        if rc == Some(0) && kp::same_address(&origin, &e.url) == Some(false) && e.old_urls.iter().any(|u| same_repo(&origin, u) == Some(true)) {
             // The repository moved or was renamed (the catalog names its
             // old URL): the install follows it and stays pinned. Moonraker
             // then sees the origin the plugin's own [update_manager]

@@ -43,7 +43,9 @@ pub struct HostSensor {
     pub min_temp: f64,
     pub max_temp: f64,
     /// the file opened at load (live mode)
-    pub file: Option<std::fs::File>,
+    pub file: Option<std::sync::Arc<std::fs::File>>,
+    /// aio.allocate_executor("temperature_host")
+    pub executor: super::aio_executor::Executor,
     pub timer: Option<kiln_reactor::Timer<Host>>,
 }
 
@@ -104,7 +106,7 @@ pub fn load_other(
             // the timer and the file of hook_host_sensor (none in batch
             // mode)
             let (file, timer) = c.runtime.as_ref().and_then(|o| o.downcast_ref::<HostOpen>()).and_then(|o| o.0.borrow_mut().take()).unzip();
-            SensorKind::Host(HostSensor { name, path: path.clone(), temp: 0., min_temp, max_temp, file, timer })
+            SensorKind::Host(HostSensor { name, path: path.clone(), temp: 0., min_temp, max_temp, file: file.map(std::sync::Arc::new), executor: super::aio_executor::Executor::new("temperature_host"), timer })
         }
         Convert::Combined { sensor_list, max_deviation, method } => {
             let i = load::build(p).borrow().x.pkg_h.sensors.len();
@@ -200,26 +202,30 @@ fn apply_mode(method: &str, values: &[f64]) -> Option<f64> {
     })
 }
 
+// _get_sample: seek(0), read()
+#[optimize(size)]
+fn host_get_sample(file: Option<&std::fs::File>) -> Result<String, (&'static str, String)> {
+    let Some(mut f) = file else { return Err(("ValueError", "I/O operation on closed file.".to_string())) };
+    let mut text = String::new();
+    f.seek(SeekFrom::Start(0)).and_then(|_| f.read_to_string(&mut text)).map_err(|e| ("OSError", e.to_string()))?;
+    Ok(text)
+}
+
 impl Host {
     // Temperature_HOST._sample_pi_temperature
     #[optimize(size)]
     fn host_sample(&mut self, i: usize, _eventtime: f64) -> f64 {
-        let raw = {
-            let SensorKind::Host(s) = &mut self.pkg_h.sensors[i].sensor else { return NEVER };
-            // _get_sample: seek(0), read()
-            match s.file.as_mut() {
-                Some(f) => {
-                    let mut text = String::new();
-                    match f.seek(SeekFrom::Start(0)).and_then(|_| f.read_to_string(&mut text)) {
-                        Ok(_) => Ok(text),
-                        Err(e) => Err(("OSError", e.to_string())),
-                    }
-                }
-                None => Err(("ValueError", "I/O operation on closed file.".to_string())),
-            }
-        };
-        // executor.submit(_get_sample): its completion
-        self.executor_wait();
+        let SensorKind::Host(s) = &self.pkg_h.sensors[i].sensor else { return NEVER };
+        let file = s.file.clone();
+        // executor.submit(_get_sample): in a live run in the module's
+        // thread (a sensor driver may sleep in the read)
+        let raw = self.executor_run(
+            |h| match &mut h.pkg_h.sensors[i].sensor {
+                SensorKind::Host(s) => s.executor.sender(),
+                _ => None,
+            },
+            move || host_get_sample(file.as_deref()),
+        );
         let parsed = raw.and_then(|t| py::parse_float(&t).map_err(|_| ("ValueError", format!("could not convert string to float: {}", py::repr_str(&t)))));
         let temp = match parsed {
             Ok(v) => v / 1000.0,
@@ -368,6 +374,21 @@ pub fn status(h: &Host, name: &str) -> Option<PyVal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // _get_sample reads from the start each time; a closed file is
+    // Python's ValueError
+    #[test]
+    fn host_sample_reads_again() {
+        let p = std::env::temp_dir().join(format!("kiln-host-temp-{}", std::process::id()));
+        std::fs::write(&p, "47250\n").unwrap();
+        let f = std::fs::File::open(&p).unwrap();
+        assert_eq!(host_get_sample(Some(&f)).unwrap(), "47250\n");
+        std::fs::write(&p, "48000\n").unwrap();
+        assert_eq!(host_get_sample(Some(&f)).unwrap(), "48000\n");
+        assert_eq!(host_get_sample(None).unwrap_err(), ("ValueError", "I/O operation on closed file.".to_string()));
+        let _ = std::fs::remove_file(&p);
+    }
+
 
     #[test]
     #[optimize(size)]

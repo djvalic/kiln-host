@@ -13,10 +13,10 @@ Either way, Kiln OS starts Python klippy instead whenever kiln-host can't
 run your config and plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-977eab87. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
+751bc479. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
 this source from v1.3.0-rc3 on: `rust/build.sh rust/kiln-host HOST_DIR`,
-without features, 6098336 bytes, sha256
-`bcb774c57dde90d664ccba58d0951e92ee197f90675877e2a7cdfbf760783449`.
+without features, 6163876 bytes, sha256
+`b9f699a6843b6e7ca1f9087ceaac8cbabbf8978176be30ab68b4d7202a537325`.
 
 ## What it is
 
@@ -47,18 +47,40 @@ is for.**
 Kiln OS v1.2.2 adds a safe area for hand moves (jogs and console moves
 stay in X/Y 0-220 and above the bed). kiln-host's port of it
 (`ad5x_envelope`) is checked against klippy in batch mode, on x86-64 and
-under qemu, but it hasn't run on a printer yet.
+under qemu; it wasn't tested on its own on a printer.
 
 Kiln OS v1.3 adds plugin API 1.22: plugins say which printers they are
 for and what hardware they need, and on printers other than the AD5X a
 plugin not made for them stays off until its owner confirms it. kiln-host
 follows it (the plugin commands, the confirmations, the plugin list
 written before each config read). This is checked against klippy in batch
-mode, on x86-64 and under qemu, with oracle cases on a Creator 5 config,
-but it hasn't run on a printer yet.
+mode, on x86-64 and under qemu, with oracle cases on a Creator 5 config;
+it wasn't tested on its own on a printer.
 
-This update follows Kiln OS v1.3.0 and the changes for its next test
-release:
+This update follows the changes for Kiln OS v1.3.1-rc2:
+
+- `SAVE_CONFIG` and the setup wizard's last step wait for the queued
+  moves before they read and write files (Klipper's own part and Kiln's).
+- The power-loss resume point is removed in its writer thread at the end
+  of a print, in order with the writes, not in the reactor.
+- An interrupted print can't be continued any more once Z was homed or
+  moved: `RESUME_INTERRUPTED` refuses and says why, also after a restart,
+  and the IFS doesn't home the printer over such a print.
+- The IFS: a colour change in the middle of a print is never taken for its
+  first load (`_IFS_FIRST_LOADED`); a warning at the print start when
+  neither the slicer nor the printer purges at colour changes.
+- A warning for config sections Klipper ignores because of capitals in
+  their names (`[Ifs]`).
+- `temperature_host` reads its sensor file outside the reactor.
+- Kiln's own plugins are known under github.com/kilnos-labs as well as
+  github.com/djvalic, and the plugin list comes from
+  kilnos-labs/kiln-catalog.
+
+They are checked against klippy as below, but haven't run on a printer
+yet.
+
+The update before (bleeding-edge 977eab87) followed Kiln OS v1.3.0 and
+the changes for v1.3.1-rc1:
 
 - Klipper v0.14.0-17 as the reference: its chelper C, the webhooks
   subscription changes and the probe_accuracy module.
@@ -83,7 +105,10 @@ release:
   save_variables' and ad5x_log's file writes outside the reactor.
 
 All of it is checked against klippy in batch mode and with live
-replays, on x86-64 and under qemu, but it hasn't run on a printer yet.
+replays, on x86-64 and under qemu. On a printer: Kiln OS v1.3.1-rc1 with
+this version runs on my AD5X and passed the install check (Klipper ready,
+version, status and logs; nothing moves or heats in it). It hasn't
+printed yet, and the add-on hardware wasn't tried on a printer.
 
 Measured on the printer (2026-11-30):
 
@@ -108,10 +133,10 @@ Measured by the tests (details in [docs/TESTING.md](docs/TESTING.md)):
   on x86-64 and within 3 ulp on MIPS, where the printer's math library
   rounds a few functions differently.
 - 461 config cases give the same results as klippy.
-- 421 Rust tests pass (`cargo test --workspace` with the test-harness
+- 429 Rust tests pass (`cargo test --workspace` with the test-harness
   features).
-- 170 live replay scenarios match klippy's traces.
-- 2030 of 2030 items of Kiln OS's own Python are covered (tested or
+- 180 live replay scenarios match klippy's traces.
+- 2156 of 2156 items of Kiln OS's own Python are covered (tested or
   justified).
 - The oracle checks also run on the MIPS build under qemu.
 
@@ -153,7 +178,7 @@ same result). That is a toy loop, not kiln-host.
 After that, every Klipper update goes through the same oracle checks
 before kiln-host follows it.
 
-Around Moonraker: [kiln-metadata](https://github.com/djvalic/kiln-metadata),
+Around Moonraker: [kiln-metadata](https://github.com/kilnos-labs/kiln-metadata),
 Moonraker's G-code metadata reader and Kiln's 3MF unpacker in Rust, is
 also in v1.2.0-rc2. Moonraker itself stays Python; no full port.
 

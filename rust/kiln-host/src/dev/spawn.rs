@@ -575,17 +575,26 @@ mod tests {
     /// unreadable file over it): the printer's symptom, a /dev/null error
     /// logged as the player's ("[Errno 13] Permission denied:
     /// '/usr/bin/ad5x-sound'"), must name /dev/null as Python does
+    ///
+    /// Not run without bwrap, as root or without user namespaces: said on
+    /// stderr, or a failure with KILN_TEST_NO_SKIP=1 (cross-test.sh sets it
+    /// where bwrap works, so a skip can't pass for a check). In a cross
+    /// build the child is a MIPS binary started by the kernel (binfmt), so
+    /// qemu needs its sysroot from QEMU_LD_PREFIX, which cross-test.sh sets
     #[test]
     #[optimize(size)]
     fn real_devnull_unreadable() {
+        let skip = |why: &str| {
+            assert!(std::env::var_os("KILN_TEST_NO_SKIP").is_none(), "real_devnull_unreadable not run: {why}");
+            eprintln!("real_devnull_unreadable: {why}, skipped");
+        };
         if std::env::var_os("KILN_SPAWN_DEVNULL_INNER").is_some() {
             let e = spawn(&Spec::quiet(sh("true"))).err().expect("spawn with /dev/null unreadable");
             println!("ERROR: {}", py_error(&e, "/usr/bin/ad5x-sound"));
             return;
         }
         let Ok(bwrap) = resolve("bwrap", None) else {
-            eprintln!("real_devnull_unreadable: no bwrap, skipped");
-            return;
+            return skip("no bwrap");
         };
         let d = std::env::temp_dir().join(format!("kiln-devnull2-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
@@ -593,8 +602,7 @@ mod tests {
         std::fs::write(&null, b"").unwrap();
         std::fs::set_permissions(&null, std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
         if std::fs::File::open(&null).is_ok() {
-            eprintln!("real_devnull_unreadable: root, skipped");
-            return;
+            return skip("root");
         }
         let exe = std::env::current_exe().unwrap();
         let out = Command::new(bwrap)
@@ -608,8 +616,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         let text = String::from_utf8_lossy(&out.stdout);
         if text.contains("Creating new namespace failed") || String::from_utf8_lossy(&out.stderr).contains("bwrap:") {
-            eprintln!("bwrap can't run here: {}", String::from_utf8_lossy(&out.stderr));
-            return;
+            return skip(&format!("bwrap can't run here: {}", String::from_utf8_lossy(&out.stderr)));
         }
         assert!(text.contains("ERROR: [Errno 13] Permission denied: '/dev/null'"), "{text}\n{}", String::from_utf8_lossy(&out.stderr));
     }

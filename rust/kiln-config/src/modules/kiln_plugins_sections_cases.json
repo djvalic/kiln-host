@@ -1,82 +1,41 @@
 [
  {
   "kind": "unported",
-  "table": "{\"format\": 1, \"modules\": [\"ad5206\", \"adc_scaled\", \"ads1x1x\", \"adxl345\", \"angle\", \"bltouch\", \"bmi160\", \"canbus_ids\", \"canbus_stats\", \"dac084S085\", \"delta_calibrate\", \"display\", \"dotstar\", \"filament_motion_sensor\", \"filament_switch_sensor\", \"hall_filament_width_sensor\", \"icm20948\", \"kiln_materials\", \"kiln_nozzle\", \"kiln_plugins\", \"kiln_resume\", \"kiln_setup\", \"kiln_sound\", \"lis3dh\", \"load_cell\", \"load_cell_probe\", \"mcp4018\", \"mcp4451\", \"mcp4728\", \"mpu9250\", \"neopixel\", \"palette2\", \"pca9533\", \"pca9632\", \"probe_eddy_current\", \"quad_gantry_level\", \"replicape\", \"safe_z_home\", \"samd_sercom\", \"servo\", \"smart_effector\", \"static_pwm_clock\", \"sx1509\", \"temperature_probe\", \"tmc2130\", \"tmc2208\", \"tmc2240\", \"tmc2660\", \"tmc5160\", \"tmc5262\", \"tsl1401cl_filament_width_sensor\", \"z_thermal_adjust\", \"z_tilt\"], \"sensor_types\": [\"AHT10\", \"AHT1X\", \"AHT2X\", \"AHT3X\", \"BME280\", \"DS18B20\", \"HTU21D\", \"LM75\", \"SHT21\", \"SHT3X\", \"SI7013\", \"SI7020\", \"SI7021\"], \"heater_sensor_types\": [\"temperature_combined\", \"temperature_host\"]}",
+  "table": "{\"format\": 1, \"modules\": [\"ad5206\", \"angle\", \"canbus_ids\", \"canbus_stats\", \"dac084S085\", \"delta_calibrate\", \"display\", \"kiln_materials\", \"kiln_nozzle\", \"kiln_nozzle_wipe\", \"kiln_plugins\", \"kiln_print_start\", \"kiln_resume\", \"kiln_setup\", \"kiln_sound\", \"kiln_tool_offsets\", \"kiln_tools\", \"load_cell\", \"load_cell_probe\", \"mcp4018\", \"mcp4451\", \"mcp4728\", \"palette2\", \"quad_gantry_level\", \"replicape\", \"samd_sercom\", \"smart_effector\", \"tmc2660\", \"tmc5262\"], \"sensor_types\": [], \"heater_sensor_types\": []}",
   "want": {
-   "heater_sensor_types": [
-    "temperature_combined",
-    "temperature_host"
-   ],
+   "heater_sensor_types": [],
    "modules": [
     "ad5206",
-    "adc_scaled",
-    "ads1x1x",
-    "adxl345",
     "angle",
-    "bltouch",
-    "bmi160",
     "canbus_ids",
     "canbus_stats",
     "dac084S085",
     "delta_calibrate",
     "display",
-    "dotstar",
-    "filament_motion_sensor",
-    "filament_switch_sensor",
-    "hall_filament_width_sensor",
-    "icm20948",
     "kiln_materials",
     "kiln_nozzle",
+    "kiln_nozzle_wipe",
     "kiln_plugins",
+    "kiln_print_start",
     "kiln_resume",
     "kiln_setup",
     "kiln_sound",
-    "lis3dh",
+    "kiln_tool_offsets",
+    "kiln_tools",
     "load_cell",
     "load_cell_probe",
     "mcp4018",
     "mcp4451",
     "mcp4728",
-    "mpu9250",
-    "neopixel",
     "palette2",
-    "pca9533",
-    "pca9632",
-    "probe_eddy_current",
     "quad_gantry_level",
     "replicape",
-    "safe_z_home",
     "samd_sercom",
-    "servo",
     "smart_effector",
-    "static_pwm_clock",
-    "sx1509",
-    "temperature_probe",
-    "tmc2130",
-    "tmc2208",
-    "tmc2240",
     "tmc2660",
-    "tmc5160",
-    "tmc5262",
-    "tsl1401cl_filament_width_sensor",
-    "z_thermal_adjust",
-    "z_tilt"
+    "tmc5262"
    ],
-   "sensor_types": [
-    "AHT10",
-    "AHT1X",
-    "AHT2X",
-    "AHT3X",
-    "BME280",
-    "DS18B20",
-    "HTU21D",
-    "LM75",
-    "SHT21",
-    "SHT3X",
-    "SI7013",
-    "SI7020",
-    "SI7021"
-   ]
+   "sensor_types": []
   }
  },
  {
@@ -251,23 +210,7 @@
   "problems": [
    [
     "chamber",
-    "[heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
-    "[temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
     "[angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
-    "[z_tilt] (plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
-    "[temperature_sensor late] (plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
    ],
    [
     "chamber",
@@ -357,86 +300,45 @@
    ]
   ],
   "table": {
-   "heater_sensor_types": [
-    "temperature_combined",
-    "temperature_host"
-   ],
+   "heater_sensor_types": [],
    "modules": [
     "ad5206",
-    "adc_scaled",
-    "ads1x1x",
-    "adxl345",
     "angle",
-    "bltouch",
-    "bmi160",
     "canbus_ids",
     "canbus_stats",
     "dac084S085",
     "delta_calibrate",
     "display",
-    "dotstar",
-    "filament_motion_sensor",
-    "filament_switch_sensor",
-    "hall_filament_width_sensor",
-    "icm20948",
     "kiln_materials",
     "kiln_nozzle",
+    "kiln_nozzle_wipe",
     "kiln_plugins",
+    "kiln_print_start",
     "kiln_resume",
     "kiln_setup",
     "kiln_sound",
-    "lis3dh",
+    "kiln_tool_offsets",
+    "kiln_tools",
     "load_cell",
     "load_cell_probe",
     "mcp4018",
     "mcp4451",
     "mcp4728",
-    "mpu9250",
-    "neopixel",
     "palette2",
-    "pca9533",
-    "pca9632",
-    "probe_eddy_current",
     "quad_gantry_level",
     "replicape",
-    "safe_z_home",
     "samd_sercom",
-    "servo",
     "smart_effector",
-    "static_pwm_clock",
-    "sx1509",
-    "temperature_probe",
-    "tmc2130",
-    "tmc2208",
-    "tmc2240",
     "tmc2660",
-    "tmc5160",
-    "tmc5262",
-    "tsl1401cl_filament_width_sensor",
-    "z_thermal_adjust",
-    "z_tilt"
+    "tmc5262"
    ],
-   "sensor_types": [
-    "AHT10",
-    "AHT1X",
-    "AHT2X",
-    "AHT3X",
-    "BME280",
-    "DS18B20",
-    "HTU21D",
-    "LM75",
-    "SHT21",
-    "SHT3X",
-    "SI7013",
-    "SI7020",
-    "SI7021"
-   ]
+   "sensor_types": []
   },
   "text": [
-   "and 6 more",
-   "chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
-   "chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
-   "chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; chamber: [z_tilt] (plugins/chamber/plugin.cfg:14) is not ported to kiln-host yet; chamber: [temperature_sensor late] (plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; chamber: [quad_gantry_level] (plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
+   "and 2 more",
+   "chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; and 1 more",
+   "chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; chamber: [quad_gantry_level] (plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet",
+   "chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet; chamber: [quad_gantry_level] (plugins/chamber/plugin.cfg:24) is not ported to kiln-host yet"
   ]
  },
  {
@@ -448,23 +350,7 @@
   "problems": [
    [
     null,
-    "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
-   ],
-   [
-    null,
-    "[temperature_sensor box] (plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
-   ],
-   [
-    null,
     "[angle x] (chamber-b.cfg:1) is not ported to kiln-host yet"
-   ],
-   [
-    null,
-    "[z_tilt] (plugin.cfg:14) is not ported to kiln-host yet"
-   ],
-   [
-    null,
-    "[temperature_sensor late] (plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
    ],
    [
     null,
@@ -554,86 +440,45 @@
    ]
   ],
   "table": {
-   "heater_sensor_types": [
-    "temperature_combined",
-    "temperature_host"
-   ],
+   "heater_sensor_types": [],
    "modules": [
     "ad5206",
-    "adc_scaled",
-    "ads1x1x",
-    "adxl345",
     "angle",
-    "bltouch",
-    "bmi160",
     "canbus_ids",
     "canbus_stats",
     "dac084S085",
     "delta_calibrate",
     "display",
-    "dotstar",
-    "filament_motion_sensor",
-    "filament_switch_sensor",
-    "hall_filament_width_sensor",
-    "icm20948",
     "kiln_materials",
     "kiln_nozzle",
+    "kiln_nozzle_wipe",
     "kiln_plugins",
+    "kiln_print_start",
     "kiln_resume",
     "kiln_setup",
     "kiln_sound",
-    "lis3dh",
+    "kiln_tool_offsets",
+    "kiln_tools",
     "load_cell",
     "load_cell_probe",
     "mcp4018",
     "mcp4451",
     "mcp4728",
-    "mpu9250",
-    "neopixel",
     "palette2",
-    "pca9533",
-    "pca9632",
-    "probe_eddy_current",
     "quad_gantry_level",
     "replicape",
-    "safe_z_home",
     "samd_sercom",
-    "servo",
     "smart_effector",
-    "static_pwm_clock",
-    "sx1509",
-    "temperature_probe",
-    "tmc2130",
-    "tmc2208",
-    "tmc2240",
     "tmc2660",
-    "tmc5160",
-    "tmc5262",
-    "tsl1401cl_filament_width_sensor",
-    "z_thermal_adjust",
-    "z_tilt"
+    "tmc5262"
    ],
-   "sensor_types": [
-    "AHT10",
-    "AHT1X",
-    "AHT2X",
-    "AHT3X",
-    "BME280",
-    "DS18B20",
-    "HTU21D",
-    "LM75",
-    "SHT21",
-    "SHT3X",
-    "SI7013",
-    "SI7020",
-    "SI7021"
-   ]
+   "sensor_types": []
   },
   "text": [
-   "and 6 more",
-   "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 5 more",
-   "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; and 3 more",
-   "[heater_generic chamber] (chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; [temperature_sensor box] (plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; [z_tilt] (plugin.cfg:14) is not ported to kiln-host yet; [temperature_sensor late] (plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet; [quad_gantry_level] (plugin.cfg:24) is not ported to kiln-host yet"
+   "and 2 more",
+   "[angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; and 1 more",
+   "[angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; [quad_gantry_level] (plugin.cfg:24) is not ported to kiln-host yet",
+   "[angle x] (chamber-b.cfg:1) is not ported to kiln-host yet; [quad_gantry_level] (plugin.cfg:24) is not ported to kiln-host yet"
   ]
  },
  {
@@ -784,12 +629,7 @@
     "@ROOT@/data/host/h1-sections/fs/h1-sections/data/plugins/digits"
    ]
   ],
-  "problems": [
-   [
-    "digits",
-    "[extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet"
-   ]
-  ],
+  "problems": [],
   "sections": [
    [
     "extruder_x",
@@ -817,86 +657,45 @@
    ]
   ],
   "table": {
-   "heater_sensor_types": [
-    "temperature_combined",
-    "temperature_host"
-   ],
+   "heater_sensor_types": [],
    "modules": [
     "ad5206",
-    "adc_scaled",
-    "ads1x1x",
-    "adxl345",
     "angle",
-    "bltouch",
-    "bmi160",
     "canbus_ids",
     "canbus_stats",
     "dac084S085",
     "delta_calibrate",
     "display",
-    "dotstar",
-    "filament_motion_sensor",
-    "filament_switch_sensor",
-    "hall_filament_width_sensor",
-    "icm20948",
     "kiln_materials",
     "kiln_nozzle",
+    "kiln_nozzle_wipe",
     "kiln_plugins",
+    "kiln_print_start",
     "kiln_resume",
     "kiln_setup",
     "kiln_sound",
-    "lis3dh",
+    "kiln_tool_offsets",
+    "kiln_tools",
     "load_cell",
     "load_cell_probe",
     "mcp4018",
     "mcp4451",
     "mcp4728",
-    "mpu9250",
-    "neopixel",
     "palette2",
-    "pca9533",
-    "pca9632",
-    "probe_eddy_current",
     "quad_gantry_level",
     "replicape",
-    "safe_z_home",
     "samd_sercom",
-    "servo",
     "smart_effector",
-    "static_pwm_clock",
-    "sx1509",
-    "temperature_probe",
-    "tmc2130",
-    "tmc2208",
-    "tmc2240",
     "tmc2660",
-    "tmc5160",
-    "tmc5262",
-    "tsl1401cl_filament_width_sensor",
-    "z_thermal_adjust",
-    "z_tilt"
+    "tmc5262"
    ],
-   "sensor_types": [
-    "AHT10",
-    "AHT1X",
-    "AHT2X",
-    "AHT3X",
-    "BME280",
-    "DS18B20",
-    "HTU21D",
-    "LM75",
-    "SHT21",
-    "SHT3X",
-    "SI7013",
-    "SI7020",
-    "SI7021"
-   ]
+   "sensor_types": []
   },
   "text": [
-   "and 1 more",
-   "digits: [extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet",
-   "digits: [extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet",
-   "digits: [extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet"
+   "",
+   "",
+   "",
+   ""
   ]
  },
  {
@@ -926,80 +725,39 @@
    ]
   ],
   "table": {
-   "heater_sensor_types": [
-    "temperature_combined",
-    "temperature_host"
-   ],
+   "heater_sensor_types": [],
    "modules": [
     "ad5206",
-    "adc_scaled",
-    "ads1x1x",
-    "adxl345",
     "angle",
-    "bltouch",
-    "bmi160",
     "canbus_ids",
     "canbus_stats",
     "dac084S085",
     "delta_calibrate",
     "display",
-    "dotstar",
-    "filament_motion_sensor",
-    "filament_switch_sensor",
-    "hall_filament_width_sensor",
-    "icm20948",
     "kiln_materials",
     "kiln_nozzle",
+    "kiln_nozzle_wipe",
     "kiln_plugins",
+    "kiln_print_start",
     "kiln_resume",
     "kiln_setup",
     "kiln_sound",
-    "lis3dh",
+    "kiln_tool_offsets",
+    "kiln_tools",
     "load_cell",
     "load_cell_probe",
     "mcp4018",
     "mcp4451",
     "mcp4728",
-    "mpu9250",
-    "neopixel",
     "palette2",
-    "pca9533",
-    "pca9632",
-    "probe_eddy_current",
     "quad_gantry_level",
     "replicape",
-    "safe_z_home",
     "samd_sercom",
-    "servo",
     "smart_effector",
-    "static_pwm_clock",
-    "sx1509",
-    "temperature_probe",
-    "tmc2130",
-    "tmc2208",
-    "tmc2240",
     "tmc2660",
-    "tmc5160",
-    "tmc5262",
-    "tsl1401cl_filament_width_sensor",
-    "z_thermal_adjust",
-    "z_tilt"
+    "tmc5262"
    ],
-   "sensor_types": [
-    "AHT10",
-    "AHT1X",
-    "AHT2X",
-    "AHT3X",
-    "BME280",
-    "DS18B20",
-    "HTU21D",
-    "LM75",
-    "SHT21",
-    "SHT3X",
-    "SI7013",
-    "SI7020",
-    "SI7021"
-   ]
+   "sensor_types": []
   },
   "text": [
    "",
@@ -1030,19 +788,7 @@
   "problems": [
    [
     null,
-    "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet"
-   ],
-   [
-    null,
     "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
-    "[temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet"
-   ],
-   [
-    null,
-    "[temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet"
    ],
    [
     null,
@@ -1050,35 +796,11 @@
    ],
    [
     null,
-    "[extruder] (printer.cfg:20): sensor type AHT10 is not ported to kiln-host yet"
-   ],
-   [
-    null,
-    "[extruder1] (printer.cfg:11): a heater's sensor of type temperature_combined is not ported to kiln-host yet"
-   ],
-   [
-    null,
-    "[z_tilt] (printer.cfg:14) is not ported to kiln-host yet"
-   ],
-   [
-    null,
     "[angle late] (printer.cfg:22) is not ported to kiln-host yet"
    ],
    [
     "chamber",
-    "[heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
     "[angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
-   ],
-   [
-    "chamber",
-    "[temperature_sensor late] (plugins/chamber/plugin.cfg:19): sensor type SHT3X is not ported to kiln-host yet"
-   ],
-   [
-    "digits",
-    "[extruder\u0663] (plugins/digits/plugin.cfg:5): a heater's sensor of type temperature_host is not ported to kiln-host yet"
    ]
   ],
   "sections": [
@@ -1300,86 +1022,45 @@
    ]
   ],
   "table": {
-   "heater_sensor_types": [
-    "temperature_combined",
-    "temperature_host"
-   ],
+   "heater_sensor_types": [],
    "modules": [
     "ad5206",
-    "adc_scaled",
-    "ads1x1x",
-    "adxl345",
     "angle",
-    "bltouch",
-    "bmi160",
     "canbus_ids",
     "canbus_stats",
     "dac084S085",
     "delta_calibrate",
     "display",
-    "dotstar",
-    "filament_motion_sensor",
-    "filament_switch_sensor",
-    "hall_filament_width_sensor",
-    "icm20948",
     "kiln_materials",
     "kiln_nozzle",
+    "kiln_nozzle_wipe",
     "kiln_plugins",
+    "kiln_print_start",
     "kiln_resume",
     "kiln_setup",
     "kiln_sound",
-    "lis3dh",
+    "kiln_tool_offsets",
+    "kiln_tools",
     "load_cell",
     "load_cell_probe",
     "mcp4018",
     "mcp4451",
     "mcp4728",
-    "mpu9250",
-    "neopixel",
     "palette2",
-    "pca9533",
-    "pca9632",
-    "probe_eddy_current",
     "quad_gantry_level",
     "replicape",
-    "safe_z_home",
     "samd_sercom",
-    "servo",
     "smart_effector",
-    "static_pwm_clock",
-    "sx1509",
-    "temperature_probe",
-    "tmc2130",
-    "tmc2208",
-    "tmc2240",
     "tmc2660",
-    "tmc5160",
-    "tmc5262",
-    "tsl1401cl_filament_width_sensor",
-    "z_thermal_adjust",
-    "z_tilt"
+    "tmc5262"
    ],
-   "sensor_types": [
-    "AHT10",
-    "AHT1X",
-    "AHT2X",
-    "AHT3X",
-    "BME280",
-    "DS18B20",
-    "HTU21D",
-    "LM75",
-    "SHT21",
-    "SHT3X",
-    "SI7013",
-    "SI7020",
-    "SI7021"
-   ]
+   "sensor_types": []
   },
   "text": [
-   "and 13 more",
-   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; and 12 more",
-   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; [quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; and 10 more",
-   "[temperature_sensor sub] (sub/a.cfg:2): sensor type BME280 is not ported to kiln-host yet; [quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; chamber: [temperature_sensor box] (plugins/chamber/plugin.cfg:11): sensor type BME280 is not ported to kiln-host yet; [temperature_sensor tab] (local.cfg:7): sensor type SHT3X is not ported to kiln-host yet; [angle y] (sub/b.cfg:1) is not ported to kiln-host yet; [extruder] (printer.cfg:20): sensor type AHT10 is not ported to kiln-host yet; [extruder1] (printer.cfg:11): a heater's sensor of type temperature_combined is not ported to kiln-host yet; [z_tilt] (printer.cfg:14) is not ported to kiln-host yet; [angle late] (printer.cfg:22) is not ported to kiln-host yet; chamber: [heater_generic chamber] (plugins/chamber/chamber-a.cfg:4): sensor type AHT10 is not ported to kiln-host yet; and 3 more"
+   "and 4 more",
+   "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; and 3 more",
+   "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; [angle y] (sub/b.cfg:1) is not ported to kiln-host yet; [angle late] (printer.cfg:22) is not ported to kiln-host yet; and 1 more",
+   "[quad_gantry_level] (local.cfg:1) is not ported to kiln-host yet; [angle y] (sub/b.cfg:1) is not ported to kiln-host yet; [angle late] (printer.cfg:22) is not ported to kiln-host yet; chamber: [angle x] (plugins/chamber/chamber-b.cfg:1) is not ported to kiln-host yet"
   ]
  },
  {

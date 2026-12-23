@@ -219,7 +219,7 @@ CATALOG_FILE = "/usr/share/ad5x/plugin-catalog.json"
 # can install any plugin by hand anyway.
 CATALOG_DOWNLOAD = "/home/klipper/printer_data/kiln-catalog/plugin-catalog.json"
 CATALOG_KEY_FILE = "/usr/share/ad5x/catalog-key.json"
-CATALOG_URL = "https://raw.githubusercontent.com/djvalic/kiln-catalog/main/{line}.json"
+CATALOG_URL = "https://raw.githubusercontent.com/kilnos-labs/kiln-catalog/main/{line}.json"
 CATALOG_MAX_BYTES = 512 * 1024
 CATALOG_FETCH_TIMEOUT = 30.
 # GitHub raw can serve a just-published list with the old signature for a
@@ -277,10 +277,18 @@ PLUGIN_JSON_KEYS = ('name', 'description', 'version', 'author', 'url',
 # plugin.cfg sections and macros of any other plugin starting with them
 # make it unusable (reserved_names; tools/check_plugin.py reports them).
 # Official: shipped in the image, or in the catalog from one of Kiln's own
-# repositories (OFFICIAL_URL_PREFIXES)
+# repositories (official_url)
 RESERVED_PREFIXES = ('ad5x_', 'kiln_')
 RESERVED_MODULE_PREFIXES = RESERVED_PREFIXES
-OFFICIAL_URL_PREFIXES = ('https://github.com/djvalic/kiln-',)
+# Kiln's repositories are kiln-* of these two GitHub accounts. They moved
+# from the first to the second on 2026-12-22 (GitHub redirects the old
+# addresses); a repository keeps its name, so one name under both is the
+# same repository (kiln_repo). Only the owners' members can make one there
+KILN_OWNERS = ('djvalic', 'kilnos-labs')
+OFFICIAL_URL_PREFIXES = tuple('https://github.com/%s/kiln-' % (o,)
+                              for o in KILN_OWNERS)
+KILN_REPO_RE = re.compile(r"https://github\.com/(?:%s)/"
+                          r"(kiln-[A-Za-z0-9_.-]+)" % ("|".join(KILN_OWNERS),))
 # A pinned catalog commit (plugin API 1.11): a full SHA-1
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 # git config key INSTALL_PLUGIN sets in a pinned install
@@ -1187,7 +1195,7 @@ def is_official(name, source, catalog):
     if source == 'shipped':
         return True
     entry = catalog.get(name)
-    return bool(entry) and entry['url'].startswith(OFFICIAL_URL_PREFIXES)
+    return bool(entry) and official_url(entry['url'])
 
 def cfg_files(plugin_dir, parts=()):
     """A plugin's config files: plugin.cfg, then the given parts (plugin
@@ -2143,7 +2151,7 @@ def read_catalog(path, download=None):
                      'requires_os': str(p.get('requires_os') or ''),
                      'author': str(p.get('author') or ''),
                      'commit': commit,
-                     'community': not url.startswith(OFFICIAL_URL_PREFIXES),
+                     'community': not official_url(url),
                      'old_urls': old_urls(p.get('old_urls'))}
         # plugin API 1.22: Kiln's tags for the plugin (devices, hardware,
         # parts), which win over its plugin.json for a catalog install; a
@@ -2285,19 +2293,48 @@ def without_update_manager(text, plugin_dir, home=MOONRAKER_HOME):
         return None
     return "\n".join(l for i, l in enumerate(lines) if i not in drop) + "\n"
 
-def same_repo(a, b):
-    """Whether two git URLs name the same repository (a trailing ".git" or
-    "/" and the host's case aside). None when either is empty."""
-    def norm(u):
-        u = u.strip().rstrip('/')
-        if u.endswith('.git'):
-            u = u[:-4]
-        head, sep, rest = u.partition('://')
-        host, slash, path = rest.partition('/')
-        return head.lower() + sep + host.lower() + slash + path
+def norm_url(u):
+    """A git URL without a trailing ".git" or "/", scheme and host in
+    lower case"""
+    u = u.strip().rstrip('/')
+    if u.endswith('.git'):
+        u = u[:-4]
+    head, sep, rest = u.partition('://')
+    host, slash, path = rest.partition('/')
+    return head.lower() + sep + host.lower() + slash + path
+
+def kiln_repo(url):
+    """The name of Kiln's own repository url names (kiln-* of
+    KILN_OWNERS), None for any other. The whole address must match: no
+    user or port before the host, nothing after the name, no "..", the
+    owner and name in the case they are written in."""
+    m = KILN_REPO_RE.fullmatch(norm_url(url))
+    return m.group(1) if m and '..' not in m.group(1) else None
+
+def official_url(url):
+    """Whether a catalog url is one of Kiln's own repositories
+    (OFFICIAL_URL_PREFIXES, and nothing but a repository's name behind
+    it; the tests add file:// prefixes)."""
+    return url.startswith(OFFICIAL_URL_PREFIXES) and (
+        not url.startswith('https://')
+        or (url == url.strip() and kiln_repo(url) is not None))
+
+def same_address(a, b):
+    """Whether two git URLs are the same address (norm_url). None when
+    either is empty."""
     if not a or not b:
         return None
-    return norm(a) == norm(b)
+    return norm_url(a) == norm_url(b)
+
+def same_repo(a, b):
+    """Whether two git URLs name the same repository: the same address, or
+    one of Kiln's own under either owner (kiln_repo). None when either is
+    empty."""
+    same = same_address(a, b)
+    if same is False:
+        name = kiln_repo(a)
+        return name is not None and name == kiln_repo(b)
+    return same
 
 def touches_moonraker(info):
     """A plugin whose switch changes what Moonraker loads."""
@@ -4468,7 +4505,8 @@ class AD5XPlugins:
         if commit:
             rc, origin = run_git(["git", "-C", d, "config", "--get",
                                   "remote.origin.url"])
-            if rc == 0 and same_repo(origin, entry['url']) is False and any(
+            if rc == 0 and same_address(
+                    origin, entry['url']) is False and any(
                     same_repo(origin, u) for u in entry['old_urls']):
                 # The repository moved or was renamed (the catalog names
                 # its old URL): the install follows it and stays pinned.

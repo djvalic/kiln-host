@@ -200,8 +200,10 @@ mod tests {
         }
     }
 
-    // A call that takes 0.3 s in the thread: a timer due 20 ms later runs
-    // on time; the caller gets the call's result; calls run in order
+    // Calls that take 0.3 s each in the thread: a timer due 20 ms later
+    // runs while the first one is still made (on the reactor it would run
+    // 0.28 s late or more); the caller gets the call's result; calls run
+    // in order. (The limit leaves room for a loaded host under qemu)
     #[test]
     fn slow_call_does_not_block_the_reactor() {
         let reactor = kiln_reactor::Reactor::new(kiln_reactor::Clock::Live);
@@ -213,7 +215,7 @@ mod tests {
                 for i in 0..3u32 {
                     let tx = c.ex.sender();
                     let v = submit(c, tx, move || {
-                        std::thread::sleep(std::time::Duration::from_millis(100));
+                        std::thread::sleep(std::time::Duration::from_millis(300));
                         i * 10
                     });
                     c.got.push(v);
@@ -233,7 +235,7 @@ mod tests {
         );
         kiln_reactor::Reactor::run(&mut c);
         assert_eq!(c.got, vec![0, 10, 20]);
-        assert!(c.timer_late < 0.05, "the timer ran {} s late", c.timer_late);
+        assert!(c.timer_late < 0.2, "the timer ran {} s late", c.timer_late);
         c.ex.join();
     }
 

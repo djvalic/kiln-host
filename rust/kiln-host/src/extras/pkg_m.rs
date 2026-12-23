@@ -34,6 +34,15 @@ pub fn command(h: &mut Host, name: &str, gcmd: &mut GCodeCommand) -> Option<CRes
 /// ad5x_setup wraps it: ad5x_setup.rs): the new file through kiln-config
 /// (`save_config_data`), the backup and the swap, then a restart
 pub fn cmd_save_config(h: &mut Host) -> CResult {
+    // Kiln's patch 0015: nothing to save returns first, then the queued
+    // moves finish (as M400): the checks and the write below block the
+    // reactor, and a move still running would get its next steps late
+    if h.printer.configfile().borrow().autosave.fileconfig.sections().is_empty() {
+        return Ok(());
+    }
+    if h.printer.has_object("toolhead") {
+        kiln_motion::toolhead::wait_moves(h);
+    }
     let cfgname = h.printer.get_start_args().get("config_file").cloned().unwrap_or_default();
     let data = match h.printer.configfile().borrow().autosave.save_config_data(&cfgname) {
         Ok(Some(d)) => d,

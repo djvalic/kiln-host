@@ -40,6 +40,17 @@ fn naive_field19(tid: i32) -> i64 {
     stat.split(' ').nth(18).unwrap().parse().unwrap()
 }
 
+/// Wait until one of the threads has the name `want`: a new thread starts
+/// with its creator's comm and sets its own as its first step, so a reader
+/// right after the start may still see the creator's (7 in 300 runs on one
+/// CPU). A name that never comes is the caller's assert
+fn wait_named(tids: &[i32], want: &str) {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !tids.iter().any(|t| comm_nice(*t).0 == want) && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
 fn gettid() -> i32 {
     unsafe { libc::syscall(libc::SYS_gettid) as i32 }
 }
@@ -64,6 +75,7 @@ fn serial_threads_inherit_the_creators_nice() {
         let new: Vec<i32> = tids().difference(&before).copied().collect();
         // the serialq thread, and the reader's own serialqueue + dispatch
         assert!(new.len() >= 3, "{new:?}");
+        wait_named(&new, "serialq nice");
         let mut named = false;
         for t in &new {
             let (comm, nice) = comm_nice(*t);
