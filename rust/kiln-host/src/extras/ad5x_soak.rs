@@ -686,6 +686,7 @@ fn calibrate_body(
     loop {
         let t = h.monotonic() - t0;
         let zs = probe_points(h, npts)?;
+        check_cancel(h)?;
         let rt = kiln_py::round_ndigits(t, 1);
         for (r, z) in readings.iter_mut().zip(&zs) {
             r.push((rt, kiln_py::round_ndigits(*z, 4)));
