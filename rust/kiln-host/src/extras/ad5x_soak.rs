@@ -338,7 +338,11 @@ fn status_line(h: &mut Host, msg: &str) -> CResult {
 // BedSoak._check_cancel
 #[optimize(size)]
 fn check_cancel(h: &mut Host) -> CResult {
-    if sk(h).cancel {
+    let s = sk(h);
+    if s.running && s.abort {
+        return Err(cerr("Bed soak calibration stopped"));
+    }
+    if s.cancel {
         return Err(cerr("Print start cancelled"));
     }
     Ok(())
@@ -490,19 +494,43 @@ fn fnum(v: f64) -> Check {
 
 // BedSoak.cmd_BED_SOAK_CALIBRATE
 #[optimize(size)]
+fn calibration_preflight(printing: bool, clean: bool, nozzle: f64, has_helper: bool) -> CResult {
+    if printing {
+        return Err(cerr("BED_SOAK_CALIBRATE: not during a print"));
+    }
+    if clean && nozzle <= 0. {
+        return Err(cerr("BED_SOAK_CALIBRATE: NOZZLE=0 needs CLEAN=0 and an already clean nozzle"));
+    }
+    if clean && !has_helper {
+        return Err(cerr("BED_SOAK_CALIBRATE: _PREPARE_NOZZLE is missing; update ad5x.cfg, or use CLEAN=0 with an already clean nozzle"));
+    }
+    Ok(())
+}
+
+#[optimize(size)]
 fn cmd_calibrate(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
+    let now = h.monotonic();
+    let printing = match h.get_status("print_stats", now) {
+        Some(Ok(PyVal::Dict(state))) => matches!(dict_get_str(&state, "state"),
+            Some(PyVal::Str(s)) if s == "printing" || s == "paused"),
+        _ => false,
+    };
+    // Refuse before parsing or touching any heater, as Python klippy.
+    calibration_preflight(printing, false, 0., false)?;
     let bed = gcmd.get_float("BED", None, Check { minval: Some(Num::F(40.)), maxval: Some(Num::F(110.)), ..Check::NONE })?.unwrap();
+    let clean = gcmd.get_int("CLEAN", Some(Some(1)), Check { minval: Some(Num::I(0)), maxval: Some(Num::I(1)), ..Check::NONE })?.unwrap() != 0;
     let npts = gcmd.get_int("POINTS", Some(Some(5)), Check::NONE)?.unwrap();
     if npts != 1 && npts != 5 {
         return Err(cerr("POINTS is 1 or 5"));
     }
     let nozzle = gcmd.get_float("NOZZLE", Some(Some(140.)), Check { minval: Some(Num::F(0.)), maxval: Some(Num::F(200.)), ..Check::NONE })?.unwrap();
+    calibration_preflight(false, clean, nozzle, h.printer.has_object("gcode_macro _PREPARE_NOZZLE"))?;
     let nozzle_soak = gcmd.get_float("NOZZLE_SOAK", Some(Some(300.)), fnum(0.))?.unwrap();
     let interval = gcmd.get_float("INTERVAL", Some(Some(if npts == 5 { 60. } else { 30. })), fnum(10.))?.unwrap();
     let stable = gcmd.get_float("STABLE", Some(Some(0.02)), Check::above(0.))?.unwrap();
     let window = gcmd.get_float("WINDOW", Some(Some(240.)), fnum(interval))?.unwrap();
     let max_s = gcmd.get_float("MAX", Some(Some(1500.)), fnum(window))?.unwrap();
-    let start = temp(h, "heater_bed")?;
+    let mut start = temp(h, "heater_bed")?;
     if start > 40. && gcmd.get_int("FORCE", Some(Some(0)), Check::NONE)?.unwrap() == 0 {
         return Err(cerr(format!(
             "The bed is at {} C: start from a cold bed (below 40 C) for real numbers, or FORCE=1",
@@ -516,14 +544,14 @@ fn cmd_calibrate(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
         s.last = Vec::new();
     }
     let mut readings: Vec<Vec<(f64, f64)>> = (0..npts).map(|_| Vec::new()).collect();
-    let r = calibrate_body(h, gcmd, bed, start, npts, nozzle, nozzle_soak, interval, stable, window, max_s, &mut readings);
+    let r = calibrate_body(h, gcmd, bed, &mut start, npts, nozzle, clean, nozzle_soak, interval, stable, window, max_s, &mut readings);
     // finally
     {
         let s = sk(h);
         s.running = false;
         s.abort = false;
     }
-    h.run_script_from_command("M140 S0\nM104 S0")?;
+    h.run_script_from_command("M140 S0\nM104 S0\nM106 S0")?;
     status_line(h, "")?;
     r?;
     if readings[0].is_empty() {
@@ -590,11 +618,12 @@ fn cmd_calibrate(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
 #[optimize(size)]
 fn calibrate_body(
     h: &mut Host,
-    _gcmd: &GCodeCommand,
+    gcmd: &GCodeCommand,
     bed: f64,
-    start: f64,
+    start: &mut f64,
     npts: i128,
     nozzle: f64,
+    clean: bool,
     nozzle_soak: f64,
     interval: f64,
     stable: f64,
@@ -606,7 +635,7 @@ fn calibrate_body(
         &format!(
             "Bed soak calibration at {} C (from {} C): nozzle {} C, probing {} every {} s until Z stays within {} mm for {} s",
             py::fmt_f(bed, 0),
-            py::fmt_f(start, 0),
+            py::fmt_f(*start, 0),
             py::fmt_f(nozzle, 0),
             if npts == 5 { "the centre and corners" } else { "the centre" },
             py::fmt_f(interval, 0),
@@ -615,7 +644,12 @@ fn calibrate_body(
         ),
         true,
     );
-    h.run_script_from_command("G28")?;
+    h.run_script_from_command("M140 S0\nG28")?;
+    if clean {
+        status_line(h, "Bed soak test: cleaning nozzle")?;
+        h.run_script_from_command(&format!("_PREPARE_NOZZLE STANDBY={}", py::fmt_f(nozzle, 1)))?;
+    }
+    check_cancel(h)?;
     status_line(h, "Bed soak test: heating nozzle")?;
     // Bed up from the bottom switch at 10 mm/s first (as the print
     // start), then over to the centre (Kiln v1.1.1)
@@ -630,6 +664,13 @@ fn calibrate_body(
         let left = end - h.monotonic();
         status_line(h, &format!("Bed soak test: nozzle settling {}", mm_ss(left).map_err(pyerr)?))?;
         sleep(h, py::min2(left, 5.), false)?;
+    }
+    *start = temp(h, "heater_bed")?;
+    if *start > 40. && gcmd.get_int("FORCE", Some(Some(0)), Check::NONE)?.unwrap() == 0 {
+        return Err(cerr(format!(
+            "The bed warmed to {} C during nozzle preparation: let it cool below 40 C and start again",
+            py::fmt_f(*start, 0)
+        )));
     }
     h.run_script_from_command(&format!("M140 S{}", py::fmt_f(bed, 0)))?;
     let heat_end = h.monotonic() + 900.;
@@ -842,6 +883,15 @@ pub fn get_status(s: &BedSoak) -> PyVal {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleaning_preflight_before_side_effects() {
+        assert!(calibration_preflight(false, true, 140., true).is_ok());
+        assert!(calibration_preflight(true, true, 140., true).is_err());
+        assert!(calibration_preflight(false, true, 0., true).is_err());
+        assert!(calibration_preflight(false, true, 140., false).is_err());
+        assert!(calibration_preflight(false, false, 0., false).is_ok());
+    }
 
     #[optimize(size)]
     fn cases() -> PyVal {

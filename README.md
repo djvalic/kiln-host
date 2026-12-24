@@ -18,6 +18,20 @@ this source from v1.3.0-rc3 on: `rust/build.sh rust/kiln-host HOST_DIR`,
 without features, 6163876 bytes, sha256
 `b9f699a6843b6e7ca1f9087ceaac8cbabbf8978176be30ab68b4d7202a537325`.
 
+## Bed-soak nozzle preparation
+
+The nozzle-preparation change matches
+[Kiln OS PR #138](https://github.com/kilnos-labs/kiln-os/pull/138).
+`BED_SOAK_CALIBRATE` cleans through `_PREPARE_NOZZLE` after homing,
+while the bed heater remains off, and retains the nozzle settling wait.
+Stop interrupts the shared heating waits too. `CLEAN=0` is the explicit
+opt-out for an already clean nozzle; `NOZZLE=0` needs that opt-out.
+Install the matching macro before using the default cleaning path.
+Missing preparation, a running or paused print, or a bed that warmed
+above 40 C during preparation refuses calibration rather than probing.
+Heaters and the part fan are off on exit. The thermal-stability estimator
+and stored calibration format are unchanged.
+
 ## What it is
 
 Klipper has two halves: firmware on the printer's boards, and a host
