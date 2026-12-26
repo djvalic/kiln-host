@@ -71,6 +71,9 @@ pub const PRIME_AT_PRINT_MARGIN: f64 = 5.;
 pub const RECONNECT_INTERVAL: f64 = 10.;
 pub const MCU_FEED_STEP_TIME: f64 = 0.5;
 pub const RUNOUT_SETTLE_TIME: f64 = 2.;
+/// ifs.LOADED_GONE_TIME: the loaded slot's IFS sensor and the toolhead
+/// sensor both read empty this long while idle: nothing is loaded any more
+pub const LOADED_GONE_TIME: f64 = 12.;
 /// ifs.PURGE_OUT_MARGIN: how much more than the slot's tube (its tuned
 /// load distance, else load_length) _purge_out may push out
 pub const PURGE_OUT_MARGIN: f64 = 100.;

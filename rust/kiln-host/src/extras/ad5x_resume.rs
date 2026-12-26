@@ -1485,7 +1485,8 @@ pub fn resume_script(h: &mut Host, st: &PyVal, sd_path: &str) -> R<Vec<String>> 
     // "%d" % round(fan * 255.)
     let fan = (num(getk(st, "fan")?, "*")? * 255.).round_ties_even();
     out.push(format!("M106 S{}", pct_d(&PyVal::Float(fan))?));
-    out.push(format!("G1 F{}", f4(num(getk(st, "speed")?, "*")? * 60.)));
+    // mm/min, as gcode_move has it (Kiln dbfa979f: was 60 times that)
+    out.push(format!("G1 F{}", f(getk(st, "speed")?)?));
     let rel = relpath(as_str(getk(st, "file")?)?, sd_path);
     // (M23 only finds files at the top of the gcodes folder)
     out.push(format!("_KILN_RESUME_SELECT FILE=\"{rel}\""));

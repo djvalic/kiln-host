@@ -481,6 +481,7 @@ fn status_event(h: &mut Host, eventtime: f64) -> f64 {
             }
             Err(e) => {
                 log::info(&format!("ifs: status poll failed: {}", e.msg));
+                ifs(h).gone_since = None;
                 false
             }
             Ok(a) => a,
@@ -498,8 +499,11 @@ fn status_event(h: &mut Host, eventtime: f64) -> f64 {
                 Ok(()) => {}
             }
         }
+        check_loaded_gone(h, eventtime);
         prefeed_inserted(h, eventtime);
         check_refill(h, eventtime);
+    } else {
+        ifs(h).gone_since = None;
     }
     let s = ifs(h);
     let (auto_refill, si, rp) = (s.auto_refill, s.cfg.status_interval, s.cfg.refill_poll);
@@ -561,8 +565,9 @@ fn adopt_loaded(h: &mut Host) -> Result<(), IfsError> {
     Ok(())
 }
 
-// IFS._prefeed_inserted and IFS._check_refill: refill.rs (package I3a)
-use self::refill::{check_refill, prefeed_inserted};
+// IFS._check_loaded_gone, IFS._prefeed_inserted and IFS._check_refill:
+// refill.rs (package I3a)
+use self::refill::{check_loaded_gone, check_refill, prefeed_inserted};
 
 // IFS._handle_ready
 #[optimize(size)]
@@ -572,6 +577,7 @@ fn handle_ready(h: &mut Host) {
     s.mcu_present = None;
     s.mcu_inserted = 0;
     s.adopt_pending = true;
+    s.gone_since = None;
     // A zMod-compat print that did not end in a state we saw: its map
     // mode goes back (from a callback: SAVE_VARIABLE waits for its write)
     if ifs(h).zmod_prev.is_some() && !h.ifs_in_print() {

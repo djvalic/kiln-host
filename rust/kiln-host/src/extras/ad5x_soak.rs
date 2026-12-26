@@ -43,6 +43,8 @@ pub struct BedSoak {
     pub points: i128,
     pub enabled: bool,
     pub abort: bool,
+    /// cancel_watch.active: a cancel waits (the status' cancel is false
+    /// while a calibration runs)
     pub cancel: bool,
     /// _hook_cancel found pause_resume/cancel and wrapped it
     pub hooked: bool,
@@ -339,8 +341,12 @@ fn status_line(h: &mut Host, msg: &str) -> CResult {
 #[optimize(size)]
 fn check_cancel(h: &mut Host) -> CResult {
     let s = sk(h);
-    if s.running && s.abort {
-        return Err(cerr("Bed soak calibration stopped"));
+    if s.running {
+        // Stop or a waiting cancel: a calibration ends with its own words
+        if s.abort || s.cancel {
+            return Err(cerr("Bed soak calibration stopped"));
+        }
+        return Ok(());
     }
     if s.cancel {
         return Err(cerr("Print start cancelled"));
@@ -353,10 +359,7 @@ fn check_cancel(h: &mut Host) -> CResult {
 fn sleep(h: &mut Host, seconds: f64, start: bool) -> CResult {
     let end = h.monotonic() + seconds;
     while !h.is_shutdown() {
-        if sk(h).abort {
-            return Err(cerr("Bed soak calibration stopped"));
-        }
-        if start {
+        if start || sk(h).running {
             check_cancel(h)?;
         }
         let now = h.monotonic();
@@ -492,7 +495,7 @@ fn fnum(v: f64) -> Check {
     Check { minval: Some(Num::F(v)), ..Check::NONE }
 }
 
-// BedSoak.cmd_BED_SOAK_CALIBRATE
+// The refusals of BedSoak.cmd_BED_SOAK_CALIBRATE
 #[optimize(size)]
 fn calibration_preflight(printing: bool, clean: bool, nozzle: f64, has_helper: bool) -> CResult {
     if printing {
@@ -507,6 +510,7 @@ fn calibration_preflight(printing: bool, clean: bool, nozzle: f64, has_helper: b
     Ok(())
 }
 
+// BedSoak.cmd_BED_SOAK_CALIBRATE
 #[optimize(size)]
 fn cmd_calibrate(h: &mut Host, gcmd: &mut GCodeCommand) -> CResult {
     let now = h.monotonic();
@@ -644,6 +648,8 @@ fn calibrate_body(
         ),
         true,
     );
+    // The bed stays off while the nozzle is cleaned: the cold start's rise
+    // is what this measures
     h.run_script_from_command("M140 S0\nG28")?;
     if clean {
         status_line(h, "Bed soak test: cleaning nozzle")?;
@@ -877,7 +883,8 @@ pub fn get_status(s: &BedSoak) -> PyVal {
         ("running", PyVal::Bool(s.running)),
         ("soak", PyVal::Float(s.soak)),
         ("last", PyVal::List(s.last.iter().map(|r| PyVal::floats(r)).collect())),
-        ("cancel", PyVal::Bool(s.cancel)),
+        // BedSoak.cancel: not in a calibration (check_cancel ends that)
+        ("cancel", PyVal::Bool(s.cancel && !s.running)),
     ])
 }
 
@@ -886,6 +893,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[optimize(size)]
     fn cleaning_preflight_before_side_effects() {
         assert!(calibration_preflight(false, true, 140., true).is_ok());
         assert!(calibration_preflight(true, true, 140., true).is_err());

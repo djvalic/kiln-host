@@ -13,24 +13,10 @@ Either way, Kiln OS starts Python klippy instead whenever kiln-host can't
 run your config and plugins, or fails.
 
 This tree is exported from the bleeding-edge branch of Kiln OS at commit
-751bc479. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
+bdec2d0d. Kiln OS's v1.3 line builds its `/usr/bin/kiln-host` from
 this source from v1.3.0-rc3 on: `rust/build.sh rust/kiln-host HOST_DIR`,
 without features, 6163876 bytes, sha256
-`b9f699a6843b6e7ca1f9087ceaac8cbabbf8978176be30ab68b4d7202a537325`.
-
-## Bed-soak nozzle preparation
-
-The nozzle-preparation change matches
-[Kiln OS PR #138](https://github.com/kilnos-labs/kiln-os/pull/138).
-`BED_SOAK_CALIBRATE` cleans through `_PREPARE_NOZZLE` after homing,
-while the bed heater remains off, and retains the nozzle settling wait.
-Stop interrupts the shared heating waits too. `CLEAN=0` is the explicit
-opt-out for an already clean nozzle; `NOZZLE=0` needs that opt-out.
-Install the matching macro before using the default cleaning path.
-Missing preparation, a running or paused print, or a bed that warmed
-above 40 C during preparation refuses calibration rather than probing.
-Heaters and the part fan are off on exit. The thermal-stability estimator
-and stored calibration format are unchanged.
+`55b8e2e893cf4dc679ed84907dff597e3de45fe774bb529f68520b01eea43c15`.
 
 ## What it is
 
@@ -71,7 +57,24 @@ written before each config read). This is checked against klippy in batch
 mode, on x86-64 and under qemu, with oracle cases on a Creator 5 config;
 it wasn't tested on its own on a printer.
 
-This update follows the changes for Kiln OS v1.3.1-rc2:
+This update follows the changes for Kiln OS v1.3.1-rc4:
+
+- `BED_SOAK_CALIBRATE` cleans the nozzle at the purge box after homing,
+  with the bed heater still off (Kiln OS PR #138 and kiln-host PR #1 by
+  Mariano Dupont). `CLEAN=0` is for a nozzle that is clean already. Stop
+  also works while the nozzle heats or cools and after the last probe
+  round, and cancelling the print ends the calibration too.
+- `RESUME_INTERRUPTED` gives the print its saved feed rate back as it is,
+  not 60 times it (Kiln OS issue #137).
+- The IFS: a loaded slot whose filament was pulled out by hand, of the
+  toolhead and of the IFS, is no longer kept as loaded while the printer
+  is idle, and the slot's next spool is pre-fed.
+
+They are checked against klippy as below, but haven't run on a printer
+yet.
+
+The update before (bleeding-edge 751bc479) followed the changes for Kiln
+OS v1.3.1-rc2:
 
 - `SAVE_CONFIG` and the setup wizard's last step wait for the queued
   moves before they read and write files (Klipper's own part and Kiln's).
@@ -90,10 +93,7 @@ This update follows the changes for Kiln OS v1.3.1-rc2:
   github.com/djvalic, and the plugin list comes from
   kilnos-labs/kiln-catalog.
 
-They are checked against klippy as below, but haven't run on a printer
-yet.
-
-The update before (bleeding-edge 977eab87) followed Kiln OS v1.3.0 and
+Before it (bleeding-edge 977eab87) came Kiln OS v1.3.0 and
 the changes for v1.3.1-rc1:
 
 - Klipper v0.14.0-17 as the reference: its chelper C, the webhooks
@@ -147,10 +147,10 @@ Measured by the tests (details in [docs/TESTING.md](docs/TESTING.md)):
   on x86-64 and within 3 ulp on MIPS, where the printer's math library
   rounds a few functions differently.
 - 461 config cases give the same results as klippy.
-- 429 Rust tests pass (`cargo test --workspace` with the test-harness
+- 431 Rust tests pass (`cargo test --workspace` with the test-harness
   features).
-- 180 live replay scenarios match klippy's traces.
-- 2156 of 2156 items of Kiln OS's own Python are covered (tested or
+- 196 live replay scenarios match klippy's traces.
+- 2191 of 2191 items of Kiln OS's own Python are covered (tested or
   justified).
 - The oracle checks also run on the MIPS build under qemu.
 

@@ -41,7 +41,7 @@ handle is refused with a clear message, never guessed.
 Batch mode has no real time. For what depends on timing (timers, the
 reactor, serial retransmits, the IFS conversation, heaters' control
 loops), Python klippy runs against scripted boards and records a trace;
-kiln-host replays the same scenario and must give the same trace. 180
+kiln-host replays the same scenario and must give the same trace. 196
 scenarios at the time of writing, each also run with deliberate changes
 to show that the comparison notices them. A test rig with fake boards and
 Moonraker, Fluidd, Mainsail and HelixScreen checks the whole stack.
@@ -66,7 +66,7 @@ list of such mutants on every run.
 ## Coverage of Kiln OS's Python
 
 Kiln OS's own Python (its klippy extras and their tests) is listed item by
-item: 2156 of 2156 items are mapped to a test or justified (for example
+item: 2191 of 2191 items are mapped to a test or justified (for example
 code only reachable on hardware that the AD5X doesn't have).
 
 ## On the printer

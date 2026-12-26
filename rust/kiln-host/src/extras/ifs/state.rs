@@ -254,6 +254,8 @@ pub struct Ifs {
     pub stop_requested: bool,
     pub print_state: Option<String>,
     pub adopt_pending: bool,
+    /// (slot, since when) its filament is seen gone (_check_loaded_gone)
+    pub gone_since: Option<(i64, f64)>,
     /// ((path, size, mtime_ns), (types, colours, used))
     pub file_filaments_cache: Option<((String, u64, i128), super::file_scan::Filaments)>,
     pub file_filaments_warned: Option<String>,
@@ -353,6 +355,7 @@ impl Ifs {
             stop_requested: false,
             print_state: None,
             adopt_pending: false,
+            gone_since: None,
             file_filaments_cache: None,
             file_filaments_warned: None,
             file_first_tool: -1,

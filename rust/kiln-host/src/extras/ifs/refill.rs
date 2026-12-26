@@ -9,7 +9,7 @@
 use kiln_serial::log;
 
 use super::mcu::{self, Stop};
-use super::model::{RUNOUT_SETTLE_TIME, STATE_FAULT, STATE_READY};
+use super::model::{LOADED_GONE_TIME, RUNOUT_SETTLE_TIME, STATE_FAULT, STATE_READY};
 use super::prim::{self, OpError};
 use super::run;
 use super::serial::{self, fcode};
@@ -26,6 +26,93 @@ fn printing(h: &mut Host, eventtime: f64) -> bool {
     match h.get_status("idle_timeout", eventtime) {
         Some(Ok(st)) => matches!(super::state::status_get(&st, "state"), Some(PyVal::Str(s)) if s == "Printing"),
         _ => false,
+    }
+}
+
+// IFS._loaded_gone: the toolhead is empty for certain although a slot is
+// recorded as loaded, and nothing needs that record
+#[optimize(size)]
+fn loaded_gone(h: &mut Host, eventtime: f64) -> bool {
+    let s = ifs(h);
+    if !s.is_ready
+        || !s.channels().contains(&s.channel)
+        || s.busy
+        || s.tube_blocked
+        || s.find_open
+        || s.resume_needs != 0
+        || s.refill_pending.is_some()
+        || h.printer.in_shutdown_state
+        || printing(h, eventtime)
+        || h.ifs_print_holds_printer()
+    {
+        return false;
+    }
+    match prim::head_state(h) {
+        Ok(Some(false)) => {}
+        Err(e) if e.not_ported => {
+            skip_not_ported(h, &e.msg);
+            return false;
+        }
+        _ => return false,
+    }
+    !h.pause.as_ref().is_some_and(|p| p.is_paused) && !h.pkg_r.resume.as_ref().is_some_and(|r| r.available())
+}
+
+// IFS._check_loaded_gone: from the status poll, the loaded slot's filament
+// was pulled out by hand, of the toolhead and of the IFS
+#[optimize(size)]
+pub fn check_loaded_gone(h: &mut Host, eventtime: f64) {
+    let chan = ifs(h).channel;
+    let gone = loaded_gone(h, eventtime) && {
+        // MCU mode: a slot without its sensor reads empty too
+        let sensor = !ifs(h).is_mcu_mode || h.printer.has_object(&format!("temperature_sensor ifs_spool{chan}_inlet"));
+        let s = ifs(h);
+        sensor && s.st("FFS_state") == Some(STATE_READY as i128) && s.st("silk_state").is_some() && !s.present().contains(&chan)
+    };
+    let s = ifs(h);
+    let (since, over) = gone_count(s.gone_since, chan, gone, eventtime);
+    s.gone_since = since;
+    if over && !h.gcode_mutex.test() {
+        h.gcode_mutex_lock();
+        clear_loaded(h, chan, &format!("slot {chan}'s filament is out of the toolhead and the IFS"));
+        h.gcode_mutex_unlock();
+    }
+}
+
+// _check_loaded_gone's count: gone_since after this poll, and if the hold
+// time is over
+#[optimize(size)]
+fn gone_count(since: Option<(i64, f64)>, chan: i64, gone: bool, eventtime: f64) -> (Option<(i64, f64)>, bool) {
+    match since {
+        _ if !gone => (None, false),
+        Some((c, t)) if c == chan => (since, eventtime - t >= LOADED_GONE_TIME),
+        _ => (Some((chan, eventtime)), false),
+    }
+}
+
+// IFS._clear_loaded: nothing loaded, as IFS_SET_CHANNEL CHANNEL=0 records
+// it (the caller holds the G-code mutex)
+#[optimize(size)]
+fn clear_loaded(h: &mut Host, chan: i64, why: &str) {
+    let msg = format!("{why}: slot {chan} is no longer marked as loaded");
+    let cleared = super::with_mutex(h, |h| {
+        let s = ifs(h);
+        if s.busy || s.channel != chan {
+            return false;
+        }
+        s.gone_since = None;
+        s.adopt_pending = false; // the toolhead is empty
+        log::info(&format!("ifs: {msg}"));
+        match h.ifs_set_channel(0, "kiln") {
+            Err(e) if crate::gcode::is_internal(&e) => exit_in_callback("_clear_loaded", &e.0),
+            // A failed save, from a timer: it must not stop Klipper
+            Err(e) => log::warning(&format!("ifs: nothing loaded, not saved: {}", e.0)),
+            Ok(()) => {}
+        }
+        true
+    });
+    if cleared {
+        h.respond_info(&format!("IFS: {msg}"), true);
     }
 }
 
@@ -47,7 +134,21 @@ pub fn prefeed_inserted(h: &mut Host, eventtime: f64) {
     if chans.is_empty() {
         return;
     }
+    // New filament in the loaded slot with the toolhead empty: the old was
+    // pulled out by hand, so this one is fed like any other
+    let loaded = s.channel;
+    let gone = chans.contains(&loaded) && loaded_gone(h, eventtime);
+    let why = format!("new filament in slot {loaded}, the toolhead is empty");
     if !ifs(h).is_mcu_mode {
+        if gone {
+            if h.gcode_mutex.test() {
+                // a command runs: the next poll tries
+                return;
+            }
+            h.gcode_mutex_lock();
+            clear_loaded(h, loaded, &why);
+            h.gcode_mutex_unlock();
+        }
         prefeed_channels(h, &chans);
         return;
     }
@@ -60,6 +161,9 @@ pub fn prefeed_inserted(h: &mut Host, eventtime: f64) {
         return;
     }
     h.gcode_mutex_lock();
+    if gone {
+        clear_loaded(h, loaded, &why);
+    }
     prefeed_channels(h, &chans);
     h.gcode_mutex_unlock();
 }
@@ -455,4 +559,26 @@ pub fn cmd_runout(h: &mut Host, _gcmd: &mut GCodeCommand) -> CResult {
     }
     refill_swap(h, old, new);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // test_ifs.py loaded_gone: cleared after the hold time, not before;
+    // any other reading and another slot count from the start
+    #[test]
+    #[optimize(size)]
+    fn gone_count_as_python() {
+        assert_eq!(gone_count(None, 1, false, 100.), (None, false));
+        let first = gone_count(None, 1, true, 100.);
+        assert_eq!(first, (Some((1, 100.)), false));
+        assert_eq!(gone_count(first.0, 1, true, 105.), first);
+        assert_eq!(gone_count(first.0, 1, true, 111.9), first);
+        assert_eq!(gone_count(first.0, 1, true, 112.), (first.0, true));
+        // a running G-code command only delays it: still over
+        assert_eq!(gone_count(first.0, 1, true, 115.), (first.0, true));
+        assert_eq!(gone_count(first.0, 1, false, 115.), (None, false));
+        assert_eq!(gone_count(first.0, 2, true, 115.), (Some((2, 115.)), false));
+    }
 }
